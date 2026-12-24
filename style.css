@@ -58,6 +58,7 @@ header {
 
 nav {
     display: flex;
+    align-items: center;
     gap: 35px;
 }
 
@@ -134,7 +135,7 @@ h1 span {
     border-radius: 10px;
     font-size: 14px;
     font-weight: 700;
-    transition: 0.3s;
+    transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .primary {
@@ -159,6 +160,11 @@ h1 span {
     transform: translateY(-4px);
 }
 
+.buttons a.clicked {
+    transform: scale(0.94);
+    filter: brightness(1.3);
+}
+
 footer {
     text-align: center;
     padding: 30px;
@@ -175,6 +181,123 @@ footer {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+/* Entrance animation */
+body {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+body.loaded {
+    opacity: 1;
+}
+
+/* Sound toggle */
+.sound-toggle {
+    background: #246bff18;
+    color: #75aaff;
+    border: 1px solid #347bff66;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: 0.25s ease;
+}
+
+.sound-toggle:hover {
+    background: #2879ff;
+    color: white;
+    box-shadow: 0 0 18px #347bff55;
+}
+
+/* Loading screen */
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #080b16;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+.loading-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.loading-content {
+    width: min(360px, 82vw);
+    text-align: center;
+}
+
+.loading-logo {
+    font-size: clamp(38px, 9vw, 52px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    margin-bottom: 18px;
+    animation: loadingPulse 1.5s ease-in-out infinite;
+}
+
+.loading-logo span {
+    color: #448cff;
+}
+
+.loading-message {
+    color: #c7d4ed;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+.loading-track {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    background: #ffffff15;
+    border-radius: 20px;
+}
+
+.loading-progress {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2879ff, #a477ff);
+    box-shadow: 0 0 18px #448cff99;
+}
+
+.loading-subtitle {
+    color: #657895;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-top: 17px;
+}
+
+@keyframes loadingPulse {
+    0%, 100% {
+        opacity: 0.75;
+        transform: scale(0.98);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes loadingProgress {
+    from {
+        width: 0%;
+    }
+    to {
+        width: 100%;
     }
 }
 
@@ -196,55 +319,9 @@ footer {
     }
 }
 
-/* Entrance animation */
-body {
-    opacity: 0;
-    transition: opacity 0.8s ease;
-}
-
-body.loaded {
-    opacity: 1;
-}
-
-/* Button click effect */
-.buttons a {
-    transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.buttons a.clicked {
-    transform: scale(0.94);
-    filter: brightness(1.3);
-}
-
-/* Sound toggle */
-.sound-toggle {
-    background: #246bff18;
-    color: #75aaff;
-    border: 1px solid #347bff66;
-    border-radius: 8px;
-    padding: 9px 14px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.25s ease;
-}
-
-.sound-toggle:hover {
-    background: #2879ff;
-    color: white;
-    box-shadow: 0 0 18px #347bff55;
-}
-
-/* Align logo and navigation */
-header {
-    align-items: center;
-}
-
-nav {
-    align-items: center;
-}
-
-/* Sound toggle */
-.sound-toggle {
-    vertical-align: middle;
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }
