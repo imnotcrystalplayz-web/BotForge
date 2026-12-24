@@ -1,0 +1,24 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  "name": "botforge-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-25",
+
+  "workers_dev": true,
+
+  "vars": {
+    "FRONTEND_URL": "https://botforgesite.pages.dev",
+    "COMMUNITY_INVITE": "",
+    "SESSION_DURATION_DAYS": "30"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "botforge",
+      "database_id": "be9d05fe-b7b5-4bed-9d9c-6b04e6e87740"
+    }
+  ]
+}
