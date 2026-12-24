@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
             gear.className = "loading-gear";
             gear.textContent = gears[0];
 
-            const size = 18 + Math.random() * 48;
+            const size = 36 + Math.random() * 70;
             const duration = 2.5 + Math.random() * 12;
             const opacity = 0.07 + Math.random() * 0.17;
 
