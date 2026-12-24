@@ -1,11 +1,18 @@
-// ===================================
-// BOTFORGE - INTERACTIVE EXPERIENCE
-// ===================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // Entrance animation
+    // ===================================
+    // GENERAL
+    // ===================================
+
     document.body.classList.add("loaded");
+
+    const footer = document.querySelector("footer");
+
+    if (footer) {
+        footer.textContent =
+            `BotForge Community © ${new Date().getFullYear()}`;
+    }
 
     // ===================================
     // LOADING SCREEN
@@ -14,346 +21,256 @@ document.addEventListener("DOMContentLoaded", () => {
     const loadingScreen = document.getElementById("loadingScreen");
     const loadingProgress = document.querySelector(".loading-progress");
 
-    const loadingSound = new Audio("assets/sounds/loading.mp3");
-    loadingSound.volume = 0.25;
+    if (loadingScreen) {
 
-    loadingSound.play().catch(() => {
-        console.log("Loading sound autoplay was blocked.");
-    });
+        const loadingSound = new Audio("assets/sounds/loading.mp3");
+        loadingSound.volume = 0.25;
 
-    // Random loading duration: 7–10 seconds
-    const loadingDuration = 7000 + Math.random() * 3000;
+        loadingSound.play().catch(() => {
+            console.log("Loading sound autoplay was blocked.");
+        });
 
-    // Progress bar
-    if (loadingProgress) {
-        loadingProgress.style.animation =
-            `loadingProgress ${loadingDuration}ms linear forwards`;
-    }
+        const loadingDuration = 7000 + Math.random() * 3000;
 
-    // ===================================
-    // RANDOM ROTATING GEARS
-    // ===================================
-
-    const gearContainer = document.getElementById("loadingGears");
-
-    const gearCount = 20;
-
-    function createGears() {
-
-        if (!gearContainer) return;
-
-        const gears = ["⚙︎"];
-
-        for (let i = 0; i < gearCount; i++) {
-
-            const gear = document.createElement("span");
-
-            gear.className = "loading-gear";
-            gear.textContent = gears[0];
-
-            const size = 36 + Math.random() * 70;
-            const duration = 2.5 + Math.random() * 12;
-            const opacity = 0.07 + Math.random() * 0.17;
-
-            const clockwise = Math.random() > 0.5;
-
-            gear.style.left = `${Math.random() * 100}%`;
-            gear.style.top = `${Math.random() * 100}%`;
-
-            gear.style.setProperty(
-                "--gear-size",
-                `${size}px`
-            );
-
-            gear.style.setProperty(
-                "--gear-duration",
-                `${duration}s`
-            );
-
-            gear.style.setProperty(
-                "--gear-opacity",
-                opacity
-            );
-
-            gear.style.setProperty(
-                "--gear-direction",
-                clockwise ? "normal" : "reverse"
-            );
-
-            // Random starting rotation
-            gear.style.transform =
-                `rotate(${Math.random() * 360}deg)`;
-
-            gearContainer.appendChild(gear);
+        if (loadingProgress) {
+            loadingProgress.style.animation =
+                `loadingProgress ${loadingDuration}ms linear forwards`;
         }
-    }
 
-    createGears();
+        const gearContainer = document.getElementById("loadingGears");
+        const gearCount = 50;
 
-    // ===================================
-    // GRAVITY-BASED SPARKLE PARTICLES
-    // ===================================
+        function createGears() {
 
-    const particleCanvas = document.getElementById("loadingParticles");
-    const ctx = particleCanvas
-        ? particleCanvas.getContext("2d")
-        : null;
+            if (!gearContainer) return;
 
-    let particles = [];
-    let particleAnimationFrame = null;
-    let lastParticleTime = 0;
-    let particleSpawnAccumulator = 0;
+            for (let i = 0; i < gearCount; i++) {
 
-    const particleColors = [
-        "#ffffff",
-        "#ffffff",
-        "#8bbaff",
-        "#4b91ff",
-        "#a477ff"
-    ];
+                const gear = document.createElement("span");
 
-    function resizeParticleCanvas() {
+                gear.className = "loading-gear";
+                gear.textContent = "⚙︎";
 
-        if (!particleCanvas || !ctx) return;
+                const size = 36 + Math.random() * 70;
+                const duration = 2.5 + Math.random() * 12;
+                const opacity = 0.07 + Math.random() * 0.17;
 
-        const pixelRatio = Math.min(
-            window.devicePixelRatio || 1,
-            2
-        );
+                gear.style.left = `${Math.random() * 100}%`;
+                gear.style.top = `${Math.random() * 100}%`;
 
-        particleCanvas.width =
-            window.innerWidth * pixelRatio;
+                gear.style.setProperty("--gear-size", `${size}px`);
+                gear.style.setProperty("--gear-duration", `${duration}s`);
+                gear.style.setProperty("--gear-opacity", opacity);
+                gear.style.setProperty(
+                    "--gear-direction",
+                    Math.random() > 0.5 ? "normal" : "reverse"
+                );
 
-        particleCanvas.height =
-            window.innerHeight * pixelRatio;
+                gear.style.transform =
+                    `rotate(${Math.random() * 360}deg)`;
 
-        particleCanvas.style.width =
-            `${window.innerWidth}px`;
+                gearContainer.appendChild(gear);
+            }
+        }
 
-        particleCanvas.style.height =
-            `${window.innerHeight}px`;
+        createGears();
 
-        ctx.setTransform(
-            pixelRatio,
-            0,
-            0,
-            pixelRatio,
-            0,
-            0
-        );
-    }
+        // PARTICLES
 
-    resizeParticleCanvas();
+        const particleCanvas = document.getElementById("loadingParticles");
+        const ctx = particleCanvas ? particleCanvas.getContext("2d") : null;
 
-    window.addEventListener("resize", resizeParticleCanvas);
+        let particles = [];
+        let particleAnimationFrame = null;
+        let lastParticleTime = 0;
+        let particleSpawnAccumulator = 0;
 
-    // Find the centre of the BotForge icon
-    function getParticleOrigin() {
+        const particleColors = [
+            "#ffffff",
+            "#ffffff",
+            "#8bbaff",
+            "#4b91ff",
+            "#a477ff"
+        ];
 
-        const icon = document.querySelector(".loading-icon");
+        function resizeParticleCanvas() {
 
-        if (!icon) {
+            if (!particleCanvas || !ctx) return;
+
+            const pixelRatio = Math.min(
+                window.devicePixelRatio || 1,
+                2
+            );
+
+            particleCanvas.width = window.innerWidth * pixelRatio;
+            particleCanvas.height = window.innerHeight * pixelRatio;
+
+            particleCanvas.style.width = `${window.innerWidth}px`;
+            particleCanvas.style.height = `${window.innerHeight}px`;
+
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        }
+
+        resizeParticleCanvas();
+        window.addEventListener("resize", resizeParticleCanvas);
+
+        function getParticleOrigin() {
+
+            const icon = document.querySelector(".loading-icon");
+
+            if (!icon) {
+                return {
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2
+                };
+            }
+
+            const rect = icon.getBoundingClientRect();
+
             return {
-                x: window.innerWidth / 2,
-                y: window.innerHeight / 2
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2
             };
         }
 
-        const rect = icon.getBoundingClientRect();
+        function createParticle() {
 
-        return {
-            x: rect.left + rect.width / 2,
-            y: rect.top + rect.height / 2
-        };
-    }
+            const origin = getParticleOrigin();
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 35 + Math.random() * 125;
 
-    // Create one particle
-    function createParticle() {
+            const size = Math.random() > 0.5
+                ? 1.2 + Math.random() * 1.1
+                : 2.2 + Math.random() * 1.5;
 
-        const origin = getParticleOrigin();
+            const lifetime = 1.2 + Math.random() * 2.2;
+            const gravity = 35 + Math.random() * 100;
+            const shrinkSpeed = 0.45 + Math.random() * 0.9;
+            const fadeSpeed = 0.65 + Math.random() * 1.1;
+            const spawnRadius = 12 + Math.random() * 48;
 
-        const angle = Math.random() * Math.PI * 2;
+            const color = particleColors[
+                Math.floor(Math.random() * particleColors.length)
+            ];
 
-        // Random initial speed
-        const speed = 35 + Math.random() * 125;
-
-        // Small or normal-sized particles
-        const size = Math.random() > 0.5
-            ? 1.2 + Math.random() * 1.1
-            : 2.2 + Math.random() * 1.5;
-
-        // Random particle lifetime
-        const lifetime = 1.2 + Math.random() * 2.2;
-
-        // Different gravity strengths
-        const gravity = 35 + Math.random() * 100;
-
-        // Different shrinking speeds
-        const shrinkSpeed = 0.45 + Math.random() * 0.9;
-
-        // Different fading speeds
-        const fadeSpeed = 0.65 + Math.random() * 1.1;
-
-        // Slightly random spawn position around the logo
-        const spawnRadius = 12 + Math.random() * 48;
-
-        const color = particleColors[
-            Math.floor(Math.random() * particleColors.length)
-        ];
-
-        particles.push({
-
-            x: origin.x + Math.cos(angle) * spawnRadius,
-            y: origin.y + Math.sin(angle) * spawnRadius,
-
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-
-            gravity: gravity,
-
-            size: size,
-            originalSize: size,
-
-            lifetime: lifetime,
-            age: 0,
-
-            shrinkSpeed: shrinkSpeed,
-            fadeSpeed: fadeSpeed,
-
-            alpha: 1,
-
-            color: color
-
-        });
-    }
-
-    // Draw and update particles
-    function animateParticles(timestamp) {
-
-        if (!ctx || !particleCanvas || !loadingScreen) {
-            return;
+            particles.push({
+                x: origin.x + Math.cos(angle) * spawnRadius,
+                y: origin.y + Math.sin(angle) * spawnRadius,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                gravity,
+                size,
+                originalSize: size,
+                lifetime,
+                age: 0,
+                shrinkSpeed,
+                fadeSpeed,
+                alpha: 1,
+                color
+            });
         }
 
-        if (loadingScreen.classList.contains("hidden")) {
-            return;
-        }
+        function animateParticles(timestamp) {
 
-        if (!lastParticleTime) {
+            if (!ctx || !particleCanvas || !loadingScreen) return;
+
+            if (loadingScreen.classList.contains("hidden")) return;
+
+            if (!lastParticleTime) {
+                lastParticleTime = timestamp;
+            }
+
+            let deltaTime = (timestamp - lastParticleTime) / 1000;
+
+            deltaTime = Math.min(deltaTime, 0.05);
             lastParticleTime = timestamp;
-        }
 
-        let deltaTime = (timestamp - lastParticleTime) / 1000;
-
-        deltaTime = Math.min(deltaTime, 0.05);
-
-        lastParticleTime = timestamp;
-
-        ctx.clearRect(
-            0,
-            0,
-            window.innerWidth,
-            window.innerHeight
-        );
-
-        // Continuous particle spawning
-        particleSpawnAccumulator += deltaTime;
-
-        const spawnInterval = 0.035 + Math.random() * 0.035;
-
-        if (particleSpawnAccumulator >= spawnInterval) {
-
-            particleSpawnAccumulator = 0;
-
-            // Spawn a small random group
-            const amount = 1 + Math.floor(Math.random() * 3);
-
-            for (let i = 0; i < amount; i++) {
-                createParticle();
-            }
-        }
-
-        // Update existing particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-
-            const particle = particles[i];
-
-            particle.age += deltaTime;
-
-            // Gravity gradually pulls particles downward
-            particle.vy += particle.gravity * deltaTime;
-
-            // Move particles
-            particle.x += particle.vx * deltaTime;
-            particle.y += particle.vy * deltaTime;
-
-            // Shrink particles at different rates
-            particle.size = Math.max(
+            ctx.clearRect(
                 0,
-                particle.originalSize *
-                (1 - particle.shrinkSpeed *
-                (particle.age / particle.lifetime))
+                0,
+                window.innerWidth,
+                window.innerHeight
             );
 
-            // Fade particles at different rates
-            const lifeProgress =
-                particle.age / particle.lifetime;
+            particleSpawnAccumulator += deltaTime;
 
-            particle.alpha = Math.max(
-                0,
-                1 - lifeProgress * particle.fadeSpeed
-            );
+            const spawnInterval = 0.035 + Math.random() * 0.035;
 
-            // Remove expired particles
-            if (
-                particle.age >= particle.lifetime ||
-                particle.size <= 0.1 ||
-                particle.alpha <= 0
-            ) {
-                particles.splice(i, 1);
-                continue;
+            if (particleSpawnAccumulator >= spawnInterval) {
+
+                particleSpawnAccumulator = 0;
+
+                const amount = 1 + Math.floor(Math.random() * 3);
+
+                for (let i = 0; i < amount; i++) {
+                    createParticle();
+                }
             }
 
-            // Draw particle
-            ctx.globalAlpha = particle.alpha;
+            for (let i = particles.length - 1; i >= 0; i--) {
 
-            ctx.fillStyle = particle.color;
+                const particle = particles[i];
 
-            ctx.beginPath();
+                particle.age += deltaTime;
+                particle.vy += particle.gravity * deltaTime;
 
-            ctx.arc(
-                particle.x,
-                particle.y,
-                particle.size,
-                0,
-                Math.PI * 2
-            );
+                particle.x += particle.vx * deltaTime;
+                particle.y += particle.vy * deltaTime;
 
-            ctx.fill();
+                particle.size = Math.max(
+                    0,
+                    particle.originalSize *
+                    (1 - particle.shrinkSpeed *
+                    (particle.age / particle.lifetime))
+                );
+
+                const lifeProgress =
+                    particle.age / particle.lifetime;
+
+                particle.alpha = Math.max(
+                    0,
+                    1 - lifeProgress * particle.fadeSpeed
+                );
+
+                if (
+                    particle.age >= particle.lifetime ||
+                    particle.size <= 0.1 ||
+                    particle.alpha <= 0
+                ) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.globalAlpha = particle.alpha;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+
+                ctx.arc(
+                    particle.x,
+                    particle.y,
+                    particle.size,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fill();
+            }
+
+            ctx.globalAlpha = 1;
+
+            particleAnimationFrame =
+                requestAnimationFrame(animateParticles);
         }
 
-        ctx.globalAlpha = 1;
+        if (ctx) {
+            particleAnimationFrame =
+                requestAnimationFrame(animateParticles);
+        }
 
-        particleAnimationFrame =
-            requestAnimationFrame(animateParticles);
-    }
-
-    // Start particle animation
-    if (ctx && loadingScreen) {
-        particleAnimationFrame =
-            requestAnimationFrame(animateParticles);
-    }
-
-    // ===================================
-    // END LOADING SCREEN
-    // ===================================
-
-    setTimeout(() => {
-
-        if (loadingScreen) {
+        setTimeout(() => {
 
             loadingScreen.classList.add("hidden");
 
-            // Stop particle animation
             if (particleAnimationFrame) {
                 cancelAnimationFrame(particleAnimationFrame);
             }
@@ -369,14 +286,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            // Remove loading screen after fade-out
             setTimeout(() => {
                 loadingScreen.remove();
             }, 850);
-        }
 
-    }, loadingDuration);
-
+        }, loadingDuration);
+    }
 
     // ===================================
     // SMOOTH SCROLLING
@@ -402,9 +317,8 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-
     // ===================================
-    // BUTTON CLICK FEEDBACK
+    // BUTTON FEEDBACK
     // ===================================
 
     document.querySelectorAll(".buttons a").forEach(button => {
@@ -419,32 +333,26 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-
     // ===================================
     // BACKGROUND MUSIC
     // ===================================
 
     const soundTracks = [
-
         {
             name: "Intro",
             audio: new Audio("assets/sounds/intro-loop.mp3"),
             volume: 1.0
         },
-
         {
             name: "Loading",
             audio: new Audio("assets/sounds/loading.mp3"),
             volume: 0.1
         }
-
     ];
 
     soundTracks.forEach(track => {
-
         track.audio.loop = true;
         track.audio.volume = track.volume;
-
     });
 
     let selectedTrack = 0;
@@ -453,26 +361,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const soundToggle = document.getElementById("soundToggle");
     const soundSwitch = document.getElementById("soundSwitch");
 
-
-    // Update button labels
     function updateSoundButtons() {
 
         if (soundToggle) {
-
             soundToggle.textContent = soundEnabled
                 ? "Sound: ON"
                 : "Sound: OFF";
         }
 
         if (soundSwitch) {
-
             soundSwitch.textContent =
                 `Switch Sound: ${soundTracks[selectedTrack].name}`;
         }
     }
 
-
-    // Sound ON/OFF
     if (soundToggle) {
 
         soundToggle.addEventListener("click", async () => {
@@ -483,24 +385,16 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!soundEnabled) {
 
                 try {
-
                     await currentAudio.play();
-
                     soundEnabled = true;
-
                 } catch (error) {
-
-                    console.error(
-                        "Could not play background music:",
-                        error
-                    );
+                    console.error("Could not play background music:", error);
                 }
 
             } else {
 
                 currentAudio.pause();
                 currentAudio.currentTime = 0;
-
                 soundEnabled = false;
             }
 
@@ -508,15 +402,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-
-    // Switch between Intro and Loading
     if (soundSwitch) {
 
         soundSwitch.addEventListener("click", async () => {
 
             const wasPlaying = soundEnabled;
 
-            // Stop current track
             if (wasPlaying) {
 
                 const oldAudio =
@@ -526,25 +417,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 oldAudio.currentTime = 0;
             }
 
-            // Select next track
             selectedTrack =
                 (selectedTrack + 1) % soundTracks.length;
 
-            // Play newly selected track
             if (wasPlaying) {
 
                 try {
-
                     await soundTracks[selectedTrack].audio.play();
-
                 } catch (error) {
-
                     soundEnabled = false;
-
-                    console.error(
-                        "Could not switch background music:",
-                        error
-                    );
+                    console.error("Could not switch background music:", error);
                 }
             }
 
@@ -554,19 +436,313 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateSoundButtons();
 
+    // ===================================
+    // SETTINGS
+    // ===================================
+
+    const SETTINGS_KEY = "botforge_settings_v1";
+
+    const defaultSettings = {
+        displayName: "",
+        theme: "dark",
+        accentColor: "#009dff",
+        backgroundColor: "#080b16",
+        mistEnabled: true,
+        mistSpeed: "slow",
+        mistIntensity: "subtle",
+        fontSize: "medium",
+        reduceMotion: false,
+
+        appUpdates: true,
+        applicationDecisions: true,
+        communityAnnouncements: true,
+        websiteUpdates: true,
+        maintenanceAnnouncements: true,
+        emailNotifications: true,
+        notificationSounds: true,
+
+        showOnlineStatus: true,
+        showJoinedDate: true,
+        showPublishedApps: true,
+        profileVisibility: "public",
+
+        landingPage: "home",
+        language: "en",
+        timezone: "Asia/Kuala_Lumpur",
+        directorySort: "newest",
+        confirmActions: true,
+
+        defaultCategory: "fun",
+        defaultVisibility: "public",
+        codeTheme: "dark",
+        dashboardLayout: "comfortable"
+    };
+
+    function loadSettings() {
+
+        try {
+
+            const saved = localStorage.getItem(SETTINGS_KEY);
+
+            if (!saved) return { ...defaultSettings };
+
+            return {
+                ...defaultSettings,
+                ...JSON.parse(saved)
+            };
+
+        } catch (error) {
+
+            console.error("Could not load BotForge settings:", error);
+
+            return { ...defaultSettings };
+        }
+    }
+
+    let settings = loadSettings();
+
+    function saveSettings() {
+
+        try {
+
+            localStorage.setItem(
+                SETTINGS_KEY,
+                JSON.stringify(settings)
+            );
+
+            const status = document.getElementById("saveStatus");
+
+            if (status) {
+                status.textContent = "All changes saved.";
+            }
+
+        } catch (error) {
+
+            console.error("Could not save BotForge settings:", error);
+
+            const status = document.getElementById("saveStatus");
+
+            if (status) {
+                status.textContent = "Could not save preferences.";
+            }
+        }
+    }
+
+    function applyAppearance() {
+
+        const root = document.documentElement;
+        const body = document.body;
+
+        body.classList.toggle(
+            "bright-mode",
+            settings.theme === "bright"
+        );
+
+        body.classList.toggle(
+            "mist-disabled",
+            !settings.mistEnabled
+        );
+
+        body.classList.toggle(
+            "reduce-motion",
+            settings.reduceMotion
+        );
+
+        root.style.setProperty("--accent", settings.accentColor);
+
+        root.style.setProperty(
+            "--background",
+            settings.backgroundColor
+        );
+
+        root.style.setProperty(
+            "--mist-primary",
+            settings.theme === "dark" ? "#000000" : "#ffffff"
+        );
+
+        root.style.setProperty(
+            "--mist-secondary",
+            settings.accentColor
+        );
+
+        const intensityValues = {
+            subtle: 0.08,
+            medium: 0.15,
+            strong: 0.24
+        };
+
+        root.style.setProperty(
+            "--mist-opacity",
+            intensityValues[settings.mistIntensity] ?? 0.08
+        );
+
+        const speedValues = {
+            slow: "28s",
+            normal: "18s",
+            fast: "9s"
+        };
+
+        root.style.setProperty(
+            "--mist-speed",
+            speedValues[settings.mistSpeed] ?? "28s"
+        );
+
+        const fontValues = {
+            small: 0.9,
+            medium: 1,
+            large: 1.12
+        };
+
+        root.style.setProperty(
+            "--font-scale",
+            fontValues[settings.fontSize] ?? 1
+        );
+
+        if (settings.theme === "bright") {
+            root.style.setProperty("--mist-primary", "#ffffff");
+        }
+    }
+
+    function populateSettings() {
+
+        Object.entries(settings).forEach(([key, value]) => {
+
+            const element = document.getElementById(key);
+
+            if (!element) return;
+
+            if (element.type === "checkbox") {
+                element.checked = Boolean(value);
+            } else {
+                element.value = value;
+            }
+        });
+
+        applyAppearance();
+    }
+
+    function connectSettingsInputs() {
+
+        Object.keys(defaultSettings).forEach(key => {
+
+            const element = document.getElementById(key);
+
+            if (!element) return;
+
+            const eventName =
+                element.type === "checkbox" ? "change" : "input";
+
+            element.addEventListener(eventName, () => {
+
+                settings[key] =
+                    element.type === "checkbox"
+                        ? element.checked
+                        : element.value;
+
+                if (
+                    key === "theme" ||
+                    key === "accentColor" ||
+                    key === "backgroundColor" ||
+                    key === "mistEnabled" ||
+                    key === "mistSpeed" ||
+                    key === "mistIntensity" ||
+                    key === "fontSize" ||
+                    key === "reduceMotion"
+                ) {
+                    applyAppearance();
+                }
+
+                saveSettings();
+            });
+        });
+    }
+
+    populateSettings();
+    connectSettingsInputs();
+
+    // Reset appearance only
+
+    const resetAppearance = document.getElementById("resetAppearance");
+
+    if (resetAppearance) {
+
+        resetAppearance.addEventListener("click", () => {
+
+            const appearanceKeys = [
+                "theme",
+                "accentColor",
+                "backgroundColor",
+                "mistEnabled",
+                "mistSpeed",
+                "mistIntensity",
+                "fontSize",
+                "reduceMotion"
+            ];
+
+            appearanceKeys.forEach(key => {
+                settings[key] = defaultSettings[key];
+            });
+
+            populateSettings();
+            saveSettings();
+        });
+    }
+
+    // Reset all settings
+
+    const resetAllSettings =
+        document.getElementById("resetAllSettings");
+
+    if (resetAllSettings) {
+
+        resetAllSettings.addEventListener("click", () => {
+
+            if (!confirm("Reset all BotForge settings to their defaults?")) {
+                return;
+            }
+
+            settings = { ...defaultSettings };
+
+            populateSettings();
+            saveSettings();
+        });
+    }
 
     // ===================================
-    // CURRENT YEAR
+    // SETTINGS SIDEBAR NAVIGATION
     // ===================================
 
-    const footer = document.querySelector("footer");
+    const settingsLinks =
+        document.querySelectorAll(".settings-nav");
 
-    if (footer) {
+    const settingsSections =
+        document.querySelectorAll(".settings-section");
 
-        footer.textContent =
-            `BotForge Community © ${new Date().getFullYear()}`;
+    if (settingsLinks.length && settingsSections.length) {
+
+        const observer = new IntersectionObserver(entries => {
+
+            entries.forEach(entry => {
+
+                if (!entry.isIntersecting) return;
+
+                settingsLinks.forEach(link => {
+
+                    link.classList.toggle(
+                        "active",
+                        link.getAttribute("href") === `#${entry.target.id}`
+                    );
+                });
+            });
+
+        }, {
+            rootMargin: "-20% 0px -65% 0px"
+        });
+
+        settingsSections.forEach(section => {
+            observer.observe(section);
+        });
     }
 
     console.log("BotForge experience initialized!");
-
 });
