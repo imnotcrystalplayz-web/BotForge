@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const gearContainer = document.getElementById("loadingGears");
 
-    const gearCount = 18;
+    const gearCount = 50;
 
     function createGears() {
 
