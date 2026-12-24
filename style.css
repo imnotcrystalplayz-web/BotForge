@@ -234,3 +234,17 @@ body.loaded {
     color: white;
     box-shadow: 0 0 18px #347bff55;
 }
+
+/* Align logo and navigation */
+header {
+    align-items: center;
+}
+
+nav {
+    align-items: center;
+}
+
+/* Sound toggle */
+.sound-toggle {
+    vertical-align: middle;
+}
