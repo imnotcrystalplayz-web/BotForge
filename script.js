@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     // ===================================
@@ -41,11 +40,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const gearCount = 50;
 
         function createGears() {
-
             if (!gearContainer) return;
 
             for (let i = 0; i < gearCount; i++) {
-
                 const gear = document.createElement("span");
 
                 gear.className = "loading-gear";
@@ -94,7 +91,6 @@ document.addEventListener("DOMContentLoaded", () => {
         ];
 
         function resizeParticleCanvas() {
-
             if (!particleCanvas || !ctx) return;
 
             const pixelRatio = Math.min(
@@ -115,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("resize", resizeParticleCanvas);
 
         function getParticleOrigin() {
-
             const icon = document.querySelector(".loading-icon");
 
             if (!icon) {
@@ -134,7 +129,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function createParticle() {
-
             const origin = getParticleOrigin();
             const angle = Math.random() * Math.PI * 2;
             const speed = 35 + Math.random() * 125;
@@ -171,9 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function animateParticles(timestamp) {
-
             if (!ctx || !particleCanvas || !loadingScreen) return;
-
             if (loadingScreen.classList.contains("hidden")) return;
 
             if (!lastParticleTime) {
@@ -181,7 +173,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             let deltaTime = (timestamp - lastParticleTime) / 1000;
-
             deltaTime = Math.min(deltaTime, 0.05);
             lastParticleTime = timestamp;
 
@@ -197,7 +188,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const spawnInterval = 0.035 + Math.random() * 0.035;
 
             if (particleSpawnAccumulator >= spawnInterval) {
-
                 particleSpawnAccumulator = 0;
 
                 const amount = 1 + Math.floor(Math.random() * 3);
@@ -208,7 +198,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             for (let i = particles.length - 1; i >= 0; i--) {
-
                 const particle = particles[i];
 
                 particle.age += deltaTime;
@@ -268,7 +257,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         setTimeout(() => {
-
             loadingScreen.classList.add("hidden");
 
             if (particleAnimationFrame) {
@@ -298,15 +286,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // ===================================
 
     document.querySelectorAll('a[href^="#"]').forEach(link => {
-
         link.addEventListener("click", event => {
-
             const target = document.querySelector(
                 link.getAttribute("href")
             );
 
             if (target) {
-
                 event.preventDefault();
 
                 target.scrollIntoView({
@@ -322,9 +307,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ===================================
 
     document.querySelectorAll(".buttons a").forEach(button => {
-
         button.addEventListener("click", () => {
-
             button.classList.add("clicked");
 
             setTimeout(() => {
@@ -362,7 +345,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const soundSwitch = document.getElementById("soundSwitch");
 
     function updateSoundButtons() {
-
         if (soundToggle) {
             soundToggle.textContent = soundEnabled
                 ? "Sound: ON"
@@ -376,23 +358,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (soundToggle) {
-
         soundToggle.addEventListener("click", async () => {
-
             const currentAudio =
                 soundTracks[selectedTrack].audio;
 
             if (!soundEnabled) {
-
                 try {
                     await currentAudio.play();
                     soundEnabled = true;
                 } catch (error) {
                     console.error("Could not play background music:", error);
                 }
-
             } else {
-
                 currentAudio.pause();
                 currentAudio.currentTime = 0;
                 soundEnabled = false;
@@ -403,13 +380,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (soundSwitch) {
-
         soundSwitch.addEventListener("click", async () => {
-
             const wasPlaying = soundEnabled;
 
             if (wasPlaying) {
-
                 const oldAudio =
                     soundTracks[selectedTrack].audio;
 
@@ -421,7 +395,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 (selectedTrack + 1) % soundTracks.length;
 
             if (wasPlaying) {
-
                 try {
                     await soundTracks[selectedTrack].audio.play();
                 } catch (error) {
@@ -444,12 +417,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const defaultSettings = {
         displayName: "",
-        theme: "dark",
+
         accentColor: "#009dff",
         backgroundColor: "#080b16",
         mistEnabled: true,
         mistSpeed: "slow",
-        mistIntensity: "subtle",
+        mistIntensity: "medium",
         fontSize: "medium",
         reduceMotion: false,
 
@@ -478,23 +451,58 @@ document.addEventListener("DOMContentLoaded", () => {
         dashboardLayout: "comfortable"
     };
 
+    const allowedAccents = [
+        "#009dff",
+        "#8055ff",
+        "#e044a7",
+        "#ff4d6d",
+        "#13b8a6",
+        "#f59e0b"
+    ];
+
+    const allowedBackgrounds = [
+        "#080b16",
+        "#0d1020",
+        "#101020",
+        "#120b1b",
+        "#08131b",
+        "#16101b"
+    ];
+
     function loadSettings() {
-
         try {
-
             const saved = localStorage.getItem(SETTINGS_KEY);
 
-            if (!saved) return { ...defaultSettings };
+            if (!saved) {
+                return { ...defaultSettings };
+            }
 
-            return {
+            const parsed = JSON.parse(saved);
+
+            const loaded = {
                 ...defaultSettings,
-                ...JSON.parse(saved)
+                ...parsed
             };
 
+            // Remove the old theme setting.
+            delete loaded.theme;
+
+            // Validate saved colours.
+            if (!allowedAccents.includes(loaded.accentColor)) {
+                loaded.accentColor = defaultSettings.accentColor;
+            }
+
+            if (!allowedBackgrounds.includes(loaded.backgroundColor)) {
+                loaded.backgroundColor = defaultSettings.backgroundColor;
+            }
+
+            // Enforce dark-only code theme.
+            loaded.codeTheme = "dark";
+
+            return loaded;
+
         } catch (error) {
-
             console.error("Could not load BotForge settings:", error);
-
             return { ...defaultSettings };
         }
     }
@@ -502,9 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let settings = loadSettings();
 
     function saveSettings() {
-
         try {
-
             localStorage.setItem(
                 SETTINGS_KEY,
                 JSON.stringify(settings)
@@ -517,7 +523,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
         } catch (error) {
-
             console.error("Could not save BotForge settings:", error);
 
             const status = document.getElementById("saveStatus");
@@ -529,14 +534,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function applyAppearance() {
-
         const root = document.documentElement;
         const body = document.body;
 
-        body.classList.toggle(
-            "bright-mode",
-            settings.theme === "bright"
-        );
+        body.classList.remove("bright-mode");
 
         body.classList.toggle(
             "mist-disabled",
@@ -548,43 +549,59 @@ document.addEventListener("DOMContentLoaded", () => {
             settings.reduceMotion
         );
 
-        root.style.setProperty("--accent", settings.accentColor);
+        root.style.setProperty(
+            "--accent",
+            settings.accentColor
+        );
 
         root.style.setProperty(
             "--background",
             settings.backgroundColor
         );
 
+        const flowColours = {
+            "#009dff": ["#8055ff", "#e044a7"],
+            "#8055ff": ["#009dff", "#e044a7"],
+            "#e044a7": ["#8055ff", "#ff4d6d"],
+            "#ff4d6d": ["#e044a7", "#8055ff"],
+            "#13b8a6": ["#009dff", "#8055ff"],
+            "#f59e0b": ["#ff4d6d", "#8055ff"]
+        };
+
+        const selectedFlow =
+            flowColours[settings.accentColor] ||
+            flowColours["#009dff"];
+
         root.style.setProperty(
-            "--mist-primary",
-            settings.theme === "dark" ? "#000000" : "#ffffff"
+            "--flow-secondary",
+            selectedFlow[0]
         );
 
         root.style.setProperty(
-            "--mist-secondary",
-            settings.accentColor
+            "--flow-tertiary",
+            selectedFlow[1]
         );
 
         const intensityValues = {
-            subtle: 0.08,
-            medium: 0.15,
-            strong: 0.24
+            subtle: 0.22,
+            medium: 0.38,
+            strong: 0.55
         };
 
         root.style.setProperty(
             "--mist-opacity",
-            intensityValues[settings.mistIntensity] ?? 0.08
+            intensityValues[settings.mistIntensity] ?? 0.38
         );
 
         const speedValues = {
-            slow: "28s",
-            normal: "18s",
-            fast: "9s"
+            slow: "32s",
+            normal: "20s",
+            fast: "11s"
         };
 
         root.style.setProperty(
             "--mist-speed",
-            speedValues[settings.mistSpeed] ?? "28s"
+            speedValues[settings.mistSpeed] ?? "32s"
         );
 
         const fontValues = {
@@ -597,16 +614,10 @@ document.addEventListener("DOMContentLoaded", () => {
             "--font-scale",
             fontValues[settings.fontSize] ?? 1
         );
-
-        if (settings.theme === "bright") {
-            root.style.setProperty("--mist-primary", "#ffffff");
-        }
     }
 
     function populateSettings() {
-
         Object.entries(settings).forEach(([key, value]) => {
-
             const element = document.getElementById(key);
 
             if (!element) return;
@@ -622,9 +633,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function connectSettingsInputs() {
-
         Object.keys(defaultSettings).forEach(key => {
-
             const element = document.getElementById(key);
 
             if (!element) return;
@@ -633,22 +642,45 @@ document.addEventListener("DOMContentLoaded", () => {
                 element.type === "checkbox" ? "change" : "input";
 
             element.addEventListener(eventName, () => {
-
-                settings[key] =
+                let value =
                     element.type === "checkbox"
                         ? element.checked
                         : element.value;
 
                 if (
-                    key === "theme" ||
-                    key === "accentColor" ||
-                    key === "backgroundColor" ||
-                    key === "mistEnabled" ||
-                    key === "mistSpeed" ||
-                    key === "mistIntensity" ||
-                    key === "fontSize" ||
-                    key === "reduceMotion"
+                    key === "accentColor" &&
+                    !allowedAccents.includes(value)
                 ) {
+                    value = defaultSettings.accentColor;
+                    element.value = value;
+                }
+
+                if (
+                    key === "backgroundColor" &&
+                    !allowedBackgrounds.includes(value)
+                ) {
+                    value = defaultSettings.backgroundColor;
+                    element.value = value;
+                }
+
+                if (key === "codeTheme") {
+                    value = "dark";
+                    element.value = "dark";
+                }
+
+                settings[key] = value;
+
+                const appearanceKeys = [
+                    "accentColor",
+                    "backgroundColor",
+                    "mistEnabled",
+                    "mistSpeed",
+                    "mistIntensity",
+                    "fontSize",
+                    "reduceMotion"
+                ];
+
+                if (appearanceKeys.includes(key)) {
                     applyAppearance();
                 }
 
@@ -660,16 +692,14 @@ document.addEventListener("DOMContentLoaded", () => {
     populateSettings();
     connectSettingsInputs();
 
-    // Reset appearance only
+    // RESET APPEARANCE
 
-    const resetAppearance = document.getElementById("resetAppearance");
+    const resetAppearance =
+        document.getElementById("resetAppearance");
 
     if (resetAppearance) {
-
         resetAppearance.addEventListener("click", () => {
-
             const appearanceKeys = [
-                "theme",
                 "accentColor",
                 "backgroundColor",
                 "mistEnabled",
@@ -688,15 +718,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Reset all settings
+    // RESET ALL SETTINGS
 
     const resetAllSettings =
         document.getElementById("resetAllSettings");
 
     if (resetAllSettings) {
-
         resetAllSettings.addEventListener("click", () => {
-
             if (!confirm("Reset all BotForge settings to their defaults?")) {
                 return;
             }
@@ -719,22 +747,17 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".settings-section");
 
     if (settingsLinks.length && settingsSections.length) {
-
         const observer = new IntersectionObserver(entries => {
-
             entries.forEach(entry => {
-
                 if (!entry.isIntersecting) return;
 
                 settingsLinks.forEach(link => {
-
                     link.classList.toggle(
                         "active",
                         link.getAttribute("href") === `#${entry.target.id}`
                     );
                 });
             });
-
         }, {
             rootMargin: "-20% 0px -65% 0px"
         });
