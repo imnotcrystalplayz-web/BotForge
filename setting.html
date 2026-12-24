@@ -1,22 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080b16">
-
     <title>Settings | BotForge</title>
-
     <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body class="settings-page">
-
     <header>
         <a href="index.html" class="logo">BotForge<span>.</span></a>
-
         <nav>
             <a href="index.html">Home</a>
             <a href="index.html#explore">Explore Bots</a>
@@ -26,119 +20,84 @@
     </header>
 
     <main class="settings-layout">
-
         <aside class="settings-sidebar">
             <p class="sidebar-heading">SETTINGS</p>
-
             <a href="#account" class="settings-nav active">Account & Security</a>
             <a href="#appearance" class="settings-nav">Appearance</a>
             <a href="#notifications" class="settings-nav">Notifications</a>
             <a href="#privacy" class="settings-nav">Privacy</a>
             <a href="#website" class="settings-nav">Website Preferences</a>
             <a href="#developer" class="settings-nav">Developer Preferences</a>
-
             <a href="index.html" class="back-home">← Back to BotForge</a>
         </aside>
 
         <div class="settings-content">
-
             <div class="settings-heading">
                 <p class="section-label">PERSONALIZE YOUR EXPERIENCE</p>
                 <h1>Settings</h1>
                 <p>Manage your BotForge experience.</p>
             </div>
 
-            <!-- ACCOUNT -->
             <section class="settings-section" id="account">
                 <h2>Account & Security</h2>
                 <p class="section-description">Manage your account and security preferences.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>BotForge Display Name</h3>
-                        <p>Your public display name.</p>
-                    </div>
+                    <div><h3>BotForge Display Name</h3><p>Your public display name.</p></div>
                     <input type="text" id="displayName" placeholder="Display name" maxlength="32">
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Profile Picture</h3>
-                        <p>Your BotForge profile image.</p>
-                    </div>
+                    <div><h3>Profile Picture</h3><p>Your BotForge profile image.</p></div>
                     <span class="setting-value">Discord login required</span>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Connected Discord Account</h3>
-                        <p>Connect your Discord account to BotForge.</p>
-                    </div>
+                    <div><h3>Connected Discord Account</h3><p>Connect your Discord account to BotForge.</p></div>
                     <button class="setting-button" disabled>Coming Soon</button>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Switch Accounts</h3>
-                        <p>Manage multiple signed-in accounts.</p>
-                    </div>
+                    <div><h3>Switch Accounts</h3><p>Manage multiple signed-in accounts.</p></div>
                     <button class="setting-button" disabled>Coming Soon</button>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Active Sessions</h3>
-                        <p>View and terminate your active sessions.</p>
-                    </div>
+                    <div><h3>Active Sessions</h3><p>View and terminate your active sessions.</p></div>
                     <button class="setting-button" disabled>Coming Soon</button>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Delete Account</h3>
-                        <p>Request permanent account deletion.</p>
-                    </div>
+                    <div><h3>Delete Account</h3><p>Request permanent account deletion.</p></div>
                     <button class="setting-button danger" disabled>Unavailable</button>
                 </div>
             </section>
 
-            <!-- APPEARANCE -->
             <section class="settings-section" id="appearance">
                 <h2>Appearance</h2>
                 <p class="section-description">Customize how BotForge looks.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Theme</h3>
-                        <p>Choose your preferred website theme.</p>
-                    </div>
-                    <select id="theme">
-                        <option value="dark">Dark Mode</option>
-                        <option value="bright">Bright Mode</option>
+                    <div><h3>Accent Colour</h3><p>Choose your primary highlight colour.</p></div>
+                    <select id="accentColor">
+                        <option value="#009dff">Electric Blue</option>
+                        <option value="#8055ff">Purple</option>
+                        <option value="#e044a7">Pink</option>
+                        <option value="#ff4d6d">Red</option>
+                        <option value="#13b8a6">Teal</option>
+                        <option value="#f59e0b">Amber</option>
                     </select>
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Accent Colour</h3>
-                        <p>Choose your primary highlight colour.</p>
-                    </div>
-                    <input type="color" id="accentColor" value="#009dff">
+                    <div><h3>Background Colour</h3><p>Choose your dark background colour.</p></div>
+                    <select id="backgroundColor">
+                        <option value="#080b16">Midnight</option>
+                        <option value="#0d1020">Deep Navy</option>
+                        <option value="#101020">Dark Purple</option>
+                        <option value="#120b1b">Dark Plum</option>
+                        <option value="#08131b">Dark Ocean</option>
+                        <option value="#16101b">Dark Violet</option>
+                    </select>
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Background Colour</h3>
-                        <p>Customize the website background.</p>
-                    </div>
-                    <input type="color" id="backgroundColor" value="#080b16">
-                </div>
-
-                <div class="setting-item">
-                    <div>
-                        <h3>Animated Mist</h3>
-                        <p>Enable or disable the background mist effect.</p>
-                    </div>
+                    <div><h3>Animated Flow</h3><p>Enable or disable the flowing background effect.</p></div>
                     <label class="switch">
                         <input type="checkbox" id="mistEnabled" checked>
                         <span class="switch-slider"></span>
@@ -146,10 +105,7 @@
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Mist Speed</h3>
-                        <p>Control how quickly the mist moves.</p>
-                    </div>
+                    <div><h3>Flow Speed</h3><p>Control how quickly the colours move.</p></div>
                     <select id="mistSpeed">
                         <option value="slow">Slow</option>
                         <option value="normal">Normal</option>
@@ -158,10 +114,7 @@
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Mist Intensity</h3>
-                        <p>Control the visibility of the mist.</p>
-                    </div>
+                    <div><h3>Flow Intensity</h3><p>Control how visible and vibrant the flow is.</p></div>
                     <select id="mistIntensity">
                         <option value="subtle">Subtle</option>
                         <option value="medium">Medium</option>
@@ -170,10 +123,7 @@
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Font Size</h3>
-                        <p>Adjust the website text size.</p>
-                    </div>
+                    <div><h3>Font Size</h3><p>Adjust the website text size.</p></div>
                     <select id="fontSize">
                         <option value="small">Small</option>
                         <option value="medium">Medium</option>
@@ -182,10 +132,7 @@
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Reduce Motion</h3>
-                        <p>Reduce animations and movement effects.</p>
-                    </div>
+                    <div><h3>Reduce Motion</h3><p>Reduce animations and movement effects.</p></div>
                     <label class="switch">
                         <input type="checkbox" id="reduceMotion">
                         <span class="switch-slider"></span>
@@ -193,187 +140,92 @@
                 </div>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Reset Appearance</h3>
-                        <p>Restore the default appearance settings.</p>
-                    </div>
+                    <div><h3>Reset Appearance</h3><p>Restore the default appearance settings.</p></div>
                     <button class="setting-button" id="resetAppearance">Reset</button>
                 </div>
             </section>
 
-            <!-- NOTIFICATIONS -->
             <section class="settings-section" id="notifications">
                 <h2>Notifications</h2>
                 <p class="section-description">Choose which updates you want to receive.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>APP Application Updates</h3>
-                        <p>Updates about your submitted APPs.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="appUpdates" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>APP Application Updates</h3><p>Updates about your submitted APPs.</p></div>
+                    <label class="switch"><input type="checkbox" id="appUpdates" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Application Decisions</h3>
-                        <p>Accepted, declined and pending status updates.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="applicationDecisions" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Application Decisions</h3><p>Accepted, declined and pending status updates.</p></div>
+                    <label class="switch"><input type="checkbox" id="applicationDecisions" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Community Announcements</h3>
-                        <p>News from the BotForge community.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="communityAnnouncements" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Community Announcements</h3><p>News from the BotForge community.</p></div>
+                    <label class="switch"><input type="checkbox" id="communityAnnouncements" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Website Updates</h3>
-                        <p>New features and platform updates.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="websiteUpdates" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Website Updates</h3><p>New features and platform updates.</p></div>
+                    <label class="switch"><input type="checkbox" id="websiteUpdates" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Maintenance Announcements</h3>
-                        <p>Scheduled maintenance and service updates.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="maintenanceAnnouncements" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Maintenance Announcements</h3><p>Scheduled maintenance and service updates.</p></div>
+                    <label class="switch"><input type="checkbox" id="maintenanceAnnouncements" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Email Notifications</h3>
-                        <p>Receive supported notifications by email.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="emailNotifications" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Email Notifications</h3><p>Receive supported notifications by email.</p></div>
+                    <label class="switch"><input type="checkbox" id="emailNotifications" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Notification Sounds</h3>
-                        <p>Play sounds for website notifications.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="notificationSounds" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Notification Sounds</h3><p>Play sounds for website notifications.</p></div>
+                    <label class="switch"><input type="checkbox" id="notificationSounds" checked><span class="switch-slider"></span></label>
                 </div>
             </section>
 
-            <!-- PRIVACY -->
             <section class="settings-section" id="privacy">
                 <h2>Privacy</h2>
                 <p class="section-description">Control what other users can see.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Show Online Status</h3>
-                        <p>Allow others to see when you're online.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="showOnlineStatus" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Show Online Status</h3><p>Allow others to see when you're online.</p></div>
+                    <label class="switch"><input type="checkbox" id="showOnlineStatus" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Show Joined Date</h3>
-                        <p>Display when you joined BotForge.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="showJoinedDate" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Show Joined Date</h3><p>Display when you joined BotForge.</p></div>
+                    <label class="switch"><input type="checkbox" id="showJoinedDate" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Show Published APPs</h3>
-                        <p>Display your published applications.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="showPublishedApps" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Show Published APPs</h3><p>Display your published applications.</p></div>
+                    <label class="switch"><input type="checkbox" id="showPublishedApps" checked><span class="switch-slider"></span></label>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Profile Visibility</h3>
-                        <p>Choose who can view your profile.</p>
-                    </div>
+                    <div><h3>Profile Visibility</h3><p>Choose who can view your profile.</p></div>
                     <select id="profileVisibility">
                         <option value="public">Public</option>
                         <option value="private">Private</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Blocked Users</h3>
-                        <p>Manage accounts you've blocked.</p>
-                    </div>
+                    <div><h3>Blocked Users</h3><p>Manage accounts you've blocked.</p></div>
                     <button class="setting-button" disabled>Coming Soon</button>
                 </div>
             </section>
 
-            <!-- WEBSITE -->
             <section class="settings-section" id="website">
                 <h2>Website Preferences</h2>
                 <p class="section-description">Configure your general BotForge preferences.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Default Landing Page</h3>
-                        <p>Choose which page opens by default.</p>
-                    </div>
+                    <div><h3>Default Landing Page</h3><p>Choose which page opens by default.</p></div>
                     <select id="landingPage">
                         <option value="home">Home</option>
                         <option value="explore">Explore Bots</option>
                         <option value="community">Community</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Language</h3>
-                        <p>Choose your preferred language.</p>
-                    </div>
-                    <select id="language">
-                        <option value="en">English</option>
-                    </select>
+                    <div><h3>Language</h3><p>Choose your preferred language.</p></div>
+                    <select id="language"><option value="en">English</option></select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Timezone</h3>
-                        <p>Choose your preferred timezone.</p>
-                    </div>
+                    <div><h3>Timezone</h3><p>Choose your preferred timezone.</p></div>
                     <select id="timezone">
                         <option value="Asia/Kuala_Lumpur">Malaysia (UTC+8)</option>
                         <option value="UTC">UTC</option>
@@ -383,41 +235,26 @@
                         <option value="America/New_York">New York</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Directory Sorting</h3>
-                        <p>Choose the default APP directory order.</p>
-                    </div>
+                    <div><h3>Directory Sorting</h3><p>Choose the default APP directory order.</p></div>
                     <select id="directorySort">
                         <option value="newest">Newest</option>
                         <option value="popular">Popular</option>
                         <option value="alphabetical">Alphabetical</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Confirm Important Actions</h3>
-                        <p>Ask before performing important actions.</p>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="confirmActions" checked>
-                        <span class="switch-slider"></span>
-                    </label>
+                    <div><h3>Confirm Important Actions</h3><p>Ask before performing important actions.</p></div>
+                    <label class="switch"><input type="checkbox" id="confirmActions" checked><span class="switch-slider"></span></label>
                 </div>
             </section>
 
-            <!-- DEVELOPER -->
             <section class="settings-section" id="developer">
                 <h2>Developer Preferences</h2>
                 <p class="section-description">Customize your developer experience.</p>
 
                 <div class="setting-item">
-                    <div>
-                        <h3>Default APP Category</h3>
-                        <p>Preselect a category when publishing an APP.</p>
-                    </div>
+                    <div><h3>Default APP Category</h3><p>Preselect a category when publishing an APP.</p></div>
                     <select id="defaultCategory">
                         <option value="fun">Fun</option>
                         <option value="economy">Economy</option>
@@ -427,42 +264,23 @@
                         <option value="creative">Creative</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Default APP Visibility</h3>
-                        <p>Choose the default visibility for your APPs.</p>
-                    </div>
+                    <div><h3>Default APP Visibility</h3><p>Choose the default visibility for your APPs.</p></div>
                     <select id="defaultVisibility">
                         <option value="public">Public</option>
                         <option value="private">Private</option>
                     </select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Developer Profile</h3>
-                        <p>Customize your developer profile.</p>
-                    </div>
+                    <div><h3>Developer Profile</h3><p>Customize your developer profile.</p></div>
                     <button class="setting-button" disabled>Coming Soon</button>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Code Theme</h3>
-                        <p>Choose your preferred tutorial code theme.</p>
-                    </div>
-                    <select id="codeTheme">
-                        <option value="dark">Dark</option>
-                        <option value="light">Light</option>
-                    </select>
+                    <div><h3>Code Theme</h3><p>Choose your preferred tutorial code theme.</p></div>
+                    <select id="codeTheme"><option value="dark">Dark</option></select>
                 </div>
-
                 <div class="setting-item">
-                    <div>
-                        <h3>Developer Dashboard Layout</h3>
-                        <p>Customize your dashboard arrangement.</p>
-                    </div>
+                    <div><h3>Developer Dashboard Layout</h3><p>Customize your dashboard arrangement.</p></div>
                     <select id="dashboardLayout">
                         <option value="comfortable">Comfortable</option>
                         <option value="compact">Compact</option>
@@ -472,16 +290,12 @@
 
             <div class="settings-save">
                 <span id="saveStatus">Your preferences are saved automatically.</span>
-                <button id="resetAllSettings" class="setting-button danger">
-                    Reset All Settings
-                </button>
+                <button id="resetAllSettings" class="setting-button danger">Reset All Settings</button>
             </div>
-
         </div>
     </main>
 
     <footer>BotForge Community © 2026</footer>
-
     <script src="script.js"></script>
 </body>
 </html>
