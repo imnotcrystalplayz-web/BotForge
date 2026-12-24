@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
 
     // ===================================
@@ -21,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const loadingProgress = document.querySelector(".loading-progress");
 
     if (loadingScreen) {
-
         const loadingSound = new Audio("assets/sounds/loading.mp3");
         loadingSound.volume = 0.25;
 
@@ -36,11 +36,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 `loadingProgress ${loadingDuration}ms linear forwards`;
         }
 
+        // ===================================
+        // GEARS
+        // ===================================
+
         const gearContainer = document.getElementById("loadingGears");
-        const gearCount = 50;
+        const gearCount = 24;
 
         function createGears() {
             if (!gearContainer) return;
+
+            const fragment = document.createDocumentFragment();
 
             for (let i = 0; i < gearCount; i++) {
                 const gear = document.createElement("span");
@@ -49,7 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 gear.textContent = "⚙︎";
 
                 const size = 36 + Math.random() * 70;
-                const duration = 2.5 + Math.random() * 12;
+                const duration = 4 + Math.random() * 12;
                 const opacity = 0.07 + Math.random() * 0.17;
 
                 gear.style.left = `${Math.random() * 100}%`;
@@ -58,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 gear.style.setProperty("--gear-size", `${size}px`);
                 gear.style.setProperty("--gear-duration", `${duration}s`);
                 gear.style.setProperty("--gear-opacity", opacity);
+
                 gear.style.setProperty(
                     "--gear-direction",
                     Math.random() > 0.5 ? "normal" : "reverse"
@@ -66,21 +73,36 @@ document.addEventListener("DOMContentLoaded", () => {
                 gear.style.transform =
                     `rotate(${Math.random() * 360}deg)`;
 
-                gearContainer.appendChild(gear);
+                fragment.appendChild(gear);
             }
+
+            gearContainer.appendChild(fragment);
         }
 
         createGears();
 
+        // ===================================
         // PARTICLES
+        // ===================================
 
-        const particleCanvas = document.getElementById("loadingParticles");
-        const ctx = particleCanvas ? particleCanvas.getContext("2d") : null;
+        const particleCanvas =
+            document.getElementById("loadingParticles");
+
+        const ctx = particleCanvas
+            ? particleCanvas.getContext("2d", {
+                alpha: true
+            })
+            : null;
 
         let particles = [];
         let particleAnimationFrame = null;
         let lastParticleTime = 0;
         let particleSpawnAccumulator = 0;
+        let loadingFinished = false;
+
+        const MAX_PARTICLES = 90;
+        const MAX_PIXEL_RATIO = 1.5;
+        const PARTICLE_SPAWN_INTERVAL = 0.075;
 
         const particleColors = [
             "#ffffff",
@@ -95,32 +117,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const pixelRatio = Math.min(
                 window.devicePixelRatio || 1,
-                2
+                MAX_PIXEL_RATIO
             );
 
-            particleCanvas.width = window.innerWidth * pixelRatio;
-            particleCanvas.height = window.innerHeight * pixelRatio;
+            particleCanvas.width =
+                Math.round(window.innerWidth * pixelRatio);
 
-            particleCanvas.style.width = `${window.innerWidth}px`;
-            particleCanvas.style.height = `${window.innerHeight}px`;
+            particleCanvas.height =
+                Math.round(window.innerHeight * pixelRatio);
 
-            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            particleCanvas.style.width =
+                `${window.innerWidth}px`;
+
+            particleCanvas.style.height =
+                `${window.innerHeight}px`;
+
+            ctx.setTransform(
+                pixelRatio,
+                0,
+                0,
+                pixelRatio,
+                0,
+                0
+            );
         }
 
         resizeParticleCanvas();
-        window.addEventListener("resize", resizeParticleCanvas);
+
+        window.addEventListener("resize", resizeParticleCanvas, {
+            passive: true
+        });
+
+        const loadingIcon =
+            document.querySelector(".loading-icon");
 
         function getParticleOrigin() {
-            const icon = document.querySelector(".loading-icon");
-
-            if (!icon) {
+            if (!loadingIcon) {
                 return {
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2
                 };
             }
 
-            const rect = icon.getBoundingClientRect();
+            const rect = loadingIcon.getBoundingClientRect();
 
             return {
                 x: rect.left + rect.width / 2,
@@ -128,18 +167,19 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        function createParticle() {
-            const origin = getParticleOrigin();
+        function createParticle(origin) {
+            if (particles.length >= MAX_PARTICLES) return;
+
             const angle = Math.random() * Math.PI * 2;
-            const speed = 35 + Math.random() * 125;
+            const speed = 35 + Math.random() * 110;
 
             const size = Math.random() > 0.5
                 ? 1.2 + Math.random() * 1.1
-                : 2.2 + Math.random() * 1.5;
+                : 2.2 + Math.random() * 1.3;
 
-            const lifetime = 1.2 + Math.random() * 2.2;
-            const gravity = 35 + Math.random() * 100;
-            const shrinkSpeed = 0.45 + Math.random() * 0.9;
+            const lifetime = 1.2 + Math.random() * 1.8;
+            const gravity = 35 + Math.random() * 85;
+            const shrinkSpeed = 0.45 + Math.random() * 0.8;
             const fadeSpeed = 0.65 + Math.random() * 1.1;
             const spawnRadius = 12 + Math.random() * 48;
 
@@ -150,31 +190,27 @@ document.addEventListener("DOMContentLoaded", () => {
             particles.push({
                 x: origin.x + Math.cos(angle) * spawnRadius,
                 y: origin.y + Math.sin(angle) * spawnRadius,
+
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed,
+
                 gravity,
                 size,
                 originalSize: size,
+
                 lifetime,
                 age: 0,
+
                 shrinkSpeed,
                 fadeSpeed,
+
                 alpha: 1,
                 color
             });
         }
 
-        function animateParticles(timestamp) {
-            if (!ctx || !particleCanvas || !loadingScreen) return;
-            if (loadingScreen.classList.contains("hidden")) return;
-
-            if (!lastParticleTime) {
-                lastParticleTime = timestamp;
-            }
-
-            let deltaTime = (timestamp - lastParticleTime) / 1000;
-            deltaTime = Math.min(deltaTime, 0.05);
-            lastParticleTime = timestamp;
+        function clearParticles() {
+            if (!ctx || !particleCanvas) return;
 
             ctx.clearRect(
                 0,
@@ -182,18 +218,52 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.innerWidth,
                 window.innerHeight
             );
+        }
+
+        function animateParticles(timestamp) {
+            if (
+                !ctx ||
+                !particleCanvas ||
+                !loadingScreen ||
+                loadingFinished
+            ) {
+                return;
+            }
+
+            if (
+                loadingScreen.classList.contains("hidden") ||
+                document.hidden
+            ) {
+                particleAnimationFrame = null;
+                lastParticleTime = 0;
+                return;
+            }
+
+            if (!lastParticleTime) {
+                lastParticleTime = timestamp;
+            }
+
+            let deltaTime =
+                (timestamp - lastParticleTime) / 1000;
+
+            deltaTime = Math.min(deltaTime, 0.04);
+            lastParticleTime = timestamp;
+
+            clearParticles();
 
             particleSpawnAccumulator += deltaTime;
 
-            const spawnInterval = 0.035 + Math.random() * 0.035;
-
-            if (particleSpawnAccumulator >= spawnInterval) {
+            if (
+                particleSpawnAccumulator >=
+                PARTICLE_SPAWN_INTERVAL
+            ) {
                 particleSpawnAccumulator = 0;
 
-                const amount = 1 + Math.floor(Math.random() * 3);
+                const origin = getParticleOrigin();
+                const amount = 1 + Math.floor(Math.random() * 2);
 
                 for (let i = 0; i < amount; i++) {
-                    createParticle();
+                    createParticle(origin);
                 }
             }
 
@@ -201,20 +271,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 const particle = particles[i];
 
                 particle.age += deltaTime;
-                particle.vy += particle.gravity * deltaTime;
 
-                particle.x += particle.vx * deltaTime;
-                particle.y += particle.vy * deltaTime;
+                particle.vy +=
+                    particle.gravity * deltaTime;
+
+                particle.x +=
+                    particle.vx * deltaTime;
+
+                particle.y +=
+                    particle.vy * deltaTime;
+
+                const lifeProgress =
+                    particle.age / particle.lifetime;
 
                 particle.size = Math.max(
                     0,
                     particle.originalSize *
-                    (1 - particle.shrinkSpeed *
-                    (particle.age / particle.lifetime))
+                    (1 - particle.shrinkSpeed * lifeProgress)
                 );
-
-                const lifeProgress =
-                    particle.age / particle.lifetime;
 
                 particle.alpha = Math.max(
                     0,
@@ -232,6 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 ctx.globalAlpha = particle.alpha;
                 ctx.fillStyle = particle.color;
+
                 ctx.beginPath();
 
                 ctx.arc(
@@ -251,27 +326,65 @@ document.addEventListener("DOMContentLoaded", () => {
                 requestAnimationFrame(animateParticles);
         }
 
-        if (ctx) {
+        function startParticleAnimation() {
+            if (
+                !ctx ||
+                !particleCanvas ||
+                loadingFinished ||
+                document.hidden ||
+                particleAnimationFrame !== null
+            ) {
+                return;
+            }
+
+            lastParticleTime = 0;
+
             particleAnimationFrame =
                 requestAnimationFrame(animateParticles);
         }
 
+        function stopParticleAnimation() {
+            if (particleAnimationFrame !== null) {
+                cancelAnimationFrame(particleAnimationFrame);
+                particleAnimationFrame = null;
+            }
+
+            lastParticleTime = 0;
+            clearParticles();
+        }
+
+        if (ctx) {
+            startParticleAnimation();
+        }
+
+        // Pause rendering when the browser tab is hidden.
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                stopParticleAnimation();
+            } else if (
+                !loadingFinished &&
+                !loadingScreen.classList.contains("hidden")
+            ) {
+                startParticleAnimation();
+            }
+        });
+
+        // ===================================
+        // FINISH LOADING
+        // ===================================
+
         setTimeout(() => {
+            loadingFinished = true;
+
             loadingScreen.classList.add("hidden");
 
-            if (particleAnimationFrame) {
-                cancelAnimationFrame(particleAnimationFrame);
-            }
+            stopParticleAnimation();
 
             particles = [];
 
-            if (ctx) {
-                ctx.clearRect(
-                    0,
-                    0,
-                    window.innerWidth,
-                    window.innerHeight
-                );
+            if (gearContainer) {
+                gearContainer.replaceChildren();
             }
 
             setTimeout(() => {
@@ -367,7 +480,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     await currentAudio.play();
                     soundEnabled = true;
                 } catch (error) {
-                    console.error("Could not play background music:", error);
+                    console.error(
+                        "Could not play background music:",
+                        error
+                    );
                 }
             } else {
                 currentAudio.pause();
@@ -399,7 +515,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     await soundTracks[selectedTrack].audio.play();
                 } catch (error) {
                     soundEnabled = false;
-                    console.error("Could not switch background music:", error);
+
+                    console.error(
+                        "Could not switch background music:",
+                        error
+                    );
                 }
             }
 
@@ -471,7 +591,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function loadSettings() {
         try {
-            const saved = localStorage.getItem(SETTINGS_KEY);
+            const saved =
+                localStorage.getItem(SETTINGS_KEY);
 
             if (!saved) {
                 return { ...defaultSettings };
@@ -484,25 +605,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 ...parsed
             };
 
-            // Remove the old theme setting.
             delete loaded.theme;
 
-            // Validate saved colours.
             if (!allowedAccents.includes(loaded.accentColor)) {
-                loaded.accentColor = defaultSettings.accentColor;
+                loaded.accentColor =
+                    defaultSettings.accentColor;
             }
 
             if (!allowedBackgrounds.includes(loaded.backgroundColor)) {
-                loaded.backgroundColor = defaultSettings.backgroundColor;
+                loaded.backgroundColor =
+                    defaultSettings.backgroundColor;
             }
 
-            // Enforce dark-only code theme.
             loaded.codeTheme = "dark";
 
             return loaded;
 
         } catch (error) {
-            console.error("Could not load BotForge settings:", error);
+            console.error(
+                "Could not load BotForge settings:",
+                error
+            );
+
             return { ...defaultSettings };
         }
     }
@@ -516,19 +640,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 JSON.stringify(settings)
             );
 
-            const status = document.getElementById("saveStatus");
+            const status =
+                document.getElementById("saveStatus");
 
             if (status) {
                 status.textContent = "All changes saved.";
             }
 
         } catch (error) {
-            console.error("Could not save BotForge settings:", error);
+            console.error(
+                "Could not save BotForge settings:",
+                error
+            );
 
-            const status = document.getElementById("saveStatus");
+            const status =
+                document.getElementById("saveStatus");
 
             if (status) {
-                status.textContent = "Could not save preferences.";
+                status.textContent =
+                    "Could not save preferences.";
             }
         }
     }
@@ -618,7 +748,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function populateSettings() {
         Object.entries(settings).forEach(([key, value]) => {
-            const element = document.getElementById(key);
+            const element =
+                document.getElementById(key);
 
             if (!element) return;
 
@@ -634,12 +765,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function connectSettingsInputs() {
         Object.keys(defaultSettings).forEach(key => {
-            const element = document.getElementById(key);
+            const element =
+                document.getElementById(key);
 
             if (!element) return;
 
             const eventName =
-                element.type === "checkbox" ? "change" : "input";
+                element.type === "checkbox"
+                    ? "change"
+                    : "input";
 
             element.addEventListener(eventName, () => {
                 let value =
@@ -692,7 +826,9 @@ document.addEventListener("DOMContentLoaded", () => {
     populateSettings();
     connectSettingsInputs();
 
+    // ===================================
     // RESET APPEARANCE
+    // ===================================
 
     const resetAppearance =
         document.getElementById("resetAppearance");
@@ -718,14 +854,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // ===================================
     // RESET ALL SETTINGS
+    // ===================================
 
     const resetAllSettings =
         document.getElementById("resetAllSettings");
 
     if (resetAllSettings) {
         resetAllSettings.addEventListener("click", () => {
-            if (!confirm("Reset all BotForge settings to their defaults?")) {
+            if (!confirm(
+                "Reset all BotForge settings to their defaults?"
+            )) {
                 return;
             }
 
@@ -754,7 +894,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 settingsLinks.forEach(link => {
                     link.classList.toggle(
                         "active",
-                        link.getAttribute("href") === `#${entry.target.id}`
+                        link.getAttribute("href") ===
+                        `#${entry.target.id}`
                     );
                 });
             });
