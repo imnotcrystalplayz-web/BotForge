@@ -70,21 +70,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Background music tracks
     const soundTracks = [
-        {
-            name: "Intro",
-            audio: new Audio("assets/sounds/intro-loop.mp3")
-        },
-        {
-            name: "Loading",
-            audio: new Audio("assets/sounds/loading.mp3")
-        }
+    {
+        name: "Intro",
+        audio: new Audio("assets/sounds/intro-loop.mp3"),
+        volume: 1.0
+    },
+    {
+        name: "Loading",
+        audio: new Audio("assets/sounds/loading.mp3"),
+        volume: 0.25
+    }
     ];
-
+    
     soundTracks.forEach(track => {
         track.audio.loop = true;
-        track.audio.volume = 0.25;
+        track.audio.volume = track.volume;
+    
     });
-
     let selectedTrack = 0;
     let soundEnabled = false;
 
