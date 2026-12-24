@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
         name: "Loading",
         audio: new Audio("assets/sounds/loading.mp3"),
-        volume: 0.25
+        volume: 0.125
     }
     ];
     
