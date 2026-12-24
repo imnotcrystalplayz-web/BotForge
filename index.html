@@ -4,34 +4,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
 
     <title>BotForge | Build. Share. Innovate.</title>
 
     <link rel="icon" type="image/png" sizes="512x512" href="/assets/botforge-icon.png?v=2">
     <link rel="apple-touch-icon" sizes="512x512" href="/assets/botforge-icon.png?v=2">
-
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <!-- Loading Screen -->
     <div id="loadingScreen" class="loading-screen">
-
-        <!-- Rotating gears -->
         <div id="loadingGears" class="loading-gears"></div>
-
-        <!-- Gravity particles -->
         <canvas id="loadingParticles"></canvas>
 
         <div class="loading-content">
-
             <div class="loading-icon-wrap">
-                <img
-                    src="/assets/botforge-icon.png"
-                    alt="BotForge"
-                    class="loading-icon"
-                >
+                <img src="/assets/botforge-icon.png" alt="BotForge" class="loading-icon">
             </div>
 
             <p class="loading-message">Loading BotForge...</p>
@@ -40,28 +30,21 @@
                 <div class="loading-progress"></div>
             </div>
 
-            <p class="loading-subtitle">
-                BUILD. SHARE. INNOVATE.
-            </p>
-
+            <p class="loading-subtitle">BUILD. SHARE. INNOVATE.</p>
         </div>
     </div>
 
     <header>
-        <div class="logo">BotForge<span>.</span></div>
+        <a href="index.html" class="logo">BotForge<span>.</span></a>
 
         <nav>
             <a href="#home">Home</a>
             <a href="#explore">Explore Bots</a>
             <a href="#community">Community</a>
+            <a href="setting.html">Settings</a>
 
-            <button id="soundToggle" class="sound-toggle">
-                Sound: OFF
-            </button>
-
-            <button id="soundSwitch" class="sound-toggle">
-                Switch Sound: Intro
-            </button>
+            <button id="soundToggle" class="sound-toggle">Sound: OFF</button>
+            <button id="soundSwitch" class="sound-toggle">Switch Sound: Intro</button>
         </nav>
     </header>
 
@@ -86,11 +69,24 @@
         </div>
     </main>
 
+    <section class="placeholder-section" id="explore">
+        <p class="section-label">DISCOVER</p>
+        <h2>Explore Bots</h2>
+        <p>Find Discord applications built by developers.</p>
+        <div class="coming-soon">APP Directory — Coming Soon</div>
+    </section>
+
+    <section class="placeholder-section community-section" id="community">
+        <p class="section-label">CONNECT</p>
+        <h2>Join the Community</h2>
+        <p>Meet developers, share projects and discover new ideas.</p>
+        <div class="coming-soon">BotForge Community — Coming Soon</div>
+    </section>
+
     <footer>
         BotForge Community © 2026
     </footer>
 
     <script src="script.js"></script>
-
 </body>
 </html>
