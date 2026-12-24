@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 * {
@@ -17,6 +16,12 @@ body {
     color: #ffffff;
     font-family: 'Inter', sans-serif;
     overflow-x: hidden;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+body.loaded {
+    opacity: 1;
 }
 
 body::before {
@@ -173,28 +178,22 @@ footer {
     border-top: 1px solid #ffffff12;
 }
 
+/* Entrance animation */
+
 @keyframes appear {
     from {
         opacity: 0;
         transform: translateY(25px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-/* Entrance animation */
-body {
-    opacity: 0;
-    transition: opacity 0.8s ease;
-}
+/* Sound controls */
 
-body.loaded {
-    opacity: 1;
-}
-
-/* Sound toggle */
 .sound-toggle {
     background: #246bff18;
     color: #75aaff;
@@ -214,7 +213,10 @@ body.loaded {
     box-shadow: 0 0 18px #347bff55;
 }
 
-/* Loading screen */
+/* =================================
+   BOTFORGE LOADING SCREEN
+================================= */
+
 .loading-screen {
     position: fixed;
     inset: 0;
@@ -222,10 +224,19 @@ body.loaded {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #080b16;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        radial-gradient(
+            ellipse at center,
+            #101a32 0%,
+            #080b16 65%
+        );
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.7s ease, visibility 0.7s ease;
+    transition:
+        opacity 0.8s ease,
+        visibility 0.8s ease;
 }
 
 .loading-screen.hidden {
@@ -234,28 +245,134 @@ body.loaded {
     pointer-events: none;
 }
 
+/* Gear layer */
+
+.loading-gears {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.loading-gear {
+    position: absolute;
+    display: block;
+    color: #ffffff;
+    font-family: sans-serif;
+    line-height: 1;
+    opacity: var(--gear-opacity, 0.15);
+    font-size: var(--gear-size, 35px);
+    animation-name: gearRotation;
+    animation-duration: var(--gear-duration, 8s);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-direction: var(--gear-direction, normal);
+    will-change: transform;
+    user-select: none;
+}
+
+@keyframes gearRotation {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Particle canvas */
+
+#loadingParticles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* Main loading content */
+
 .loading-content {
+    position: relative;
+    z-index: 3;
     width: min(360px, 82vw);
     text-align: center;
 }
 
-.loading-logo {
-    font-size: clamp(38px, 9vw, 52px);
-    font-weight: 900;
-    letter-spacing: -2px;
-    margin-bottom: 18px;
-    animation: loadingPulse 1.5s ease-in-out infinite;
+/* BotForge icon */
+
+.loading-icon-wrap {
+    width: 150px;
+    height: 150px;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
 }
 
-.loading-logo span {
-    color: #448cff;
+.loading-icon-wrap::before {
+    content: "";
+    position: absolute;
+    width: 120%;
+    height: 120%;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        #347bff22 0%,
+        #8055ff12 45%,
+        transparent 72%
+    );
+    filter: blur(12px);
+    animation: iconGlow 3s ease-in-out infinite;
 }
+
+.loading-icon {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 18px #448cff30);
+    animation: iconFloat 3s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+    }
+
+    50% {
+        transform: translateY(-5px) scale(1.025);
+    }
+}
+
+@keyframes iconGlow {
+    0%, 100% {
+        opacity: 0.5;
+        transform: scale(0.9);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+}
+
+/* Loading text */
 
 .loading-message {
     color: #c7d4ed;
     font-size: 14px;
+    font-weight: 500;
     margin-bottom: 22px;
+    letter-spacing: 0.3px;
 }
+
+/* Progress bar */
 
 .loading-track {
     width: 100%;
@@ -269,7 +386,11 @@ body.loaded {
     width: 0%;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #2879ff, #a477ff);
+    background: linear-gradient(
+        90deg,
+        #2879ff,
+        #a477ff
+    );
     box-shadow: 0 0 18px #448cff99;
 }
 
@@ -281,25 +402,19 @@ body.loaded {
     margin-top: 17px;
 }
 
-@keyframes loadingPulse {
-    0%, 100% {
-        opacity: 0.75;
-        transform: scale(0.98);
-    }
-    50% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
+/* Progress animation */
 
 @keyframes loadingProgress {
     from {
         width: 0%;
     }
+
     to {
         width: 100%;
     }
 }
+
+/* Mobile */
 
 @media (max-width: 600px) {
     header {
@@ -317,10 +432,23 @@ body.loaded {
     h1 {
         letter-spacing: -3px;
     }
+
+    .loading-icon-wrap {
+        width: 125px;
+        height: 125px;
+    }
+
+    .loading-content {
+        width: min(320px, 82vw);
+    }
 }
 
+/* Reduced motion accessibility */
+
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
