@@ -4,46 +4,125 @@
 // ===================================
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Entrance animation
-    document.body.classList.add("loaded");
 
-    // Loading screen and sound effect
+    // ===================================
+    // LOADING SCREEN
+    // ===================================
+
     const loadingScreen = document.getElementById("loadingScreen");
+    const loadingProgress = document.getElementById("loadingProgress");
 
-    const loadingSound = new Audio("assets/sounds/loading.mp3");
-    loadingSound.volume = 0.25;
+    const loadingAudio = new Audio("assets/sounds/loading.mp3");
 
-    loadingSound.play().catch(() => {
-        console.log("Loading sound autoplay was blocked.");
-    });
+    loadingAudio.loop = false;
+    loadingAudio.volume = 0;
+
+    const targetLoadingVolume = 0.25;
+    const fadeDuration = 600;
+
+    // Smooth audio fade
+    function fadeAudio(audio, from, to, duration, callback) {
+        const startTime = performance.now();
+
+        audio.volume = from;
+
+        function updateVolume(currentTime) {
+            const progress = Math.min(
+                (currentTime - startTime) / duration,
+                1
+            );
+
+            audio.volume = from + (to - from) * progress;
+
+            if (progress < 1) {
+                requestAnimationFrame(updateVolume);
+            } else {
+                audio.volume = to;
+
+                if (callback) callback();
+            }
+        }
+
+        requestAnimationFrame(updateVolume);
+    }
+
+    // Start loading music after 0.05 seconds
+    setTimeout(() => {
+        loadingAudio.volume = 0;
+
+        loadingAudio.play()
+            .then(() => {
+                fadeAudio(
+                    loadingAudio,
+                    0,
+                    targetLoadingVolume,
+                    fadeDuration
+                );
+            })
+            .catch(error => {
+                console.log("Loading audio autoplay blocked:", error);
+            });
+
+    }, 50);
 
     // Random loading duration: 4–5 seconds
     const loadingDuration = 4000 + Math.random() * 1000;
 
-    const loadingProgress = document.querySelector(".loading-progress");
-
+    // Animate loading progress
     if (loadingProgress) {
-        loadingProgress.style.animation =
-            `loadingProgress ${loadingDuration}ms linear forwards`;
+        loadingProgress.style.transition =
+            `width ${loadingDuration}ms linear`;
+
+        requestAnimationFrame(() => {
+            loadingProgress.style.width = "100%";
+        });
     }
 
+    // Finish loading
     setTimeout(() => {
+
+        // Fade out loading music
+        if (!loadingAudio.paused) {
+            fadeAudio(
+                loadingAudio,
+                loadingAudio.volume,
+                0,
+                fadeDuration,
+                () => {
+                    loadingAudio.pause();
+                    loadingAudio.currentTime = 0;
+                }
+            );
+        }
+
+        // Fade out loading screen
         if (loadingScreen) {
-            loadingScreen.classList.add("hidden");
+            loadingScreen.classList.add("fade-out");
 
             setTimeout(() => {
                 loadingScreen.remove();
-            }, 750);
+            }, 700);
         }
+
+        // Show website
+        document.body.classList.add("loaded");
+
     }, loadingDuration);
 
-    // Smooth scrolling
+
+    // ===================================
+    // SMOOTH SCROLLING
+    // ===================================
+
     document.querySelectorAll('a[href^="#"]').forEach(link => {
         link.addEventListener("click", event => {
-            const target = document.querySelector(link.getAttribute("href"));
+            const target = document.querySelector(
+                link.getAttribute("href")
+            );
 
             if (target) {
                 event.preventDefault();
+
                 target.scrollIntoView({
                     behavior: "smooth",
                     block: "start"
@@ -52,26 +131,42 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Button click feedback
+
+    // ===================================
+    // BUTTON CLICK FEEDBACK
+    // ===================================
+
     document.querySelectorAll(".buttons a").forEach(button => {
         button.addEventListener("click", () => {
             button.classList.add("clicked");
-            setTimeout(() => button.classList.remove("clicked"), 250);
+
+            setTimeout(() => {
+                button.classList.remove("clicked");
+            }, 250);
         });
     });
 
-    // Background music
-    const backgroundMusic = new Audio("assets/sounds/intro-loop.mp3");
+
+    // ===================================
+    // BACKGROUND MUSIC
+    // ===================================
+
+    const backgroundMusic = new Audio(
+        "assets/sounds/intro-loop.mp3"
+    );
+
     backgroundMusic.loop = true;
     backgroundMusic.volume = 1.0;
 
-    // Sound toggle
     const soundToggle = document.getElementById("soundToggle");
+
     let soundEnabled = false;
 
     if (soundToggle) {
+
         soundToggle.textContent = "Sound: OFF";
 
+        // Try autoplay
         backgroundMusic.play()
             .then(() => {
                 soundEnabled = true;
@@ -82,14 +177,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 soundToggle.textContent = "Sound: OFF";
             });
 
+        // Manual sound toggle
         soundToggle.addEventListener("click", async () => {
+
             if (!soundEnabled) {
                 try {
                     await backgroundMusic.play();
                     soundEnabled = true;
                 } catch (error) {
-                    console.error("Could not play background music:", error);
+                    console.error(
+                        "Could not play background music:",
+                        error
+                    );
                 }
+
             } else {
                 backgroundMusic.pause();
                 backgroundMusic.currentTime = 0;
@@ -102,12 +203,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Current year
+
+    // ===================================
+    // FOOTER YEAR
+    // ===================================
+
     const footer = document.querySelector("footer");
 
     if (footer) {
-        footer.textContent = `BotForge Community © ${new Date().getFullYear()}`;
+        footer.textContent =
+            `BotForge Community © ${new Date().getFullYear()}`;
     }
 
+
     console.log("BotForge experience initialized!");
+
 });
