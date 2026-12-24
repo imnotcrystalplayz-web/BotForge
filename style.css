@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
@@ -37,7 +38,7 @@ body {
     overflow-x: hidden;
     opacity: 0;
     font-size: calc(16px * var(--font-scale));
-    transition: opacity 0.8s ease, background 0.3s ease, color 0.3s ease;
+    transition: opacity 0.8s ease, color 0.3s ease;
 }
 
 body.loaded {
@@ -45,88 +46,56 @@ body.loaded {
 }
 
 /* ===================================
-   ANIMATED LIQUID FLOW
+   STABLE ANIMATED MIST
 =================================== */
 
 body::before,
 body::after {
     content: "";
     position: fixed;
-    inset: -45%;
-    z-index: -1;
+    inset: 0;
     pointer-events: none;
-    border-radius: 45%;
-    will-change: transform, background-position;
+    z-index: -1;
+    background-repeat: no-repeat;
+    contain: strict;
 }
 
 body::before {
-    background:
-        radial-gradient(ellipse at 20% 35%, color-mix(in srgb, var(--accent) 85%, transparent) 0%, transparent 35%),
-        radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--flow-secondary) 80%, transparent) 0%, transparent 38%),
-        radial-gradient(ellipse at 55% 75%, color-mix(in srgb, var(--flow-tertiary) 75%, transparent) 0%, transparent 40%),
-        conic-gradient(
-            from 0deg at 50% 50%,
-            transparent 0deg,
-            var(--accent) 65deg,
-            transparent 130deg,
-            var(--flow-secondary) 205deg,
-            transparent 275deg,
-            var(--flow-tertiary) 330deg,
-            transparent 360deg
-        );
+    background-image:
+        radial-gradient(ellipse at 20% 35%, color-mix(in srgb, var(--accent) 65%, transparent) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--flow-secondary) 60%, transparent) 0%, transparent 58%),
+        radial-gradient(ellipse at 55% 80%, color-mix(in srgb, var(--flow-tertiary) 50%, transparent) 0%, transparent 60%);
     background-size: 160% 160%;
-    filter: blur(38px) saturate(150%);
+    background-position: 0% 50%;
     opacity: var(--mist-opacity);
-    animation: liquidFlow var(--mist-speed) ease-in-out infinite alternate;
+    animation: mistDrift var(--mist-speed) ease-in-out infinite alternate;
 }
 
 body::after {
-    background:
-        radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--flow-secondary) 80%, transparent), transparent 38%),
-        radial-gradient(ellipse at 70% 45%, color-mix(in srgb, var(--accent) 75%, transparent), transparent 40%),
-        conic-gradient(
-            from 180deg at 50% 50%,
-            transparent,
-            var(--flow-tertiary),
-            transparent 35%,
-            var(--accent),
-            transparent 75%,
-            var(--flow-secondary),
-            transparent
-        );
-    background-size: 180% 180%;
-    filter: blur(55px) saturate(160%);
-    opacity: calc(var(--mist-opacity) * 0.8);
-    animation: liquidFlowReverse var(--mist-speed) ease-in-out infinite alternate;
+    background-image:
+        radial-gradient(ellipse at 30% 65%, color-mix(in srgb, var(--flow-secondary) 55%, transparent) 0%, transparent 58%),
+        radial-gradient(ellipse at 75% 55%, color-mix(in srgb, var(--accent) 55%, transparent) 0%, transparent 60%);
+    background-size: 170% 170%;
+    background-position: 100% 50%;
+    opacity: calc(var(--mist-opacity) * 0.65);
+    animation: mistDriftReverse calc(var(--mist-speed) * 1.2) ease-in-out infinite alternate;
 }
 
-@keyframes liquidFlow {
-    0% {
-        transform: translate(-7%, -5%) rotate(-8deg) scale(1);
-        background-position: 0% 0%;
+@keyframes mistDrift {
+    from {
+        background-position: 0% 35%;
     }
-    50% {
-        transform: translate(5%, 4%) rotate(9deg) scale(1.08);
-        background-position: 55% 45%;
-    }
-    100% {
-        transform: translate(9%, -3%) rotate(17deg) scale(1.12);
-        background-position: 100% 100%;
+    to {
+        background-position: 100% 65%;
     }
 }
 
-@keyframes liquidFlowReverse {
-    0% {
-        transform: translate(8%, 5%) rotate(12deg) scale(1.1);
-        background-position: 100% 0%;
+@keyframes mistDriftReverse {
+    from {
+        background-position: 100% 40%;
     }
-    50% {
-        transform: translate(-5%, -3%) rotate(-8deg) scale(1);
-        background-position: 45% 55%;
-    }
-    100% {
-        transform: translate(-9%, 5%) rotate(-18deg) scale(1.12);
-        background-position: 0% 100%;
+    to {
+        background-position: 0% 60%;
     }
 }
 
@@ -138,7 +107,7 @@ body.mist-disabled::after {
 body.reduce-motion *,
 body.reduce-motion *::before,
 body.reduce-motion *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
 }
@@ -185,7 +154,7 @@ nav a {
     color: var(--muted);
     text-decoration: none;
     font-size: 13px;
-    transition: 0.3s;
+    transition: color 0.3s ease;
 }
 
 nav a:hover,
@@ -375,10 +344,10 @@ footer {
     justify-content: center;
     overflow: hidden;
     isolation: isolate;
-    background: radial-gradient(ellipse at center, #101a32 0%, #080b16 70%);
+    background: #080b16;
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.8s ease, visibility 0.8s ease;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
 .loading-screen.hidden {
@@ -447,7 +416,6 @@ footer {
     height: 120%;
     border-radius: 50%;
     background: radial-gradient(circle, #347bff22 0%, #8055ff12 45%, transparent 72%);
-    filter: blur(12px);
     animation: iconGlow 3s ease-in-out infinite;
 }
 
@@ -457,18 +425,17 @@ footer {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    filter: drop-shadow(0 0 18px #448cff30);
     animation: iconFloat 3s ease-in-out infinite;
 }
 
 @keyframes iconFloat {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-5px) scale(1.025); }
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
 }
 
 @keyframes iconGlow {
-    0%, 100% { opacity: 0.5; transform: scale(0.9); }
-    50% { opacity: 1; transform: scale(1.1); }
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.8; }
 }
 
 .loading-message {
@@ -484,6 +451,9 @@ footer {
     overflow: hidden;
     background: #ffffff15;
     border-radius: 20px;
+    position: relative;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .loading-progress {
@@ -491,7 +461,9 @@ footer {
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, #2879ff, #a477ff);
-    box-shadow: 0 0 18px #448cff99;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    will-change: width;
 }
 
 .loading-subtitle {
@@ -871,7 +843,7 @@ footer {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
+        animation: none !important;
         transition-duration: 0.01ms !important;
     }
 }
