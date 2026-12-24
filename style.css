@@ -195,3 +195,23 @@ footer {
         letter-spacing: -3px;
     }
 }
+
+/* Entrance animation */
+body {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+body.loaded {
+    opacity: 1;
+}
+
+/* Button click effect */
+.buttons a {
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.buttons a.clicked {
+    transform: scale(0.94);
+    filter: brightness(1.3);
+}
