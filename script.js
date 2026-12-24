@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     soundTracks.forEach(track => {
         track.audio.loop = true;
-        track.audio.volume = 1.0;
+        track.audio.volume = 0.25;
     });
 
     let selectedTrack = 0;
