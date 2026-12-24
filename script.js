@@ -36,30 +36,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Sound toggle
     const soundToggle = document.getElementById("soundToggle");
-    let soundEnabled = true;
+    let soundEnabled = false;
 
-    if (soundToggle) {
-        soundToggle.textContent = "Sound: ON";
+if (soundToggle) {
+    soundToggle.textContent = "Sound: OFF";
 
-        soundToggle.addEventListener("click", async () => {
-            if (!soundEnabled) {
-                try {
-                    await backgroundMusic.play();
-                    soundEnabled = true;
-                } catch (error) {
-                    console.error("Could not play background music:", error);
-                }
-            } else {
-                backgroundMusic.pause();
-                backgroundMusic.currentTime = 0;
-                soundEnabled = false;
-            }
-
-            soundToggle.textContent = soundEnabled
-                ? "Sound: ON"
-                : "Sound: OFF";
+    backgroundMusic.play()
+        .then(() => {
+            soundEnabled = true;
+            soundToggle.textContent = "Sound: ON";
+        })
+        .catch(() => {
+            soundEnabled = false;
+            soundToggle.textContent = "Sound: OFF";
         });
-    }
+
+    soundToggle.addEventListener("click", async () => {
+        if (!soundEnabled) {
+            try {
+                await backgroundMusic.play();
+                soundEnabled = true;
+            } catch (error) {
+                console.error("Could not play background music:", error);
+            }
+        } else {
+            backgroundMusic.pause();
+            backgroundMusic.currentTime = 0;
+            soundEnabled = false;
+        }
+
+        soundToggle.textContent = soundEnabled
+            ? "Sound: ON"
+            : "Sound: OFF";
+    });
+}
 
     // Current year
     const footer = document.querySelector("footer");
