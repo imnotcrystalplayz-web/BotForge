@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Background music
     const backgroundMusic = new Audio("assets/sounds/intro-loop.mp3");
     backgroundMusic.loop = true;
-    backgroundMusic.volume = 0.35;
+    backgroundMusic.volume = 1.0;
 
     // Sound toggle
     const soundToggle = document.getElementById("soundToggle");
