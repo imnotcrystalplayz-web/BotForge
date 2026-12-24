@@ -1,3 +1,4 @@
+
 // ===================================
 // BOTFORGE - INTERACTIVE EXPERIENCE
 // ===================================
@@ -16,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (target) {
                 event.preventDefault();
+
                 target.scrollIntoView({
                     behavior: "smooth",
                     block: "start"
@@ -35,11 +37,50 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Current year in footer
+    // Background music
+    const backgroundMusic = new Audio(
+        "assets/sounds/intro-loop.mp3"
+    );
+
+    backgroundMusic.loop = true;
+    backgroundMusic.volume = 0.35;
+
+    // Sound toggle
+    const soundToggle = document.getElementById("soundToggle");
+
+    let soundEnabled = false;
+
+    function updateSoundButton() {
+        soundToggle.textContent = soundEnabled
+            ? "Sound: ON"
+            : "Sound: OFF";
+    }
+
+    soundToggle.addEventListener("click", async () => {
+        soundEnabled = !soundEnabled;
+
+        if (soundEnabled) {
+            try {
+                await backgroundMusic.play();
+            } catch (error) {
+                soundEnabled = false;
+                console.error("Could not play background music:", error);
+            }
+        } else {
+            backgroundMusic.pause();
+            backgroundMusic.currentTime = 0;
+        }
+
+        updateSoundButton();
+    });
+
+    updateSoundButton();
+
+    // Current year
     const footer = document.querySelector("footer");
 
     if (footer) {
-        footer.innerHTML =
+        footer.textContent =
             `BotForge Community © ${new Date().getFullYear()}`;
     }
 
