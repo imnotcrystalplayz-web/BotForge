@@ -36,10 +36,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Sound toggle
     const soundToggle = document.getElementById("soundToggle");
-    let soundEnabled = false;
+    let soundEnabled = true;
 
     if (soundToggle) {
-        soundToggle.textContent = "Sound: OFF";
+        soundToggle.textContent = "Sound: ON";
 
         soundToggle.addEventListener("click", async () => {
             if (!soundEnabled) {
