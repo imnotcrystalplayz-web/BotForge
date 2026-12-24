@@ -1,2426 +1,2035 @@
 
 document.addEventListener("DOMContentLoaded", () => {
-    "use strict";
+  "use strict";
 
-    // =====================================================
-    // CONFIGURATION
-    // =====================================================
+  /* =========================================================
+     BOTFORGE CONFIGURATION
+  ========================================================= */
 
-    const CONFIG = {
-        apiBase: "",
-        settingsKey: "botforge_settings_v1",
-        loadingMinimum: 7000,
-        loadingMaximum: 10000,
-        particleLimit: 90,
-        gearCount: 24,
-        pageSize: 12,
-        communityInvite: ""
-    };
+  const CONFIG = {
+    apiBase: "",
+    communityInvite: "",
+    ownerId: "1360517033984262148",
+    settingsKey: "botforge_settings_v1",
+    requestTimeout: 15000,
+    searchDelay: 250
+  };
 
-    const $ = (selector, parent = document) =>
-        parent.querySelector(selector);
+  const $ = (selector, parent = document) => parent.querySelector(selector);
+  const $$ = (selector, parent = document) =>
+    Array.from(parent.querySelectorAll(selector));
 
-    const $$ = (selector, parent = document) =>
-        [...parent.querySelectorAll(selector)];
+  const create = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
 
-    const getElement = id => document.getElementById(id);
+  const setText = (selector, value) => {
+    const element = $(selector);
+    if (element) element.textContent = value ?? "";
+  };
 
-    const escapeHTML = value =>
-        String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[character]);
+  const show = (element, visible = true) => {
+    if (element) element.hidden = !visible;
+  };
 
-    const formatDate = value => {
-        if (!value) return "Unknown date";
+  const escapeUrl = (value) => {
+    try {
+      const url = new URL(value);
+      return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+    } catch {
+      return "";
+    }
+  };
 
-        const date = new Date(value);
+  const formatDate = (value) => {
+    if (!value) return "Unknown date";
 
-        if (Number.isNaN(date.getTime())) {
-            return "Unknown date";
-        }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Unknown date";
 
-        return date.toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "short",
-            day: "numeric"
-        });
-    };
+    return date.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    });
+  };
 
-    const setText = (id, value) => {
-        const element = getElement(id);
-        if (element) element.textContent = value ?? "";
-    };
+  const formatNumber = (value) =>
+    Number(value || 0).toLocaleString();
 
-    const setVisible = (element, visible) => {
-        if (!element) return;
-        element.hidden = !visible;
-    };
+  const getArray = (data, keys = []) => {
+    if (Array.isArray(data)) return data;
 
-    const normalizeArray = value => {
-        if (Array.isArray(value)) return value;
-        if (Array.isArray(value?.items)) return value.items;
-        if (Array.isArray(value?.results)) return value.results;
-        if (Array.isArray(value?.data)) return value.data;
-        return [];
-    };
+    for (const key of keys) {
+      if (Array.isArray(data?.[key])) return data[key];
+    }
 
-    // =====================================================
-    // GENERAL
-    // =====================================================
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data?.items)) return data.items;
 
-    document.body.classList.add("loaded");
+    return [];
+  };
 
+  /* =========================================================
+     GENERAL PAGE SETUP
+  ========================================================= */
+
+  document.body.classList.add("loaded");
+
+  const footerYear = $("#footerYear");
+
+  if (footerYear) {
+    footerYear.textContent = new Date().getFullYear();
+  } else {
     const footer = $("footer");
-    const footerYear = getElement("footerYear");
+    if (footer) {
+      let yearElement = $(".botforge-footer-year", footer);
 
-    if (footerYear) {
-        footerYear.textContent = new Date().getFullYear();
-    } else if (footer) {
-        const existingYear = $(".footer-year", footer);
+      if (!yearElement) {
+        yearElement = create("span", "botforge-footer-year");
+        footer.appendChild(yearElement);
+      }
 
-        if (existingYear) {
-            existingYear.textContent = new Date().getFullYear();
-        }
+      yearElement.textContent = ` ${new Date().getFullYear()}`;
+    }
+  }
+
+  /* =========================================================
+     TOAST NOTIFICATIONS
+  ========================================================= */
+
+  let toastTimer;
+
+  function toast(message, type = "info", duration = 3500) {
+    let container = $("#toastContainer");
+
+    if (!container) {
+      container = create("div");
+      container.id = "toastContainer";
+      container.className = "toast-container";
+      document.body.appendChild(container);
     }
 
-    // =====================================================
-    // TOAST NOTIFICATIONS
-    // =====================================================
+    const item = create("div", `toast toast-${type}`);
+    item.setAttribute("role", "status");
+    item.textContent = String(message);
 
-    function showToast(message, type = "info", duration = 3500) {
-        let container = getElement("toastContainer");
+    container.appendChild(item);
 
-        if (!container) {
-            container = document.createElement("div");
-            container.id = "toastContainer";
-            container.className = "toast-container";
-            document.body.appendChild(container);
-        }
+    requestAnimationFrame(() => item.classList.add("show"));
 
-        const toast = document.createElement("div");
-        toast.className = `toast toast-${type}`;
-        toast.setAttribute("role", "status");
-        toast.textContent = message;
+    window.setTimeout(() => {
+      item.classList.remove("show");
+      window.setTimeout(() => item.remove(), 300);
+    }, duration);
 
-        container.appendChild(toast);
+    clearTimeout(toastTimer);
+  }
 
-        requestAnimationFrame(() => {
-            toast.classList.add("show");
-        });
+  /* =========================================================
+     LOADING SCREEN
+  ========================================================= */
 
-        window.setTimeout(() => {
-            toast.classList.remove("show");
+  const loadingScreen = $("#loadingScreen");
+  const loadingProgress = $(".loading-progress");
+  const loadingGears = $("#loadingGears");
+  const particleCanvas = $("#loadingParticles");
 
-            window.setTimeout(() => {
-                toast.remove();
-            }, 300);
-        }, duration);
+  let loadingAudio = null;
+  let particleAnimation = null;
+  let particleRunning = false;
+  let particles = [];
+  let lastParticleTime = 0;
+  let particleSpawnTimer = 0;
+
+  const loadingDuration = 7000 + Math.random() * 3000;
+
+  if (loadingProgress) {
+    loadingProgress.style.animation =
+      `loadingProgress ${loadingDuration}ms linear forwards`;
+  }
+
+  try {
+    loadingAudio = new Audio("assets/sounds/loading.mp3");
+    loadingAudio.volume = 0.25;
+    loadingAudio.loop = true;
+
+    const playPromise = loadingAudio.play();
+    if (playPromise?.catch) playPromise.catch(() => {});
+  } catch {
+    loadingAudio = null;
+  }
+
+  if (loadingGears) {
+    loadingGears.replaceChildren();
+
+    for (let i = 0; i < 24; i++) {
+      const gear = create("span", "loading-gear", "⚙︎");
+
+      const size = 36 + Math.random() * 70;
+      const duration = 4 + Math.random() * 12;
+      const direction = Math.random() > 0.5 ? "normal" : "reverse";
+
+      gear.style.left = `${Math.random() * 100}%`;
+      gear.style.top = `${Math.random() * 100}%`;
+      gear.style.fontSize = `${size}px`;
+      gear.style.opacity = `${0.07 + Math.random() * 0.17}`;
+      gear.style.animationDuration = `${duration}s`;
+      gear.style.animationDirection = direction;
+      gear.style.transform = `rotate(${Math.random() * 360}deg)`;
+
+      loadingGears.appendChild(gear);
     }
+  }
 
-    // =====================================================
-    // LOADING SCREEN
-    // =====================================================
+  if (particleCanvas) {
+    const ctx = particleCanvas.getContext("2d");
 
-    const loadingScreen = getElement("loadingScreen");
-    const loadingProgress = $(".loading-progress");
+    if (ctx) {
+      let canvasWidth = 0;
+      let canvasHeight = 0;
+      let pixelRatio = 1;
 
-    if (loadingScreen) {
-        const loadingSound = new Audio("assets/sounds/loading.mp3");
-        loadingSound.volume = 0.25;
+      const resizeCanvas = () => {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
 
-        loadingSound.play().catch(() => {
-            console.log("Loading sound autoplay was blocked.");
-        });
+        particleCanvas.width = canvasWidth * pixelRatio;
+        particleCanvas.height = canvasHeight * pixelRatio;
+        particleCanvas.style.width = `${canvasWidth}px`;
+        particleCanvas.style.height = `${canvasHeight}px`;
 
-        const loadingDuration =
-            CONFIG.loadingMinimum +
-            Math.random() *
-            (CONFIG.loadingMaximum - CONFIG.loadingMinimum);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      };
 
-        if (loadingProgress) {
-            loadingProgress.style.animation =
-                `loadingProgress ${loadingDuration}ms linear forwards`;
-        }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
 
-        // -------------------------------------------------
-        // GEARS
-        // -------------------------------------------------
+      const spawnParticle = () => {
+        if (particles.length >= 90) return;
 
-        const gearContainer = getElement("loadingGears");
-
-        function createGears() {
-            if (!gearContainer) return;
-
-            const fragment = document.createDocumentFragment();
-
-            for (let i = 0; i < CONFIG.gearCount; i++) {
-                const gear = document.createElement("span");
-
-                gear.className = "loading-gear";
-                gear.textContent = "⚙︎";
-
-                const size = 36 + Math.random() * 70;
-                const duration = 4 + Math.random() * 12;
-                const opacity = 0.07 + Math.random() * 0.17;
-
-                gear.style.left = `${Math.random() * 100}%`;
-                gear.style.top = `${Math.random() * 100}%`;
-
-                gear.style.setProperty("--gear-size", `${size}px`);
-                gear.style.setProperty("--gear-duration", `${duration}s`);
-                gear.style.setProperty("--gear-opacity", opacity);
-
-                gear.style.setProperty(
-                    "--gear-direction",
-                    Math.random() > 0.5 ? "normal" : "reverse"
-                );
-
-                gear.style.transform =
-                    `rotate(${Math.random() * 360}deg)`;
-
-                fragment.appendChild(gear);
-            }
-
-            gearContainer.appendChild(fragment);
-        }
-
-        createGears();
-
-        // -------------------------------------------------
-        // PARTICLES
-        // -------------------------------------------------
-
-        const particleCanvas = getElement("loadingParticles");
-
-        const ctx = particleCanvas
-            ? particleCanvas.getContext("2d", { alpha: true })
-            : null;
-
-        let particles = [];
-        let particleAnimationFrame = null;
-        let lastParticleTime = 0;
-        let particleSpawnAccumulator = 0;
-        let loadingFinished = false;
-
-        const particleColors = [
-            "#ffffff",
-            "#ffffff",
-            "#8bbaff",
-            "#4b91ff",
-            "#a477ff"
+        const colors = [
+          "255,255,255",
+          "0,157,255",
+          "128,85,255"
         ];
 
-        function resizeParticleCanvas() {
-            if (!particleCanvas || !ctx) return;
+        particles.push({
+          x: Math.random() * canvasWidth,
+          y: canvasHeight + 10,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -(0.3 + Math.random() * 1.1),
+          size: 1 + Math.random() * 3,
+          alpha: 0.25 + Math.random() * 0.65,
+          fade: 0.001 + Math.random() * 0.003,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      };
 
-            const pixelRatio = Math.min(
-                window.devicePixelRatio || 1,
-                1.5
-            );
+      const drawParticles = (timestamp) => {
+        if (!particleRunning) return;
 
-            particleCanvas.width =
-                Math.round(window.innerWidth * pixelRatio);
+        const delta = Math.min(timestamp - lastParticleTime, 40);
+        lastParticleTime = timestamp;
 
-            particleCanvas.height =
-                Math.round(window.innerHeight * pixelRatio);
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-            particleCanvas.style.width =
-                `${window.innerWidth}px`;
+        particleSpawnTimer += delta;
 
-            particleCanvas.style.height =
-                `${window.innerHeight}px`;
-
-            ctx.setTransform(
-                pixelRatio,
-                0,
-                0,
-                pixelRatio,
-                0,
-                0
-            );
+        if (particleSpawnTimer >= 75) {
+          spawnParticle();
+          particleSpawnTimer = 0;
         }
 
-        resizeParticleCanvas();
+        particles = particles.filter((particle) => {
+          particle.x += particle.vx * (delta / 16);
+          particle.y += particle.vy * (delta / 16);
+          particle.alpha -= particle.fade * (delta / 16);
+          particle.size *= 0.999;
 
-        window.addEventListener("resize", resizeParticleCanvas, {
-            passive: true
+          if (particle.alpha <= 0 || particle.y < -20) return false;
+
+          ctx.beginPath();
+          ctx.arc(
+            particle.x,
+            particle.y,
+            particle.size,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle =
+            `rgba(${particle.color},${particle.alpha})`;
+
+          ctx.fill();
+          return true;
         });
 
-        const loadingIcon = $(".loading-icon");
+        particleAnimation = requestAnimationFrame(drawParticles);
+      };
 
-        function getParticleOrigin() {
-            if (!loadingIcon) {
-                return {
-                    x: window.innerWidth / 2,
-                    y: window.innerHeight / 2
-                };
-            }
+      const startParticles = () => {
+        if (particleRunning || document.hidden) return;
 
-            const rect = loadingIcon.getBoundingClientRect();
+        particleRunning = true;
+        lastParticleTime = performance.now();
+        particleAnimation = requestAnimationFrame(drawParticles);
+      };
 
-            return {
-                x: rect.left + rect.width / 2,
-                y: rect.top + rect.height / 2
-            };
+      const stopParticles = () => {
+        particleRunning = false;
+
+        if (particleAnimation) {
+          cancelAnimationFrame(particleAnimation);
+          particleAnimation = null;
         }
 
-        function createParticle(origin) {
-            if (particles.length >= CONFIG.particleLimit) return;
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      };
 
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 35 + Math.random() * 110;
-
-            const size = Math.random() > 0.5
-                ? 1.2 + Math.random() * 1.1
-                : 2.2 + Math.random() * 1.3;
-
-            const lifetime = 1.2 + Math.random() * 1.8;
-            const gravity = 35 + Math.random() * 85;
-            const shrinkSpeed = 0.45 + Math.random() * 0.8;
-            const fadeSpeed = 0.65 + Math.random() * 1.1;
-            const spawnRadius = 12 + Math.random() * 48;
-
-            const color = particleColors[
-                Math.floor(Math.random() * particleColors.length)
-            ];
-
-            particles.push({
-                x: origin.x + Math.cos(angle) * spawnRadius,
-                y: origin.y + Math.sin(angle) * spawnRadius,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed,
-                gravity,
-                size,
-                originalSize: size,
-                lifetime,
-                age: 0,
-                shrinkSpeed,
-                fadeSpeed,
-                alpha: 1,
-                color
-            });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopParticles();
+        } else if (loadingScreen && !loadingScreen.classList.contains("hidden")) {
+          startParticles();
         }
+      });
 
-        function clearParticles() {
-            if (!ctx || !particleCanvas) return;
+      startParticles();
 
-            ctx.clearRect(
-                0,
-                0,
-                window.innerWidth,
-                window.innerHeight
-            );
-        }
+      window.addEventListener("beforeunload", stopParticles);
+    }
+  }
 
-        function animateParticles(timestamp) {
-            if (
-                !ctx ||
-                !particleCanvas ||
-                loadingFinished ||
-                !loadingScreen.isConnected
-            ) {
-                particleAnimationFrame = null;
-                return;
-            }
-
-            if (
-                loadingScreen.classList.contains("hidden") ||
-                document.hidden
-            ) {
-                particleAnimationFrame = null;
-                lastParticleTime = 0;
-                return;
-            }
-
-            if (!lastParticleTime) {
-                lastParticleTime = timestamp;
-            }
-
-            let deltaTime =
-                (timestamp - lastParticleTime) / 1000;
-
-            deltaTime = Math.min(deltaTime, 0.04);
-            lastParticleTime = timestamp;
-
-            clearParticles();
-
-            particleSpawnAccumulator += deltaTime;
-
-            if (particleSpawnAccumulator >= 0.075) {
-                particleSpawnAccumulator = 0;
-
-                const origin = getParticleOrigin();
-                const amount = 1 + Math.floor(Math.random() * 2);
-
-                for (let i = 0; i < amount; i++) {
-                    createParticle(origin);
-                }
-            }
-
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const particle = particles[i];
-
-                particle.age += deltaTime;
-                particle.vy += particle.gravity * deltaTime;
-                particle.x += particle.vx * deltaTime;
-                particle.y += particle.vy * deltaTime;
-
-                const lifeProgress =
-                    particle.age / particle.lifetime;
-
-                particle.size = Math.max(
-                    0,
-                    particle.originalSize *
-                    (1 - particle.shrinkSpeed * lifeProgress)
-                );
-
-                particle.alpha = Math.max(
-                    0,
-                    1 - lifeProgress * particle.fadeSpeed
-                );
-
-                if (
-                    particle.age >= particle.lifetime ||
-                    particle.size <= 0.1 ||
-                    particle.alpha <= 0
-                ) {
-                    particles.splice(i, 1);
-                    continue;
-                }
-
-                ctx.globalAlpha = particle.alpha;
-                ctx.fillStyle = particle.color;
-
-                ctx.beginPath();
-                ctx.arc(
-                    particle.x,
-                    particle.y,
-                    particle.size,
-                    0,
-                    Math.PI * 2
-                );
-                ctx.fill();
-            }
-
-            ctx.globalAlpha = 1;
-
-            particleAnimationFrame =
-                requestAnimationFrame(animateParticles);
-        }
-
-        function startParticleAnimation() {
-            if (
-                !ctx ||
-                !particleCanvas ||
-                loadingFinished ||
-                document.hidden ||
-                particleAnimationFrame !== null
-            ) {
-                return;
-            }
-
-            lastParticleTime = 0;
-
-            particleAnimationFrame =
-                requestAnimationFrame(animateParticles);
-        }
-
-        function stopParticleAnimation() {
-            if (particleAnimationFrame !== null) {
-                cancelAnimationFrame(particleAnimationFrame);
-                particleAnimationFrame = null;
-            }
-
-            lastParticleTime = 0;
-            clearParticles();
-        }
-
-        if (ctx) {
-            startParticleAnimation();
-        }
-
-        document.addEventListener("visibilitychange", () => {
-            if (document.hidden) {
-                stopParticleAnimation();
-            } else if (
-                !loadingFinished &&
-                !loadingScreen.classList.contains("hidden")
-            ) {
-                startParticleAnimation();
-            }
-        });
-
-        // -------------------------------------------------
-        // FINISH LOADING
-        // -------------------------------------------------
-
-        window.setTimeout(() => {
-            loadingFinished = true;
-
-            loadingScreen.classList.add("hidden");
-
-            stopParticleAnimation();
-            particles = [];
-
-            if (gearContainer) {
-                gearContainer.replaceChildren();
-            }
-
-            window.setTimeout(() => {
-                loadingScreen.remove();
-            }, 850);
-        }, loadingDuration);
+  window.setTimeout(() => {
+    if (!loadingScreen) {
+      loadingAudio?.pause();
+      return;
     }
 
-    // =====================================================
-    // SMOOTH SCROLLING
-    // =====================================================
+    loadingScreen.classList.add("hidden");
+    particleRunning = false;
 
-    document.addEventListener("click", event => {
-        const link = event.target.closest('a[href^="#"]');
-
-        if (!link) return;
-
-        const href = link.getAttribute("href");
-
-        if (!href || href === "#") return;
-
-        let target;
-
-        try {
-            target = document.querySelector(href);
-        } catch {
-            return;
-        }
-
-        if (!target) return;
-
-        event.preventDefault();
-
-        target.scrollIntoView({
-            behavior: settings?.reduceMotion ? "auto" : "smooth",
-            block: "start"
-        });
-    });
-
-    // =====================================================
-    // BUTTON FEEDBACK
-    // =====================================================
-
-    document.addEventListener("click", event => {
-        const button = event.target.closest(".buttons a");
-
-        if (!button) return;
-
-        button.classList.add("clicked");
-
-        window.setTimeout(() => {
-            button.classList.remove("clicked");
-        }, 250);
-    });
-
-    // =====================================================
-    // BACKGROUND MUSIC
-    // =====================================================
-
-    const soundTracks = [
-        {
-            name: "Intro",
-            audio: new Audio("assets/sounds/intro-loop.mp3"),
-            volume: 1
-        },
-        {
-            name: "Loading",
-            audio: new Audio("assets/sounds/loading.mp3"),
-            volume: 0.1
-        }
-    ];
-
-    soundTracks.forEach(track => {
-        track.audio.loop = true;
-        track.audio.volume = track.volume;
-    });
-
-    let selectedTrack = 0;
-    let soundEnabled = false;
-
-    const soundToggle = getElement("soundToggle");
-    const soundSwitch = getElement("soundSwitch");
-
-    function updateSoundButtons() {
-        if (soundToggle) {
-            soundToggle.textContent = soundEnabled
-                ? "Sound: ON"
-                : "Sound: OFF";
-        }
-
-        if (soundSwitch) {
-            soundSwitch.textContent =
-                `Switch Sound: ${soundTracks[selectedTrack].name}`;
-        }
+    if (particleAnimation) {
+      cancelAnimationFrame(particleAnimation);
+      particleAnimation = null;
     }
 
+    if (particleCanvas) {
+      const ctx = particleCanvas.getContext("2d");
+      ctx?.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+    }
+
+    particles = [];
+
+    if (loadingGears) loadingGears.replaceChildren();
+
+    loadingAudio?.pause();
+    if (loadingAudio) loadingAudio.currentTime = 0;
+
+    window.setTimeout(() => loadingScreen.remove(), 850);
+  }, loadingDuration);
+
+  /* =========================================================
+     SMOOTH SCROLLING
+  ========================================================= */
+
+  $$('a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const targetId = link.getAttribute("href");
+      if (!targetId || targetId === "#") return;
+
+      const target = $(targetId);
+      if (!target) return;
+
+      event.preventDefault();
+
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  });
+
+  $$(".buttons a").forEach((button) => {
+    button.addEventListener("click", () => {
+      button.classList.add("button-clicked");
+
+      window.setTimeout(() => {
+        button.classList.remove("button-clicked");
+      }, 250);
+    });
+  });
+
+  /* =========================================================
+     BACKGROUND MUSIC
+  ========================================================= */
+
+  const musicTracks = [
+    {
+      name: "Intro",
+      src: "assets/sounds/intro-loop.mp3",
+      volume: 1
+    },
+    {
+      name: "Loading",
+      src: "assets/sounds/loading.mp3",
+      volume: 0.1
+    }
+  ];
+
+  let selectedTrack = 0;
+  let soundEnabled = false;
+
+  const backgroundMusic = new Audio();
+  backgroundMusic.loop = true;
+
+  const soundToggle = $("#soundToggle");
+  const soundSwitch = $("#soundSwitch");
+
+  function updateSoundUI() {
     if (soundToggle) {
-        soundToggle.addEventListener("click", async () => {
-            const currentAudio =
-                soundTracks[selectedTrack].audio;
-
-            if (!soundEnabled) {
-                try {
-                    await currentAudio.play();
-                    soundEnabled = true;
-                } catch (error) {
-                    console.error("Could not play background music:", error);
-                    showToast("Audio could not be played.", "error");
-                }
-            } else {
-                currentAudio.pause();
-                currentAudio.currentTime = 0;
-                soundEnabled = false;
-            }
-
-            updateSoundButtons();
-        });
+      soundToggle.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+      soundToggle.setAttribute("aria-pressed", String(soundEnabled));
     }
 
     if (soundSwitch) {
-        soundSwitch.addEventListener("click", async () => {
-            const wasPlaying = soundEnabled;
+      soundSwitch.checked = soundEnabled;
+    }
+  }
 
-            if (wasPlaying) {
-                const oldAudio =
-                    soundTracks[selectedTrack].audio;
+  function setMusicTrack(index) {
+    selectedTrack = Math.max(0, Math.min(index, musicTracks.length - 1));
 
-                oldAudio.pause();
-                oldAudio.currentTime = 0;
-            }
+    const track = musicTracks[selectedTrack];
 
-            selectedTrack =
-                (selectedTrack + 1) % soundTracks.length;
+    backgroundMusic.src = track.src;
+    backgroundMusic.volume = track.volume;
 
-            if (wasPlaying) {
-                try {
-                    await soundTracks[selectedTrack].audio.play();
-                } catch (error) {
-                    soundEnabled = false;
-                    console.error("Could not switch background music:", error);
-                }
-            }
+    if (soundEnabled) {
+      backgroundMusic.play().catch(() => {});
+    }
+  }
 
-            updateSoundButtons();
-        });
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+
+    if (soundEnabled) {
+      backgroundMusic.play().catch(() => {
+        toast("Tap the sound button again to start music.", "info");
+      });
+    } else {
+      backgroundMusic.pause();
     }
 
-    updateSoundButtons();
+    updateSoundUI();
+  }
 
-    // =====================================================
-    // SETTINGS
-    // =====================================================
+  soundToggle?.addEventListener("click", toggleSound);
 
-    const SETTINGS_KEY = CONFIG.settingsKey;
+  soundSwitch?.addEventListener("change", () => {
+    soundEnabled = soundSwitch.checked;
 
-    const defaultSettings = {
-        displayName: "",
-        accentColor: "#009dff",
-        backgroundColor: "#080b16",
-        mistEnabled: true,
-        mistSpeed: "slow",
-        mistIntensity: "medium",
-        fontSize: "medium",
-        reduceMotion: false,
-        appUpdates: true,
-        applicationDecisions: true,
-        communityAnnouncements: true,
-        websiteUpdates: true,
-        maintenanceAnnouncements: true,
-        emailNotifications: true,
-        notificationSounds: true,
-        showOnlineStatus: true,
-        showJoinedDate: true,
-        showPublishedApps: true,
-        profileVisibility: "public",
-        landingPage: "home",
-        language: "en",
-        timezone: "Asia/Kuala_Lumpur",
-        directorySort: "newest",
-        confirmActions: true,
-        defaultCategory: "fun",
-        defaultVisibility: "public",
-        codeTheme: "dark",
-        dashboardLayout: "comfortable"
-    };
+    if (soundEnabled) {
+      backgroundMusic.play().catch(() => {});
+    } else {
+      backgroundMusic.pause();
+    }
 
-    const allowedAccents = [
-        "#009dff",
-        "#8055ff",
-        "#e044a7",
-        "#ff4d6d",
-        "#13b8a6",
-        "#f59e0b"
-    ];
+    updateSoundUI();
+  });
 
-    const allowedBackgrounds = [
-        "#080b16",
-        "#0d1020",
-        "#101020",
-        "#120b1b",
-        "#08131b",
-        "#16101b"
-    ];
+  backgroundMusic.addEventListener("ended", () => {
+    if (soundEnabled) {
+      setMusicTrack((selectedTrack + 1) % musicTracks.length);
+    }
+  });
 
-    function loadSettings() {
-        try {
-            const saved = localStorage.getItem(SETTINGS_KEY);
+  setMusicTrack(0);
+  updateSoundUI();
 
-            if (!saved) {
-                return { ...defaultSettings };
-            }
+  /* =========================================================
+     SETTINGS
+  ========================================================= */
 
-            const loaded = {
-                ...defaultSettings,
-                ...JSON.parse(saved)
-            };
+  const defaultSettings = {
+    displayName: "",
+    accentColor: "#009dff",
+    backgroundColor: "#080b16",
+    mistEnabled: true,
+    mistSpeed: 50,
+    mistIntensity: 50,
+    fontSize: 100,
+    reduceMotion: false,
 
-            delete loaded.theme;
+    notifications: {
+      announcements: true,
+      submissionUpdates: true,
+      communityUpdates: true
+    },
 
-            if (!allowedAccents.includes(loaded.accentColor)) {
-                loaded.accentColor = defaultSettings.accentColor;
-            }
+    visibility: {
+      online: true,
+      joined: true,
+      published: true
+    },
 
-            if (!allowedBackgrounds.includes(loaded.backgroundColor)) {
-                loaded.backgroundColor = defaultSettings.backgroundColor;
-            }
+    profileVisibility: "public",
+    landingPage: "home",
+    language: "en",
+    timezone: "Asia/Kuala_Lumpur",
+    directorySort: "newest",
+    confirmActions: true,
+    defaultCategory: "fun",
+    defaultVisibility: "public",
+    codeTheme: "dark",
+    dashboardLayout: "comfortable"
+  };
 
-            loaded.codeTheme = "dark";
+  const allowedAccents = [
+    "#009dff",
+    "#8055ff",
+    "#e044a7",
+    "#ff4d6d",
+    "#13b8a6",
+    "#f59e0b"
+  ];
 
-            return loaded;
-        } catch (error) {
-            console.error("Could not load BotForge settings:", error);
-            return { ...defaultSettings };
+  const allowedBackgrounds = [
+    "#080b16",
+    "#0d1020",
+    "#101020",
+    "#120b1b",
+    "#08131b",
+    "#16101b"
+  ];
+
+  function cloneDefaults() {
+    return JSON.parse(JSON.stringify(defaultSettings));
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG.settingsKey));
+
+      if (!saved || typeof saved !== "object") {
+        return cloneDefaults();
+      }
+
+      const settings = {
+        ...cloneDefaults(),
+        ...saved,
+        notifications: {
+          ...defaultSettings.notifications,
+          ...(saved.notifications || {})
+        },
+        visibility: {
+          ...defaultSettings.visibility,
+          ...(saved.visibility || {})
         }
+      };
+
+      if (!allowedAccents.includes(settings.accentColor)) {
+        settings.accentColor = defaultSettings.accentColor;
+      }
+
+      if (!allowedBackgrounds.includes(settings.backgroundColor)) {
+        settings.backgroundColor = defaultSettings.backgroundColor;
+      }
+
+      settings.codeTheme = "dark";
+
+      return settings;
+    } catch {
+      return cloneDefaults();
     }
+  }
 
-    let settings = loadSettings();
+  let settings = loadSettings();
 
-    function saveSettings() {
-        try {
-            localStorage.setItem(
-                SETTINGS_KEY,
-                JSON.stringify(settings)
-            );
+  function saveSettings(showMessage = true) {
+    try {
+      settings.codeTheme = "dark";
 
-            setText("saveStatus", "All changes saved.");
-        } catch (error) {
-            console.error("Could not save BotForge settings:", error);
-            setText("saveStatus", "Could not save preferences.");
+      localStorage.setItem(
+        CONFIG.settingsKey,
+        JSON.stringify(settings)
+      );
+
+      if (showMessage) {
+        setText("#saveStatus", "Settings saved!");
+        toast("Settings saved.", "success");
+      }
+
+      return true;
+    } catch {
+      if (showMessage) toast("Could not save settings.", "error");
+      return false;
+    }
+  }
+
+  function applyAppearance() {
+    document.body.classList.remove("bright-mode");
+
+    document.body.classList.toggle(
+      "mist-disabled",
+      !settings.mistEnabled
+    );
+
+    document.body.classList.toggle(
+      "reduce-motion",
+      Boolean(settings.reduceMotion)
+    );
+
+    const root = document.documentElement;
+
+    root.style.setProperty("--accent", settings.accentColor);
+    root.style.setProperty("--background", settings.backgroundColor);
+
+    root.style.setProperty(
+      "--flow-secondary",
+      settings.accentColor
+    );
+
+    root.style.setProperty(
+      "--flow-tertiary",
+      settings.backgroundColor
+    );
+
+    root.style.setProperty(
+      "--mist-opacity",
+      String(Math.max(0, Math.min(100, settings.mistIntensity)) / 100)
+    );
+
+    root.style.setProperty(
+      "--mist-speed",
+      `${Math.max(1, 101 - Number(settings.mistSpeed || 50))}s`
+    );
+
+    root.style.setProperty(
+      "--font-scale",
+      `${Math.max(80, Math.min(120, settings.fontSize)) / 100}`
+    );
+  }
+
+  function getSettingValue(path) {
+    return path.split(".").reduce((value, key) => value?.[key], settings);
+  }
+
+  function setSettingValue(path, value) {
+    const keys = path.split(".");
+    const lastKey = keys.pop();
+
+    const parent = keys.reduce((object, key) => {
+      if (!object[key] || typeof object[key] !== "object") {
+        object[key] = {};
+      }
+
+      return object[key];
+    }, settings);
+
+    parent[lastKey] = value;
+  }
+
+  const settingFields = {
+    displayName: "displayName",
+    accentColor: "accentColor",
+    backgroundColor: "backgroundColor",
+    mistEnabled: "mistEnabled",
+    mistSpeed: "mistSpeed",
+    mistIntensity: "mistIntensity",
+    fontSize: "fontSize",
+    reduceMotion: "reduceMotion",
+
+    announcements: "notifications.announcements",
+    submissionUpdates: "notifications.submissionUpdates",
+    communityUpdates: "notifications.communityUpdates",
+
+    showOnline: "visibility.online",
+    showJoined: "visibility.joined",
+    showPublished: "visibility.published",
+
+    profileVisibility: "profileVisibility",
+    landingPage: "landingPage",
+    language: "language",
+    timezone: "timezone",
+    directorySort: "directorySort",
+    confirmActions: "confirmActions",
+    defaultCategory: "defaultCategory",
+    defaultVisibility: "defaultVisibility",
+    dashboardLayout: "dashboardLayout"
+  };
+
+  function populateSettings() {
+    Object.entries(settingFields).forEach(([id, path]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+
+      const value = getSettingValue(path);
+
+      if (input.type === "checkbox") {
+        input.checked = Boolean(value);
+      } else if (value !== undefined && value !== null) {
+        input.value = value;
+      }
+    });
+
+    const codeTheme = $("#codeTheme");
+    if (codeTheme) {
+      codeTheme.value = "dark";
+      codeTheme.disabled = true;
+    }
+  }
+
+  function connectSettingsInputs() {
+    Object.entries(settingFields).forEach(([id, path]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+
+      const update = () => {
+        const value = input.type === "checkbox"
+          ? input.checked
+          : input.value;
+
+        setSettingValue(path, value);
+
+        if (
+          [
+            "accentColor",
+            "backgroundColor",
+            "mistEnabled",
+            "mistSpeed",
+            "mistIntensity",
+            "fontSize",
+            "reduceMotion"
+          ].includes(path)
+        ) {
+          applyAppearance();
         }
-    }
 
-    function applyAppearance() {
-        const root = document.documentElement;
-        const body = document.body;
+        saveSettings(false);
+      };
 
-        body.classList.remove("bright-mode");
+      input.addEventListener("input", update);
+      input.addEventListener("change", update);
+    });
+  }
 
-        body.classList.toggle(
-            "mist-disabled",
-            !settings.mistEnabled
-        );
-
-        body.classList.toggle(
-            "reduce-motion",
-            settings.reduceMotion
-        );
-
-        root.style.setProperty("--accent", settings.accentColor);
-        root.style.setProperty("--accent-color", settings.accentColor);
-        root.style.setProperty("--background", settings.backgroundColor);
-        root.style.setProperty("--background-color", settings.backgroundColor);
-
-        const flowColours = {
-            "#009dff": ["#8055ff", "#e044a7"],
-            "#8055ff": ["#009dff", "#e044a7"],
-            "#e044a7": ["#8055ff", "#ff4d6d"],
-            "#ff4d6d": ["#e044a7", "#8055ff"],
-            "#13b8a6": ["#009dff", "#8055ff"],
-            "#f59e0b": ["#ff4d6d", "#8055ff"]
-        };
-
-        const selectedFlow =
-            flowColours[settings.accentColor] ||
-            flowColours["#009dff"];
-
-        root.style.setProperty("--flow-secondary", selectedFlow[0]);
-        root.style.setProperty("--flow-tertiary", selectedFlow[1]);
-
-        const intensityValues = {
-            subtle: 0.22,
-            medium: 0.38,
-            strong: 0.55
-        };
-
-        root.style.setProperty(
-            "--mist-opacity",
-            intensityValues[settings.mistIntensity] ?? 0.38
-        );
-
-        const speedValues = {
-            slow: "32s",
-            normal: "20s",
-            fast: "11s"
-        };
-
-        root.style.setProperty(
-            "--mist-speed",
-            speedValues[settings.mistSpeed] ?? "32s"
-        );
-
-        const fontValues = {
-            small: 0.9,
-            medium: 1,
-            large: 1.12
-        };
-
-        root.style.setProperty(
-            "--font-scale",
-            fontValues[settings.fontSize] ?? 1
-        );
-
-        root.dataset.mist = String(settings.mistEnabled);
-        root.dataset.flowSpeed = settings.mistSpeed;
-        root.dataset.fontSize = settings.fontSize;
-        root.dataset.reduceMotion = String(settings.reduceMotion);
-    }
-
-    function populateSettings() {
-        Object.entries(settings).forEach(([key, value]) => {
-            const element = getElement(key);
-
-            if (!element) return;
-
-            if (element.type === "checkbox") {
-                element.checked = Boolean(value);
-            } else {
-                element.value = value;
-            }
-        });
-
-        applyAppearance();
-    }
-
-    function connectSettingsInputs() {
-        Object.keys(defaultSettings).forEach(key => {
-            const element = getElement(key);
-
-            if (!element) return;
-
-            const eventName =
-                element.type === "checkbox" ? "change" : "input";
-
-            element.addEventListener(eventName, () => {
-                let value = element.type === "checkbox"
-                    ? element.checked
-                    : element.value;
-
-                if (
-                    key === "accentColor" &&
-                    !allowedAccents.includes(value)
-                ) {
-                    value = defaultSettings.accentColor;
-                    element.value = value;
-                }
-
-                if (
-                    key === "backgroundColor" &&
-                    !allowedBackgrounds.includes(value)
-                ) {
-                    value = defaultSettings.backgroundColor;
-                    element.value = value;
-                }
-
-                if (key === "codeTheme") {
-                    value = "dark";
-                    element.value = "dark";
-                }
-
-                settings[key] = value;
-
-                const appearanceKeys = [
-                    "accentColor",
-                    "backgroundColor",
-                    "mistEnabled",
-                    "mistSpeed",
-                    "mistIntensity",
-                    "fontSize",
-                    "reduceMotion"
-                ];
-
-                if (appearanceKeys.includes(key)) {
-                    applyAppearance();
-                }
-
-                saveSettings();
-            });
-        });
-    }
+  function resetAppearance() {
+    settings.accentColor = defaultSettings.accentColor;
+    settings.backgroundColor = defaultSettings.backgroundColor;
+    settings.mistEnabled = defaultSettings.mistEnabled;
+    settings.mistSpeed = defaultSettings.mistSpeed;
+    settings.mistIntensity = defaultSettings.mistIntensity;
+    settings.fontSize = defaultSettings.fontSize;
+    settings.reduceMotion = defaultSettings.reduceMotion;
 
     populateSettings();
-    connectSettingsInputs();
+    applyAppearance();
+    saveSettings();
 
-    // =====================================================
-    // RESET APPEARANCE
-    // =====================================================
+    toast("Appearance settings reset.", "success");
+  }
 
-    const resetAppearance = getElement("resetAppearance");
-
-    if (resetAppearance) {
-        resetAppearance.addEventListener("click", () => {
-            const appearanceKeys = [
-                "accentColor",
-                "backgroundColor",
-                "mistEnabled",
-                "mistSpeed",
-                "mistIntensity",
-                "fontSize",
-                "reduceMotion"
-            ];
-
-            appearanceKeys.forEach(key => {
-                settings[key] = defaultSettings[key];
-            });
-
-            populateSettings();
-            saveSettings();
-        });
-    }
-
-    // =====================================================
-    // RESET ALL SETTINGS
-    // =====================================================
-
-    const resetAllSettings = getElement("resetAllSettings");
-
-    if (resetAllSettings) {
-        resetAllSettings.addEventListener("click", () => {
-            if (!confirm("Reset all BotForge settings to their defaults?")) {
-                return;
-            }
-
-            settings = { ...defaultSettings };
-
-            populateSettings();
-            saveSettings();
-        });
-    }
-
-    // =====================================================
-    // SETTINGS SIDEBAR NAVIGATION
-    // =====================================================
-
-    const settingsLinks = $$(".settings-nav");
-    const settingsSections = $$(".settings-section");
-
+  function resetAllSettings() {
     if (
-        settingsLinks.length &&
-        settingsSections.length &&
-        "IntersectionObserver" in window
+      settings.confirmActions &&
+      !window.confirm("Reset all BotForge settings?")
     ) {
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (!entry.isIntersecting) return;
-
-                settingsLinks.forEach(link => {
-                    link.classList.toggle(
-                        "active",
-                        link.getAttribute("href") === `#${entry.target.id}`
-                    );
-                });
-            });
-        }, {
-            rootMargin: "-20% 0px -65% 0px"
-        });
-
-        settingsSections.forEach(section => {
-            observer.observe(section);
-        });
+      return;
     }
 
-    // =====================================================
-    // API HELPER
-    // =====================================================
+    settings = cloneDefaults();
 
-    async function apiRequest(path, options = {}) {
-        const url = `${CONFIG.apiBase}${path}`;
+    populateSettings();
+    applyAppearance();
+    saveSettings();
 
-        const headers = new Headers(options.headers || {});
+    toast("All settings have been reset.", "success");
+  }
 
-        if (
-            options.body &&
-            !(options.body instanceof FormData) &&
-            !headers.has("Content-Type")
-        ) {
-            headers.set("Content-Type", "application/json");
-        }
+  $("#resetAppearance")?.addEventListener("click", resetAppearance);
+  $("#resetAllSettings")?.addEventListener("click", resetAllSettings);
 
-        headers.set("Accept", "application/json");
+  populateSettings();
+  connectSettingsInputs();
+  applyAppearance();
 
-        let response;
+  /* =========================================================
+     SETTINGS NAVIGATION
+  ========================================================= */
 
-        try {
-            response = await fetch(url, {
-                ...options,
-                headers,
-                credentials: "include"
-            });
-        } catch (error) {
-            throw new Error(
-                "Could not connect to BotForge. Please check your connection."
+  const settingsSections = $$(".settings-section");
+  const settingsNavLinks = $$(".settings-nav a");
+
+  if ("IntersectionObserver" in window && settingsSections.length) {
+    const settingsObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+
+          settingsNavLinks.forEach((link) => {
+            link.classList.toggle(
+              "active",
+              link.getAttribute("href") === `#${entry.target.id}`
             );
-        }
+          });
+        });
+      },
+      { threshold: 0.25 }
+    );
 
-        const contentType =
-            response.headers.get("content-type") || "";
+    settingsSections.forEach((section) => {
+      settingsObserver.observe(section);
+    });
+  }
 
-        let data = {};
+  /* =========================================================
+     API HELPER
+  ========================================================= */
 
-        if (contentType.includes("application/json")) {
-            data = await response.json().catch(() => ({}));
-        } else {
-            const text = await response.text().catch(() => "");
-            data = { message: text };
-        }
+  async function api(path, options = {}) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      CONFIG.requestTimeout
+    );
 
-        if (!response.ok) {
-            const message =
-                data?.error ||
-                data?.message ||
-                `Request failed (${response.status}).`;
+    const headers = new Headers(options.headers || {});
 
-            const error = new Error(message);
-            error.status = response.status;
-            error.data = data;
-
-            throw error;
-        }
-
-        return data;
+    if (options.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
     }
 
-    // =====================================================
-    // APP DIRECTORY
-    // =====================================================
+    headers.set("Accept", "application/json");
 
-    const appDirectory = getElement("appDirectory");
-    const appSearch = getElement("appSearch");
-    const appSort = getElement("appSort");
+    try {
+      const response = await fetch(
+        `${CONFIG.apiBase}${path}`,
+        {
+          ...options,
+          headers,
+          credentials: "include",
+          signal: controller.signal
+        }
+      );
 
-    const categoryButtons = $$(".category-filter");
+      const contentType = response.headers.get("content-type") || "";
+      let result = {};
 
-    let directoryState = {
-        search: "",
-        category: "all",
-        sort: settings.directorySort || "newest",
-        page: 1,
-        totalPages: 1,
-        loading: false
+      if (contentType.includes("application/json")) {
+        result = await response.json();
+      } else {
+        const text = await response.text();
+        result = { message: text };
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.message ||
+          result.error ||
+          `Request failed (${response.status})`
+        );
+      }
+
+      return result;
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("The request timed out. Please try again.");
+      }
+
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  /* =========================================================
+     ACCOUNT AND DISCORD LOGIN
+  ========================================================= */
+
+  let currentUser = null;
+
+  function getUserRole(user) {
+    return String(user?.role || user?.permissions?.role || "USER")
+      .toUpperCase();
+  }
+
+  function isStaff(user = currentUser) {
+    return ["OWNER", "MOD", "ADMIN"].includes(getUserRole(user));
+  }
+
+  function isOwner(user = currentUser) {
+    return getUserRole(user) === "OWNER";
+  }
+
+  function updateAccountUI() {
+    const loggedIn = Boolean(currentUser);
+
+    show($("#loginButton"), !loggedIn);
+    show($("#discordLoginButton"), !loggedIn);
+    show($("#accountMenu"), loggedIn);
+    show($("#dashboard"), loggedIn);
+
+    const accountName = $("#accountName");
+    if (accountName) {
+      accountName.textContent =
+        currentUser?.displayName ||
+        currentUser?.globalName ||
+        currentUser?.username ||
+        "Account";
+    }
+
+    const avatar = $("#accountAvatar");
+
+    if (avatar) {
+      const avatarUrl = escapeUrl(currentUser?.avatarUrl || "");
+
+      if (avatarUrl) {
+        avatar.src = avatarUrl;
+        avatar.hidden = false;
+      } else {
+        avatar.removeAttribute("src");
+        avatar.hidden = true;
+      }
+    }
+
+    const roleLabel = $("#accountRole");
+    if (roleLabel) roleLabel.textContent = getUserRole();
+
+    show($("#staffTab"), isStaff());
+    show($("#staffPanel"), isStaff());
+  }
+
+  async function checkAccount() {
+    try {
+      const result = await api("/api/auth/me");
+      currentUser = result.user || result.data?.user || null;
+    } catch {
+      currentUser = null;
+    }
+
+    updateAccountUI();
+
+    if (currentUser) {
+      await loadDashboard();
+    }
+  }
+
+  function startDiscordLogin() {
+    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
+  }
+
+  async function logout() {
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      toast(error.message, "error");
+    }
+
+    currentUser = null;
+    updateAccountUI();
+    window.location.reload();
+  }
+
+  $("#loginButton")?.addEventListener("click", startDiscordLogin);
+  $("#discordLoginButton")?.addEventListener("click", startDiscordLogin);
+
+  $("#logoutButton")?.addEventListener("click", logout);
+  $("#accountLogout")?.addEventListener("click", logout);
+
+  /* =========================================================
+     APP DIRECTORY
+  ========================================================= */
+
+  const directory = $("#appDirectory");
+  const searchInput = $("#appSearch");
+  const sortInput = $("#appSort");
+
+  const directoryState = {
+    search: "",
+    category: "all",
+    sort: settings.directorySort || "newest",
+    page: 1,
+    limit: 12,
+    totalPages: 1,
+    loading: false
+  };
+
+  function setDirectoryStatus(message, type = "info") {
+    const status = $("#directoryStatus");
+    if (!status) return;
+
+    status.textContent = message;
+    status.dataset.type = type;
+    show(status, true);
+  }
+
+  function validDiscordInvite(value) {
+    try {
+      const url = new URL(value);
+
+      return (
+        ["discord.com", "www.discord.com", "discordapp.com"]
+          .includes(url.hostname) &&
+        url.pathname.startsWith("/oauth2/authorize")
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function getAppInvite(app) {
+    return (
+      app.inviteUrl ||
+      app.invite ||
+      app.url ||
+      app.invite_url ||
+      ""
+    );
+  }
+
+  function createAppCard(app) {
+    const card = create("article", "app-card");
+
+    const header = create("div", "app-card-header");
+    const icon = create("img", "app-icon");
+
+    const iconUrl = escapeUrl(app.iconUrl || app.icon || "");
+
+    if (iconUrl) {
+      icon.src = iconUrl;
+      icon.alt = `${app.name || "APP"} icon`;
+      icon.loading = "lazy";
+    } else {
+      icon.hidden = true;
+    }
+
+    const titleArea = create("div", "app-card-title");
+    titleArea.append(
+      create("h3", "", app.name || "Unnamed APP"),
+      create("span", "app-category", app.category || "Other")
+    );
+
+    header.append(icon, titleArea);
+
+    const description = create(
+      "p",
+      "app-description",
+      app.description || "No description provided."
+    );
+
+    const details = create("div", "app-card-details");
+
+    details.append(
+      create(
+        "span",
+        "app-cost",
+        app.cost || app.botCost || "Not specified"
+      )
+    );
+
+    const ownerName =
+      app.ownerName ||
+      app.developer ||
+      app.owner?.displayName ||
+      "Unknown developer";
+
+    details.append(create("span", "app-owner", ownerName));
+
+    const actions = create("div", "app-card-actions");
+
+    const invite = getAppInvite(app);
+
+    if (validDiscordInvite(invite)) {
+      const inviteButton = create("a", "button", "Invite APP");
+      inviteButton.href = invite;
+      inviteButton.target = "_blank";
+      inviteButton.rel = "noopener noreferrer";
+      actions.appendChild(inviteButton);
+    }
+
+    const detailsButton = create("button", "button secondary", "Details");
+    detailsButton.type = "button";
+    detailsButton.addEventListener("click", () => showAppDetails(app));
+
+    actions.appendChild(detailsButton);
+
+    card.append(header, description, details, actions);
+
+    return card;
+  }
+
+  function showAppDetails(app) {
+    let modal = $("#appDetailsModal");
+
+    if (!modal) {
+      modal = create("div", "modal");
+      modal.id = "appDetailsModal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+
+      const content = create("div", "modal-content");
+      const close = create("button", "modal-close", "×");
+      close.type = "button";
+      close.setAttribute("aria-label", "Close");
+
+      close.addEventListener("click", () => {
+        modal.hidden = true;
+      });
+
+      const title = create("h2");
+      title.id = "appDetailsTitle";
+
+      const description = create("p");
+      description.id = "appDetailsDescription";
+
+      const category = create("p");
+      category.id = "appDetailsCategory";
+
+      const cost = create("p");
+      cost.id = "appDetailsCost";
+
+      const developer = create("p");
+      developer.id = "appDetailsDeveloper";
+
+      const invite = create("a", "button", "Invite APP");
+      invite.id = "appDetailsInvite";
+      invite.target = "_blank";
+      invite.rel = "noopener noreferrer";
+
+      content.append(close, title, description, category, cost, developer, invite);
+      modal.appendChild(content);
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) modal.hidden = true;
+      });
+    }
+
+    setText("#appDetailsTitle", app.name || "APP details");
+    setText("#appDetailsDescription", app.description || "No description.");
+    setText("#appDetailsCategory", `Category: ${app.category || "Other"}`);
+    setText("#appDetailsCost", `Cost: ${app.cost || app.botCost || "Not specified"}`);
+
+    setText(
+      "#appDetailsDeveloper",
+      `Developer: ${app.ownerName || app.developer || "Unknown"}`
+    );
+
+    const inviteLink = $("#appDetailsInvite");
+    const inviteUrl = getAppInvite(app);
+
+    if (inviteLink) {
+      inviteLink.href = validDiscordInvite(inviteUrl) ? inviteUrl : "#";
+      show(inviteLink, validDiscordInvite(inviteUrl));
+    }
+
+    modal.hidden = false;
+  }
+
+  function updateDirectoryPagination() {
+    const pageLabel = $("#directoryPage");
+    if (pageLabel) {
+      pageLabel.textContent =
+        `Page ${directoryState.page} of ${directoryState.totalPages}`;
+    }
+
+    const previous = $("#previousPage");
+    const next = $("#nextPage");
+
+    if (previous) previous.disabled = directoryState.page <= 1;
+    if (next) next.disabled = directoryState.page >= directoryState.totalPages;
+  }
+
+  function renderDirectory(apps, result) {
+    if (!directory) return;
+
+    directory.replaceChildren();
+
+    if (!apps.length) {
+      const empty = $("#directoryEmpty");
+
+      if (empty) {
+        show(empty, true);
+      } else {
+        directory.appendChild(
+          create("p", "directory-empty", "No APPs found.")
+        );
+      }
+    } else {
+      show($("#directoryEmpty"), false);
+
+      apps.forEach((app) => {
+        directory.appendChild(createAppCard(app));
+      });
+    }
+
+    const total = Number(
+      result.total ??
+      result.pagination?.total ??
+      apps.length
+    );
+
+    const totalPages = Number(
+      result.totalPages ??
+      result.pagination?.totalPages ??
+      Math.max(1, Math.ceil(total / directoryState.limit))
+    );
+
+    directoryState.totalPages = Math.max(1, totalPages);
+
+    setText("#directoryResultsCount", `${formatNumber(total)} APPs found`);
+
+    updateDirectoryPagination();
+  }
+
+  async function loadDirectory() {
+    if (!directory || directoryState.loading) return;
+
+    directoryState.loading = true;
+
+    show($("#directoryLoading"), true);
+    show($("#directoryError"), false);
+    show($("#directoryEmpty"), false);
+
+    const params = new URLSearchParams({
+      page: String(directoryState.page),
+      limit: String(directoryState.limit),
+      sort: directoryState.sort
+    });
+
+    if (directoryState.search) {
+      params.set("search", directoryState.search);
+    }
+
+    if (directoryState.category !== "all") {
+      params.set("category", directoryState.category);
+    }
+
+    try {
+      const result = await api(`/api/apps?${params.toString()}`);
+
+      const apps = getArray(result, ["apps", "items", "results"]);
+      renderDirectory(apps, result);
+    } catch (error) {
+      directory.replaceChildren();
+
+      const errorElement = $("#directoryError");
+
+      if (errorElement) {
+        errorElement.textContent = error.message;
+        show(errorElement, true);
+      } else {
+        directory.appendChild(
+          create("p", "directory-error", error.message)
+        );
+      }
+
+      setDirectoryStatus(error.message, "error");
+    } finally {
+      directoryState.loading = false;
+      show($("#directoryLoading"), false);
+    }
+  }
+
+  let searchTimer;
+
+  searchInput?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+
+    searchTimer = window.setTimeout(() => {
+      directoryState.search = searchInput.value.trim();
+      directoryState.page = 1;
+      loadDirectory();
+    }, CONFIG.searchDelay);
+  });
+
+  sortInput?.addEventListener("change", () => {
+    directoryState.sort = sortInput.value || "newest";
+    directoryState.page = 1;
+    loadDirectory();
+  });
+
+  const categoryButtons = $$("[data-category], .category-filter");
+
+  categoryButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const category =
+        button.dataset.category ||
+        button.dataset.filter ||
+        button.value ||
+        "all";
+
+      directoryState.category = category.toLowerCase();
+      directoryState.page = 1;
+
+      categoryButtons.forEach((item) => {
+        item.classList.toggle("active", item === button);
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+
+      loadDirectory();
+    });
+  });
+
+  $("#previousPage")?.addEventListener("click", () => {
+    if (directoryState.page <= 1) return;
+
+    directoryState.page--;
+    loadDirectory();
+  });
+
+  $("#nextPage")?.addEventListener("click", () => {
+    if (directoryState.page >= directoryState.totalPages) return;
+
+    directoryState.page++;
+    loadDirectory();
+  });
+
+  $("#retryDirectory")?.addEventListener("click", loadDirectory);
+
+  if (sortInput) sortInput.value = directoryState.sort;
+
+  loadDirectory();
+
+  /* =========================================================
+     APP PUBLISHING
+  ========================================================= */
+
+  const publishForm = $("#publishForm");
+  const publishButton = $("#submitAppButton");
+
+  function setPublishStatus(message, type = "info") {
+    const status = $("#publishStatus");
+    if (!status) return;
+
+    status.textContent = message;
+    status.dataset.type = type;
+    show(status, true);
+  }
+
+  publishForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!currentUser) {
+      toast("Log in with Discord before publishing an APP.", "error");
+      return;
+    }
+
+    const name = $("#appName")?.value.trim() || "";
+    const inviteUrl = $("#appInvite")?.value.trim() || "";
+    const description = $("#appDescription")?.value.trim() || "";
+    const category = $("#appCategory")?.value || "";
+    const cost = $("#appCost")?.value || "";
+
+    const acknowledgement = $("#publishAcknowledgement");
+
+    if (!name || !inviteUrl || !category || !cost) {
+      setPublishStatus("Please complete all required fields.", "error");
+      return;
+    }
+
+    if (!validDiscordInvite(inviteUrl)) {
+      setPublishStatus(
+        "Enter a valid Discord OAuth2 bot authorization URL.",
+        "error"
+      );
+      return;
+    }
+
+    if (acknowledgement && !acknowledgement.checked) {
+      setPublishStatus(
+        "Please acknowledge the publishing information.",
+        "error"
+      );
+      return;
+    }
+
+    if (publishButton) publishButton.disabled = true;
+
+    setPublishStatus("Submitting your APP...", "info");
+
+    try {
+      await api("/api/apps/submissions", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          inviteUrl,
+          description,
+          category,
+          cost
+        })
+      });
+
+      publishForm.reset();
+
+      setPublishStatus(
+        "Your APP has been submitted for review!",
+        "success"
+      );
+
+      toast("APP submitted successfully.", "success");
+
+      await loadDashboard();
+    } catch (error) {
+      setPublishStatus(error.message, "error");
+    } finally {
+      if (publishButton) publishButton.disabled = false;
+    }
+  });
+
+  /* =========================================================
+     DASHBOARD NAVIGATION
+  ========================================================= */
+
+  const dashboardTabs = $$("[data-dashboard-tab]");
+  const dashboardPanels = $$("[data-dashboard-panel]");
+
+  function openDashboardTab(tabName) {
+    dashboardTabs.forEach((tab) => {
+      const active = tab.dataset.dashboardTab === tabName;
+
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+
+    dashboardPanels.forEach((panel) => {
+      const active = panel.dataset.dashboardPanel === tabName;
+      show(panel, active);
+    });
+
+    if (tabName === "submissions") loadMySubmissions();
+    if (tabName === "notifications") loadNotifications();
+    if (tabName === "profile") loadProfile();
+    if (tabName === "staff" && isStaff()) loadStaffPanel();
+  }
+
+  dashboardTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      openDashboardTab(tab.dataset.dashboardTab);
+    });
+  });
+
+  /* =========================================================
+     DASHBOARD OVERVIEW
+  ========================================================= */
+
+  async function loadDashboard() {
+    if (!currentUser) return;
+
+    try {
+      const result = await api("/api/me/dashboard");
+      const data = result.dashboard || result.data || result;
+
+      setText("#dashboardDisplayName", currentUser.displayName || currentUser.username);
+      setText("#dashboardRole", getUserRole());
+
+      setText("#statPublished", formatNumber(data.publishedCount));
+      setText("#statSubmissions", formatNumber(data.submissionCount));
+      setText("#statNotifications", formatNumber(data.unreadNotifications));
+
+      const avatar = $("#dashboardAvatar");
+      const avatarUrl = escapeUrl(currentUser.avatarUrl || "");
+
+      if (avatar && avatarUrl) {
+        avatar.src = avatarUrl;
+        avatar.hidden = false;
+      }
+
+      show($("#staffTab"), isStaff());
+    } catch (error) {
+      setText("#dashboardStatus", error.message);
+    }
+  }
+
+  /* =========================================================
+     MY SUBMISSIONS
+  ========================================================= */
+
+  async function loadMySubmissions() {
+    const container = $("#mySubmissions");
+    if (!container) return;
+
+    container.replaceChildren();
+    container.appendChild(create("p", "", "Loading submissions..."));
+
+    try {
+      const result = await api("/api/me/submissions");
+      const submissions = getArray(result, ["submissions", "items"]);
+
+      container.replaceChildren();
+
+      if (!submissions.length) {
+        container.appendChild(
+          create("p", "empty-state", "You haven't submitted any APPs yet.")
+        );
+        return;
+      }
+
+      submissions.forEach((submission) => {
+        const item = create("article", "submission-card");
+
+        item.append(
+          create("h3", "", submission.name || "Unnamed APP"),
+          create(
+            "p",
+            "",
+            submission.description || "No description provided."
+          ),
+          create(
+            "span",
+            `submission-status status-${String(submission.status || "pending").toLowerCase()}`,
+            submission.status || "Pending"
+          ),
+          create(
+            "small",
+            "",
+            `Submitted: ${formatDate(submission.createdAt || submission.created_at)}`
+          )
+        );
+
+        if (submission.reviewMessage) {
+          item.appendChild(
+            create("p", "review-message", submission.reviewMessage)
+          );
+        }
+
+        container.appendChild(item);
+      });
+    } catch (error) {
+      container.replaceChildren(
+        create("p", "error-message", error.message)
+      );
+    }
+  }
+
+  /* =========================================================
+     NOTIFICATIONS
+  ========================================================= */
+
+  async function loadNotifications() {
+    const container = $("#notificationsList");
+    if (!container) return;
+
+    container.replaceChildren(
+      create("p", "", "Loading notifications...")
+    );
+
+    try {
+      const result = await api("/api/me/notifications");
+      const notifications = getArray(result, ["notifications", "items"]);
+
+      container.replaceChildren();
+
+      if (!notifications.length) {
+        container.appendChild(
+          create("p", "empty-state", "You're all caught up!")
+        );
+        return;
+      }
+
+      notifications.forEach((notification) => {
+        const item = create("article", "notification-card");
+
+        if (notification.read) item.classList.add("read");
+
+        item.append(
+          create("h3", "", notification.title || "Notification"),
+          create("p", "", notification.message || ""),
+          create(
+            "small",
+            "",
+            formatDate(notification.createdAt || notification.created_at)
+          )
+        );
+
+        if (!notification.read && notification.id) {
+          const markRead = create("button", "button secondary", "Mark as read");
+          markRead.type = "button";
+
+          markRead.addEventListener("click", async () => {
+            markRead.disabled = true;
+
+            try {
+              await api(
+                `/api/me/notifications/${encodeURIComponent(notification.id)}/read`,
+                { method: "POST" }
+              );
+
+              item.classList.add("read");
+              markRead.remove();
+            } catch (error) {
+              markRead.disabled = false;
+              toast(error.message, "error");
+            }
+          });
+
+          item.appendChild(markRead);
+        }
+
+        container.appendChild(item);
+      });
+    } catch (error) {
+      container.replaceChildren(
+        create("p", "error-message", error.message)
+      );
+    }
+  }
+
+  /* =========================================================
+     PROFILE
+  ========================================================= */
+
+  async function loadProfile() {
+    if (!currentUser) return;
+
+    try {
+      const result = await api("/api/me/profile");
+      const profile = result.profile || result.data || result;
+
+      const displayName = $("#profileDisplayName");
+      if (displayName) {
+        displayName.value =
+          profile.displayName || currentUser.displayName || "";
+      }
+
+      const visibility = $("#profileVisibility");
+      if (visibility) {
+        visibility.value =
+          profile.visibility || settings.profileVisibility;
+      }
+
+      const showOnline = $("#profileShowOnline");
+      if (showOnline) {
+        showOnline.checked = profile.showOnline !== false;
+      }
+    } catch (error) {
+      setText("#profileStatus", error.message);
+    }
+  }
+
+  $("#profileForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const displayName = $("#profileDisplayName")?.value.trim() || "";
+    const visibility = $("#profileVisibility")?.value || "public";
+    const showOnline = $("#profileShowOnline")?.checked ?? true;
+
+    try {
+      await api("/api/me/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          displayName,
+          visibility,
+          showOnline
+        })
+      });
+
+      currentUser.displayName = displayName;
+      settings.profileVisibility = visibility;
+      settings.visibility.online = showOnline;
+
+      saveSettings(false);
+      updateAccountUI();
+
+      setText("#profileStatus", "Profile updated!");
+      toast("Profile updated.", "success");
+    } catch (error) {
+      setText("#profileStatus", error.message);
+      toast(error.message, "error");
+    }
+  });
+
+  /* =========================================================
+     STAFF: SUBMISSION REVIEW
+  ========================================================= */
+
+  async function loadStaffQueue() {
+    const container = $("#staffQueue");
+    if (!container || !isStaff()) return;
+
+    container.replaceChildren(
+      create("p", "", "Loading review queue...")
+    );
+
+    try {
+      const result = await api("/api/admin/submissions");
+      const submissions = getArray(result, ["submissions", "items"]);
+
+      container.replaceChildren();
+
+      if (!submissions.length) {
+        container.appendChild(
+          create("p", "empty-state", "No submissions waiting for review.")
+        );
+        return;
+      }
+
+      submissions.forEach((submission) => {
+        const item = create("article", "staff-submission-card");
+
+        item.append(
+          create("h3", "", submission.name || "Unnamed APP"),
+          create("p", "", submission.description || "No description."),
+          create("p", "", `Category: ${submission.category || "Other"}`),
+          create("p", "", `Cost: ${submission.cost || "Not specified"}`),
+          create(
+            "small",
+            "",
+            `Submitted: ${formatDate(submission.createdAt || submission.created_at)}`
+          )
+        );
+
+        const invite = getAppInvite(submission);
+
+        if (validDiscordInvite(invite)) {
+          const link = create("a", "button secondary", "View invite");
+          link.href = invite;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          item.appendChild(link);
+        }
+
+        const reviewMessage = create("textarea", "review-message-input");
+        reviewMessage.placeholder = "Optional review message...";
+
+        const actions = create("div", "staff-review-actions");
+
+        const accept = create("button", "button", "Accept");
+        const decline = create("button", "button danger", "Decline");
+
+        accept.type = "button";
+        decline.type = "button";
+
+        const review = async (decision) => {
+          if (!submission.id) {
+            toast("This submission has no ID.", "error");
+            return;
+          }
+
+          const message = reviewMessage.value.trim();
+
+          if (
+            settings.confirmActions &&
+            !window.confirm(`${decision} this submission?`)
+          ) {
+            return;
+          }
+
+          accept.disabled = true;
+          decline.disabled = true;
+
+          try {
+            await api(
+              `/api/admin/submissions/${encodeURIComponent(submission.id)}/review`,
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  status: decision.toLowerCase(),
+                  message
+                })
+              }
+            );
+
+            toast(`Submission ${decision.toLowerCase()}.`, "success");
+            await loadStaffQueue();
+            await loadStaffHistory();
+          } catch (error) {
+            toast(error.message, "error");
+            accept.disabled = false;
+            decline.disabled = false;
+          }
+        };
+
+        accept.addEventListener("click", () => review("Accept"));
+        decline.addEventListener("click", () => review("Decline"));
+
+        actions.append(accept, decline);
+        item.append(reviewMessage, actions);
+        container.appendChild(item);
+      });
+    } catch (error) {
+      container.replaceChildren(
+        create("p", "error-message", error.message)
+      );
+    }
+  }
+
+  /* =========================================================
+     STAFF: REVIEW HISTORY
+  ========================================================= */
+
+  async function loadStaffHistory() {
+    const container = $("#staffHistory");
+    if (!container || !isStaff()) return;
+
+    container.replaceChildren(
+      create("p", "", "Loading review history...")
+    );
+
+    try {
+      const result = await api("/api/admin/history");
+      const history = getArray(result, ["history", "items"]);
+
+      container.replaceChildren();
+
+      if (!history.length) {
+        container.appendChild(
+          create("p", "empty-state", "No review history yet.")
+        );
+        return;
+      }
+
+      history.forEach((entry) => {
+        const item = create("article", "history-card");
+
+        item.append(
+          create("strong", "", entry.appName || entry.name || "APP"),
+          create("span", "", entry.action || entry.status || "Reviewed"),
+          create("small", "", formatDate(entry.createdAt || entry.created_at))
+        );
+
+        if (entry.reviewerName) {
+          item.appendChild(
+            create("p", "", `Reviewed by ${entry.reviewerName}`)
+          );
+        }
+
+        container.appendChild(item);
+      });
+    } catch (error) {
+      container.replaceChildren(
+        create("p", "error-message", error.message)
+      );
+    }
+  }
+
+  /* =========================================================
+     STAFF: ROLE MANAGEMENT
+  ========================================================= */
+
+  async function loadStaffMembers() {
+    const container = $("#staffMembers");
+    if (!container || !isStaff()) return;
+
+    container.replaceChildren(
+      create("p", "", "Loading staff...")
+    );
+
+    try {
+      const result = await api("/api/admin/staff");
+      const members = getArray(result, ["staff", "members", "items"]);
+
+      container.replaceChildren();
+
+      if (!members.length) {
+        container.appendChild(
+          create("p", "empty-state", "No staff members found.")
+        );
+        return;
+      }
+
+      members.forEach((member) => {
+        const item = create("article", "staff-member-card");
+
+        const name = member.displayName || member.username || "Unknown user";
+        const role = getUserRole(member);
+
+        item.append(
+          create("strong", "", name),
+          create("span", "staff-role", role)
+        );
+
+        if (role !== "OWNER") {
+          const controls = create("div", "staff-member-actions");
+
+          if (
+            isOwner() ||
+            (getUserRole(currentUser) === "MOD" && role === "ADMIN")
+          ) {
+            const roleSelect = document.createElement("select");
+
+            const options = role === "MOD"
+              ? ["ADMIN", "USER"]
+              : role === "ADMIN"
+                ? ["MOD", "USER"]
+                : ["ADMIN", "MOD", "USER"];
+
+            options.forEach((option) => {
+              const optionElement = create("option", "", option);
+              optionElement.value = option;
+              roleSelect.appendChild(optionElement);
+            });
+
+            roleSelect.value = role;
+
+            const updateRole = create("button", "button secondary", "Update role");
+            updateRole.type = "button";
+
+            updateRole.addEventListener("click", async () => {
+              if (!member.id && !member.userId) {
+                toast("This staff member has no ID.", "error");
+                return;
+              }
+
+              const memberId = member.id || member.userId;
+
+              try {
+                await api(
+                  `/api/admin/staff/${encodeURIComponent(memberId)}`,
+                  {
+                    method: "PATCH",
+                    body: JSON.stringify({ role: roleSelect.value })
+                  }
+                );
+
+                toast("Staff role updated.", "success");
+                loadStaffMembers();
+              } catch (error) {
+                toast(error.message, "error");
+              }
+            });
+
+            controls.append(roleSelect, updateRole);
+          }
+
+          item.appendChild(controls);
+        }
+
+        container.appendChild(item);
+      });
+    } catch (error) {
+      container.replaceChildren(
+        create("p", "error-message", error.message)
+      );
+    }
+  }
+
+  /* =========================================================
+     OWNER: WEBSITE SETTINGS
+  ========================================================= */
+
+  async function loadOwnerSettings() {
+    const container = $("#ownerSettings");
+    if (!container || !isOwner()) return;
+
+    try {
+      const result = await api("/api/owner/settings");
+      const data = result.settings || result.data || result;
+
+      const communityName = $("#ownerCommunityName");
+      if (communityName) {
+        communityName.value = data.communityName || "";
+      }
+
+      const maintenance = $("#ownerMaintenance");
+      if (maintenance) {
+        maintenance.checked = Boolean(data.maintenance);
+      }
+
+      const announcement = $("#ownerAnnouncement");
+      if (announcement) {
+        announcement.value = data.announcement || "";
+      }
+    } catch (error) {
+      setText("#ownerSettingsStatus", error.message);
+    }
+  }
+
+  $("#ownerSettingsForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!isOwner()) {
+      toast("Only the OWNER can change website settings.", "error");
+      return;
+    }
+
+    const data = {
+      communityName: $("#ownerCommunityName")?.value.trim() || "",
+      maintenance: $("#ownerMaintenance")?.checked || false,
+      announcement: $("#ownerAnnouncement")?.value.trim() || ""
     };
 
-    let directoryRequestNumber = 0;
+    try {
+      await api("/api/owner/settings", {
+        method: "PATCH",
+        body: JSON.stringify(data)
+      });
 
-    function getAppCategory(app) {
-        return String(
-            app.category ||
-            app.type ||
-            "other"
-        ).toLowerCase();
+      setText("#ownerSettingsStatus", "Website settings saved!");
+      toast("Website settings saved.", "success");
+    } catch (error) {
+      setText("#ownerSettingsStatus", error.message);
+      toast(error.message, "error");
     }
+  });
 
-    function getAppName(app) {
-        return app.name || app.appName || app.title || "Unnamed APP";
+  /* =========================================================
+     STAFF PANEL
+  ========================================================= */
+
+  async function loadStaffPanel() {
+    if (!isStaff()) return;
+
+    await Promise.all([
+      loadStaffQueue(),
+      loadStaffHistory(),
+      loadStaffMembers()
+    ]);
+
+    if (isOwner()) {
+      await loadOwnerSettings();
     }
+  }
 
-    function getAppDescription(app) {
-        return app.description || app.summary || "No description provided.";
+  $("#refreshStaffQueue")?.addEventListener("click", loadStaffQueue);
+  $("#refreshStaffHistory")?.addEventListener("click", loadStaffHistory);
+  $("#refreshStaffMembers")?.addEventListener("click", loadStaffMembers);
+
+  /* =========================================================
+     COMMUNITY LINKS
+  ========================================================= */
+
+  $$("[data-community-invite]").forEach((link) => {
+    if (CONFIG.communityInvite) {
+      link.href = CONFIG.communityInvite;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
     }
+  });
 
-    function getAppDeveloper(app) {
-        return (
-            app.developer?.displayName ||
-            app.developer?.username ||
-            app.owner?.displayName ||
-            app.owner?.username ||
-            app.developerName ||
-            app.ownerName ||
-            "Unknown developer"
-        );
-    }
+  /* =========================================================
+     MOBILE NAVIGATION
+  ========================================================= */
 
-    function getAppInvite(app) {
-        return app.inviteUrl || app.invite || app.url || "";
-    }
+  const menuToggle = $("#menuToggle");
+  const navigation = $("#mainNavigation");
 
-    function getAppCost(app) {
-        const cost = String(app.cost || app.price || "Free");
+  menuToggle?.addEventListener("click", () => {
+    const expanded = menuToggle.getAttribute("aria-expanded") === "true";
 
-        return cost.toLowerCase() === "free"
-            ? "Free"
-            : cost;
-    }
+    menuToggle.setAttribute("aria-expanded", String(!expanded));
+    navigation?.classList.toggle("open", !expanded);
+  });
 
-    function createAppCard(app) {
-        const card = document.createElement("article");
-        card.className = "app-card";
-
-        const name = getAppName(app);
-        const category = getAppCategory(app);
-        const description = getAppDescription(app);
-        const developer = getAppDeveloper(app);
-        const cost = getAppCost(app);
-        const invite = getAppInvite(app);
-
-        const header = document.createElement("div");
-        header.className = "app-card-header";
-
-        const icon = document.createElement("div");
-        icon.className = "app-icon";
-        icon.textContent = name.slice(0, 1).toUpperCase();
-
-        const titleArea = document.createElement("div");
-        titleArea.className = "app-title-area";
-
-        const title = document.createElement("h3");
-        title.textContent = name;
-
-        const categoryLabel = document.createElement("span");
-        categoryLabel.className = "app-category";
-        categoryLabel.textContent = category;
-
-        titleArea.append(title, categoryLabel);
-        header.append(icon, titleArea);
-
-        const descriptionElement = document.createElement("p");
-        descriptionElement.className = "app-description";
-        descriptionElement.textContent = description;
-
-        const developerElement = document.createElement("p");
-        developerElement.className = "app-developer";
-        developerElement.textContent = `By ${developer}`;
-
-        const costElement = document.createElement("span");
-        costElement.className = "app-cost";
-        costElement.textContent = cost;
-
-        const actions = document.createElement("div");
-        actions.className = "app-card-actions";
-
-        const detailsButton = document.createElement("button");
-        detailsButton.type = "button";
-        detailsButton.className = "secondary-button";
-        detailsButton.textContent = "Details";
-
-        detailsButton.addEventListener("click", () => {
-            showAppDetails(app);
-        });
-
-        actions.append(detailsButton);
-
-        if (invite && isValidDiscordInvite(invite)) {
-            const inviteLink = document.createElement("a");
-
-            inviteLink.href = invite;
-            inviteLink.target = "_blank";
-            inviteLink.rel = "noopener noreferrer";
-            inviteLink.className = "primary-button";
-            inviteLink.textContent = "Invite APP";
-
-            actions.append(inviteLink);
-        }
-
-        card.append(
-            header,
-            descriptionElement,
-            developerElement,
-            costElement,
-            actions
-        );
-
-        return card;
-    }
-
-    function isValidDiscordInvite(value) {
-        try {
-            const url = new URL(value);
-
-            return (
-                url.protocol === "https:" &&
-                (
-                    url.hostname === "discord.gg" ||
-                    url.hostname === "discord.com" ||
-                    url.hostname === "www.discord.com"
-                )
-            );
-        } catch {
-            return false;
-        }
-    }
-
-    function showDirectoryState(type, message) {
-        const loading = getElement("directoryLoading");
-        const empty = getElement("directoryEmpty");
-        const error = getElement("directoryError");
-
-        setVisible(loading, type === "loading");
-        setVisible(empty, type === "empty");
-        setVisible(error, type === "error");
-
-        if (type === "empty" && empty) {
-            empty.textContent = message || "No APPs found.";
-        }
-
-        if (type === "error" && error) {
-            const messageElement = $(".directory-error-message", error);
-
-            if (messageElement) {
-                messageElement.textContent = message;
-            } else {
-                error.textContent = message;
-            }
-        }
-    }
-
-    function updateDirectoryCount(count) {
-        setText("appResultsCount", `${count} APP${count === 1 ? "" : "s"}`);
-    }
-
-    function updatePagination(page, totalPages) {
-        directoryState.page = page;
-        directoryState.totalPages = Math.max(1, totalPages || 1);
-
-        const pagination = getElement("appPagination");
-
-        if (!pagination) return;
-
-        pagination.replaceChildren();
-
-        if (directoryState.totalPages <= 1) {
-            pagination.hidden = true;
-            return;
-        }
-
-        pagination.hidden = false;
-
-        const previous = document.createElement("button");
-        previous.type = "button";
-        previous.textContent = "Previous";
-        previous.disabled = page <= 1;
-
-        previous.addEventListener("click", () => {
-            loadApps(page - 1);
-        });
-
-        const pageLabel = document.createElement("span");
-        pageLabel.textContent =
-            `Page ${page} of ${directoryState.totalPages}`;
-
-        const next = document.createElement("button");
-        next.type = "button";
-        next.textContent = "Next";
-        next.disabled = page >= directoryState.totalPages;
-
-        next.addEventListener("click", () => {
-            loadApps(page + 1);
-        });
-
-        pagination.append(previous, pageLabel, next);
-    }
-
-    async function loadApps(page = 1) {
-        if (!appDirectory) return;
-
-        const requestNumber = ++directoryRequestNumber;
-
-        directoryState.loading = true;
-        showDirectoryState("loading");
-
-        appDirectory.replaceChildren();
-
-        const params = new URLSearchParams({
-            search: directoryState.search,
-            category: directoryState.category,
-            sort: directoryState.sort,
-            page: String(page),
-            limit: String(CONFIG.pageSize)
-        });
-
-        try {
-            const response = await apiRequest(
-                `/api/apps?${params.toString()}`
-            );
-
-            if (requestNumber !== directoryRequestNumber) return;
-
-            const apps = normalizeArray(response.apps ?? response);
-
-            const total = Number(
-                response.total ??
-                response.pagination?.total ??
-                apps.length
-            );
-
-            const totalPages = Number(
-                response.totalPages ??
-                response.pagination?.totalPages ??
-                Math.max(1, Math.ceil(total / CONFIG.pageSize))
-            );
-
-            if (!apps.length) {
-                showDirectoryState("empty", "No APPs found. Try another search.");
-                updateDirectoryCount(0);
-                updatePagination(1, 1);
-                return;
-            }
-
-            const fragment = document.createDocumentFragment();
-
-            apps.forEach(app => {
-                fragment.appendChild(createAppCard(app));
-            });
-
-            appDirectory.appendChild(fragment);
-
-            showDirectoryState("none");
-            updateDirectoryCount(total);
-            updatePagination(page, totalPages);
-
-        } catch (error) {
-            if (requestNumber !== directoryRequestNumber) return;
-
-            console.error("Could not load APP directory:", error);
-
-            showDirectoryState(
-                "error",
-                error.message || "Could not load the APP directory."
-            );
-
-            updateDirectoryCount(0);
-            updatePagination(1, 1);
-
-        } finally {
-            if (requestNumber === directoryRequestNumber) {
-                directoryState.loading = false;
-            }
-        }
-    }
-
-    // =====================================================
-    // APP DETAILS
-    // =====================================================
-
-    function showAppDetails(app) {
-        let overlay = getElement("appDetailsOverlay");
-
-        if (!overlay) {
-            overlay = document.createElement("div");
-            overlay.id = "appDetailsOverlay";
-            overlay.className = "app-details-overlay";
-
-            overlay.innerHTML = `
-                <div class="app-details-modal" role="dialog"
-                     aria-modal="true" aria-labelledby="appDetailsTitle">
-                    <button type="button" class="modal-close"
-                            aria-label="Close details">×</button>
-                    <div class="app-details-content"></div>
-                </div>
-            `;
-
-            document.body.appendChild(overlay);
-
-            $(".modal-close", overlay).addEventListener("click", () => {
-                overlay.remove();
-            });
-
-            overlay.addEventListener("click", event => {
-                if (event.target === overlay) {
-                    overlay.remove();
-                }
-            });
-        }
-
-        const content = $(".app-details-content", overlay);
-
-        const name = getAppName(app);
-        const invite = getAppInvite(app);
-
-        content.replaceChildren();
-
-        const title = document.createElement("h2");
-        title.id = "appDetailsTitle";
-        title.textContent = name;
-
-        const category = document.createElement("p");
-        category.textContent = `Category: ${getAppCategory(app)}`;
-
-        const description = document.createElement("p");
-        description.textContent = getAppDescription(app);
-
-        const developer = document.createElement("p");
-        developer.textContent = `Developer: ${getAppDeveloper(app)}`;
-
-        const cost = document.createElement("p");
-        cost.textContent = `Cost: ${getAppCost(app)}`;
-
-        const created = document.createElement("p");
-        created.textContent = `Published: ${formatDate(app.createdAt || app.created_at)}`;
-
-        content.append(
-            title,
-            category,
-            description,
-            developer,
-            cost,
-            created
-        );
-
-        if (invite && isValidDiscordInvite(invite)) {
-            const link = document.createElement("a");
-
-            link.href = invite;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.className = "primary-button";
-            link.textContent = "Open Discord Invite";
-
-            content.appendChild(link);
-        }
-
-        overlay.hidden = false;
-    }
-
-    if (appSearch) {
-        let searchTimer;
-
-        appSearch.addEventListener("input", () => {
-            window.clearTimeout(searchTimer);
-
-            searchTimer = window.setTimeout(() => {
-                directoryState.search = appSearch.value.trim();
-                loadApps(1);
-            }, 300);
-        });
-    }
-
-    if (appSort) {
-        appSort.value = directoryState.sort;
-
-        appSort.addEventListener("change", () => {
-            directoryState.sort = appSort.value;
-            loadApps(1);
-        });
-    }
-
-    categoryButtons.forEach(button => {
-        button.addEventListener("click", () => {
-            categoryButtons.forEach(item => {
-                item.classList.remove("active");
-                item.setAttribute("aria-pressed", "false");
-            });
-
-            button.classList.add("active");
-            button.setAttribute("aria-pressed", "true");
-
-            directoryState.category =
-                button.dataset.category || "all";
-
-            loadApps(1);
-        });
+  $$("#mainNavigation a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navigation?.classList.remove("open");
+      menuToggle?.setAttribute("aria-expanded", "false");
     });
+  });
 
-    const retryDirectory = getElement("retryDirectory");
+  /* =========================================================
+     INITIALIZATION
+  ========================================================= */
 
-    if (retryDirectory) {
-        retryDirectory.addEventListener("click", () => {
-            loadApps(directoryState.page);
-        });
-    }
+  updateAccountUI();
+  checkAccount();
 
-    // =====================================================
-    // ACCOUNT / DISCORD AUTHENTICATION
-    // =====================================================
-
-    let currentUser = null;
-
-    const loginButton = getElement("loginButton");
-    const logoutButton = getElement("logoutButton");
-    const accountMenu = getElement("accountMenu");
-    const accountButton = getElement("accountButton");
-
-    function getUserRole(user) {
-        return String(
-            user?.role ||
-            user?.permissions?.role ||
-            "USER"
-        ).toUpperCase();
-    }
-
-    function updateAccountUI(user) {
-        currentUser = user || null;
-
-        const loggedIn = Boolean(user);
-
-        setVisible(loginButton, !loggedIn);
-        setVisible(accountButton, loggedIn);
-        setVisible(accountMenu, loggedIn);
-
-        if (!loggedIn) {
-            setText("accountName", "Account");
-            setText("dashboardDisplayName", "Guest");
-            setText("dashboardRole", "Guest");
-            return;
-        }
-
-        const displayName =
-            user.displayName ||
-            user.display_name ||
-            user.global_name ||
-            user.username ||
-            "BotForge User";
-
-        setText("accountName", displayName);
-        setText("dashboardDisplayName", displayName);
-        setText("dashboardRole", getUserRole(user));
-
-        const avatar = getElement("dashboardAvatar");
-
-        if (avatar) {
-            if (user.avatarUrl || user.avatar_url || user.avatar) {
-                const avatarURL =
-                    user.avatarUrl ||
-                    user.avatar_url ||
-                    user.avatar;
-
-                if (/^https:\/\/[^\s]+$/i.test(avatarURL)) {
-                    avatar.src = avatarURL;
-                    avatar.hidden = false;
-                }
-            } else {
-                avatar.removeAttribute("src");
-            }
-        }
-
-        const role = getUserRole(user);
-
-        setVisible(
-            getElement("staffDashboardTab"),
-            ["OWNER", "MOD", "ADMIN"].includes(role)
-        );
-
-        setVisible(
-            getElement("ownerControls"),
-            role === "OWNER"
-        );
-    }
-
-    async function checkAuthentication() {
-        try {
-            const response = await apiRequest("/api/auth/me");
-
-            const user =
-                response.user ||
-                response.data?.user ||
-                null;
-
-            updateAccountUI(user);
-
-            if (user) {
-                await loadDashboard();
-            }
-
-            return user;
-
-        } catch (error) {
-            if (error.status !== 401) {
-                console.warn("Authentication check failed:", error.message);
-            }
-
-            updateAccountUI(null);
-            return null;
-        }
-    }
-
-    if (loginButton) {
-        loginButton.addEventListener("click", () => {
-            window.location.href =
-                `${CONFIG.apiBase}/api/auth/discord`;
-        });
-    }
-
-    if (logoutButton) {
-        logoutButton.addEventListener("click", async () => {
-            try {
-                await apiRequest("/api/auth/logout", {
-                    method: "POST"
-                });
-
-                updateAccountUI(null);
-
-                if (getElement("dashboard")) {
-                    getElement("dashboard").hidden = true;
-                }
-
-                showToast("You have been logged out.", "success");
-
-            } catch (error) {
-                showToast(error.message, "error");
-            }
-        });
-    }
-
-    if (accountButton && accountMenu) {
-        accountButton.addEventListener("click", () => {
-            accountMenu.hidden = !accountMenu.hidden;
-        });
-
-        document.addEventListener("click", event => {
-            if (
-                !accountMenu.contains(event.target) &&
-                !accountButton.contains(event.target)
-            ) {
-                accountMenu.hidden = true;
-            }
-        });
-    }
-
-    // =====================================================
-    // PUBLISH APP
-    // =====================================================
-
-    const publishForm = getElement("publishForm");
-    const submitAppButton = getElement("submitAppButton");
-
-    function setPublishStatus(message, type = "info") {
-        const status = getElement("publishStatus");
-
-        if (!status) return;
-
-        status.textContent = message;
-        status.className = `form-status ${type}`;
-        status.hidden = !message;
-    }
-
-    if (publishForm) {
-        publishForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            if (!currentUser) {
-                showToast("Please log in with Discord before publishing.", "error");
-                return;
-            }
-
-            const name = getElement("appName")?.value.trim();
-            const inviteUrl = getElement("appInvite")?.value.trim();
-            const description = getElement("appDescription")?.value.trim();
-            const category = getElement("appCategory")?.value;
-            const cost = getElement("appCost")?.value;
-
-            const acknowledgement =
-                getElement("publishAcknowledgement");
-
-            if (!name || !inviteUrl || !category || !cost) {
-                setPublishStatus("Please complete all required fields.", "error");
-                return;
-            }
-
-            if (!isValidDiscordInvite(inviteUrl)) {
-                setPublishStatus(
-                    "Please enter a valid Discord invite URL.",
-                    "error"
-                );
-                return;
-            }
-
-            if (acknowledgement && !acknowledgement.checked) {
-                setPublishStatus(
-                    "Please acknowledge the publishing conditions.",
-                    "error"
-                );
-                return;
-            }
-
-            const originalText = submitAppButton?.textContent;
-
-            if (submitAppButton) {
-                submitAppButton.disabled = true;
-                submitAppButton.textContent = "Submitting...";
-            }
-
-            setPublishStatus("Sending your APP submission...", "info");
-
-            try {
-                await apiRequest("/api/apps/submissions", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        name,
-                        inviteUrl,
-                        description,
-                        category,
-                        cost
-                    })
-                });
-
-                publishForm.reset();
-
-                setPublishStatus(
-                    "Your APP has been submitted for review!",
-                    "success"
-                );
-
-                showToast("APP submission received!", "success");
-
-                await loadUserSubmissions();
-
-            } catch (error) {
-                setPublishStatus(error.message, "error");
-            } finally {
-                if (submitAppButton) {
-                    submitAppButton.disabled = false;
-                    submitAppButton.textContent =
-                        originalText || "Submit APP";
-                }
-            }
-        });
-    }
-
-    // =====================================================
-    // DASHBOARD NAVIGATION
-    // =====================================================
-
-    const dashboard = getElement("dashboard");
-    const dashboardTabs = $$(".dashboard-tab");
-    const dashboardPanels = $$(".dashboard-panel");
-
-    function activateDashboardTab(tabName) {
-        dashboardTabs.forEach(tab => {
-            const active = tab.dataset.tab === tabName;
-
-            tab.classList.toggle("active", active);
-            tab.setAttribute("aria-selected", String(active));
-        });
-
-        dashboardPanels.forEach(panel => {
-            const active = panel.dataset.panel === tabName;
-            panel.hidden = !active;
-        });
-
-        if (tabName === "submissions") {
-            loadUserSubmissions();
-        }
-
-        if (tabName === "notifications") {
-            loadNotifications();
-        }
-
-        if (tabName === "staff") {
-            loadStaffDashboard();
-        }
-    }
-
-    dashboardTabs.forEach(tab => {
-        tab.addEventListener("click", () => {
-            activateDashboardTab(tab.dataset.tab);
-        });
-    });
-
-    // =====================================================
-    // USER DASHBOARD
-    // =====================================================
-
-    async function loadDashboard() {
-        if (!currentUser || !dashboard) return;
-
-        dashboard.hidden = false;
-
-        try {
-            const response = await apiRequest("/api/me/dashboard");
-
-            const data = response.dashboard || response.data || response;
-
-            setText(
-                "dashboardPublishedApps",
-                data.publishedApps ?? data.stats?.publishedApps ?? 0
-            );
-
-            setText(
-                "dashboardSubmissions",
-                data.submissions ?? data.stats?.submissions ?? 0
-            );
-
-            setText(
-                "dashboardNotifications",
-                data.unreadNotifications ??
-                data.stats?.unreadNotifications ??
-                0
-            );
-
-            const joinedDate =
-                data.joinedAt ||
-                data.joined_at ||
-                currentUser.createdAt;
-
-            setText("dashboardJoinedDate", formatDate(joinedDate));
-
-        } catch (error) {
-            console.warn("Could not load dashboard:", error.message);
-        }
-    }
-
-    // =====================================================
-    // USER SUBMISSIONS
-    // =====================================================
-
-    async function loadUserSubmissions() {
-        const container = getElement("userSubmissions");
-
-        if (!container || !currentUser) return;
-
-        container.replaceChildren();
-
-        const loading = document.createElement("p");
-        loading.textContent = "Loading your submissions...";
-        container.appendChild(loading);
-
-        try {
-            const response = await apiRequest("/api/me/submissions");
-
-            const submissions = normalizeArray(
-                response.submissions ?? response
-            );
-
-            container.replaceChildren();
-
-            if (!submissions.length) {
-                const empty = document.createElement("p");
-                empty.textContent = "You haven't submitted any APPs yet.";
-                container.appendChild(empty);
-                return;
-            }
-
-            submissions.forEach(submission => {
-                const card = document.createElement("article");
-                card.className = "submission-card";
-
-                const title = document.createElement("h3");
-                title.textContent =
-                    submission.name ||
-                    submission.appName ||
-                    "Unnamed APP";
-
-                const status = document.createElement("span");
-                status.className =
-                    `submission-status ${String(
-                        submission.status || "pending"
-                    ).toLowerCase()}`;
-
-                status.textContent =
-                    String(submission.status || "Pending").toUpperCase();
-
-                const date = document.createElement("p");
-                date.textContent =
-                    `Submitted: ${formatDate(
-                        submission.createdAt || submission.created_at
-                    )}`;
-
-                const description = document.createElement("p");
-                description.textContent =
-                    submission.reviewNote ||
-                    submission.review_note ||
-                    submission.message ||
-                    "No review message.";
-
-                card.append(title, status, date, description);
-                container.appendChild(card);
-            });
-
-        } catch (error) {
-            container.replaceChildren();
-
-            const message = document.createElement("p");
-            message.textContent = error.message;
-
-            container.appendChild(message);
-        }
-    }
-
-    // =====================================================
-    // NOTIFICATIONS
-    // =====================================================
-
-    async function loadNotifications() {
-        const container = getElement("userNotifications");
-
-        if (!container || !currentUser) return;
-
-        container.replaceChildren();
-
-        const loading = document.createElement("p");
-        loading.textContent = "Loading notifications...";
-        container.appendChild(loading);
-
-        try {
-            const response = await apiRequest("/api/me/notifications");
-
-            const notifications = normalizeArray(
-                response.notifications ?? response
-            );
-
-            container.replaceChildren();
-
-            if (!notifications.length) {
-                const empty = document.createElement("p");
-                empty.textContent = "You're all caught up!";
-                container.appendChild(empty);
-                return;
-            }
-
-            notifications.forEach(notification => {
-                const card = document.createElement("article");
-                card.className = "notification-card";
-
-                if (!notification.read) {
-                    card.classList.add("unread");
-                }
-
-                const title = document.createElement("h3");
-                title.textContent =
-                    notification.title || "Notification";
-
-                const message = document.createElement("p");
-                message.textContent =
-                    notification.message || notification.body || "";
-
-                const date = document.createElement("small");
-                date.textContent = formatDate(
-                    notification.createdAt || notification.created_at
-                );
-
-                card.append(title, message, date);
-
-                if (!notification.read && notification.id) {
-                    const readButton = document.createElement("button");
-
-                    readButton.type = "button";
-                    readButton.textContent = "Mark as read";
-
-                    readButton.addEventListener("click", async () => {
-                        try {
-                            await apiRequest(
-                                `/api/me/notifications/${encodeURIComponent(
-                                    notification.id
-                                )}/read`,
-                                { method: "POST" }
-                            );
-
-                            card.classList.remove("unread");
-                            readButton.remove();
-
-                        } catch (error) {
-                            showToast(error.message, "error");
-                        }
-                    });
-
-                    card.appendChild(readButton);
-                }
-
-                container.appendChild(card);
-            });
-
-        } catch (error) {
-            container.replaceChildren();
-
-            const message = document.createElement("p");
-            message.textContent = error.message;
-
-            container.appendChild(message);
-        }
-    }
-
-    // =====================================================
-    // PROFILE SETTINGS
-    // =====================================================
-
-    const profileForm = getElement("profileForm");
-
-    if (profileForm) {
-        profileForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            if (!currentUser) {
-                showToast("Please log in first.", "error");
-                return;
-            }
-
-            const displayName =
-                getElement("profileDisplayName")?.value.trim();
-
-            if (!displayName) {
-                showToast("Please enter a display name.", "error");
-                return;
-            }
-
-            try {
-                const response = await apiRequest("/api/me/profile", {
-                    method: "PATCH",
-                    body: JSON.stringify({ displayName })
-                });
-
-                const updatedUser =
-                    response.user ||
-                    response.data?.user ||
-                    { ...currentUser, displayName };
-
-                updateAccountUI(updatedUser);
-
-                showToast("Profile updated!", "success");
-
-            } catch (error) {
-                showToast(error.message, "error");
-            }
-        });
-    }
-
-    // =====================================================
-    // STAFF DASHBOARD
-    // =====================================================
-
-    const staffSubmissionList = getElement("staffSubmissionList");
-    const staffHistory = getElement("staffHistory");
-    const staffMembers = getElement("staffMembers");
-
-    async function loadStaffDashboard() {
-        if (!currentUser) return;
-
-        const role = getUserRole(currentUser);
-
-        if (!["OWNER", "MOD", "ADMIN"].includes(role)) {
-            showToast("You don't have permission to access staff controls.", "error");
-            return;
-        }
-
-        await Promise.all([
-            loadStaffSubmissions(),
-            loadStaffHistory(),
-            loadStaffMembers(),
-            loadOwnerSettings()
-        ]);
-    }
-
-    async function loadStaffSubmissions() {
-        if (!staffSubmissionList) return;
-
-        staffSubmissionList.replaceChildren();
-
-        const loading = document.createElement("p");
-        loading.textContent = "Loading review queue...";
-        staffSubmissionList.appendChild(loading);
-
-        try {
-            const response = await apiRequest("/api/admin/submissions");
-
-            const submissions = normalizeArray(
-                response.submissions ?? response
-            );
-
-            staffSubmissionList.replaceChildren();
-
-            if (!submissions.length) {
-                const empty = document.createElement("p");
-                empty.textContent = "No submissions waiting for review.";
-                staffSubmissionList.appendChild(empty);
-                return;
-            }
-
-            submissions.forEach(submission => {
-                const card = document.createElement("article");
-                card.className = "staff-submission-card";
-
-                const title = document.createElement("h3");
-                title.textContent =
-                    submission.name ||
-                    submission.appName ||
-                    "Unnamed APP";
-
-                const developer = document.createElement("p");
-                developer.textContent =
-                    `Developer: ${getAppDeveloper(submission)}`;
-
-                const description = document.createElement("p");
-                description.textContent =
-                    getAppDescription(submission);
-
-                const invite = document.createElement("p");
-                invite.textContent =
-                    `Invite: ${getAppInvite(submission)}`;
-
-                const actions = document.createElement("div");
-                actions.className = "staff-submission-actions";
-
-                const accept = document.createElement("button");
-                accept.type = "button";
-                accept.textContent = "Accept";
-                accept.className = "accept-button";
-
-                const decline = document.createElement("button");
-                decline.type = "button";
-                decline.textContent = "Decline";
-                decline.className = "decline-button";
-
-                accept.addEventListener("click", () => {
-                    reviewSubmission(submission.id, "accept");
-                });
-
-                decline.addEventListener("click", () => {
-                    reviewSubmission(submission.id, "decline");
-                });
-
-                actions.append(accept, decline);
-                card.append(title, developer, description, invite, actions);
-
-                staffSubmissionList.appendChild(card);
-            });
-
-        } catch (error) {
-            staffSubmissionList.replaceChildren();
-
-            const message = document.createElement("p");
-            message.textContent = error.message;
-
-            staffSubmissionList.appendChild(message);
-        }
-    }
-
-    async function reviewSubmission(id, decision) {
-        if (!id) return;
-
-        let note = "";
-
-        if (settings.confirmActions) {
-            const answer = prompt(
-                decision === "accept"
-                    ? "Optional message for the developer:"
-                    : "Reason for declining this APP:"
-            );
-
-            if (answer === null) return;
-
-            note = answer.trim();
-        }
-
-        try {
-            await apiRequest(
-                `/api/admin/submissions/${encodeURIComponent(id)}/review`,
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        decision,
-                        note
-                    })
-                }
-            );
-
-            showToast(
-                decision === "accept"
-                    ? "APP accepted!"
-                    : "APP declined.",
-                "success"
-            );
-
-            await Promise.all([
-                loadStaffSubmissions(),
-                loadStaffHistory()
-            ]);
-
-        } catch (error) {
-            showToast(error.message, "error");
-        }
-    }
-
-    async function loadStaffHistory() {
-        if (!staffHistory) return;
-
-        staffHistory.replaceChildren();
-
-        try {
-            const response = await apiRequest("/api/admin/history");
-
-            const entries = normalizeArray(
-                response.history ?? response
-            );
-
-            if (!entries.length) {
-                const empty = document.createElement("p");
-                empty.textContent = "No review history yet.";
-                staffHistory.appendChild(empty);
-                return;
-            }
-
-            entries.forEach(entry => {
-                const item = document.createElement("article");
-                item.className = "submission-card";
-
-                const title = document.createElement("h3");
-                title.textContent =
-                    entry.appName ||
-                    entry.name ||
-                    "APP submission";
-
-                const details = document.createElement("p");
-                details.textContent =
-                    `${entry.action || entry.decision || "Reviewed"} — ` +
-                    `${formatDate(entry.createdAt || entry.created_at)}`;
-
-                item.append(title, details);
-                staffHistory.appendChild(item);
-            });
-
-        } catch (error) {
-            const message = document.createElement("p");
-            message.textContent = error.message;
-            staffHistory.appendChild(message);
-        }
-    }
-
-    // =====================================================
-    // STAFF MANAGEMENT
-    // =====================================================
-
-    async function loadStaffMembers() {
-        if (!staffMembers || getUserRole(currentUser) !== "OWNER") {
-            return;
-        }
-
-        staffMembers.replaceChildren();
-
-        try {
-            const response = await apiRequest("/api/admin/staff");
-
-            const members = normalizeArray(
-                response.staff ?? response
-            );
-
-            if (!members.length) {
-                const empty = document.createElement("p");
-                empty.textContent = "No staff members found.";
-                staffMembers.appendChild(empty);
-                return;
-            }
-
-            members.forEach(member => {
-                const card = document.createElement("article");
-                card.className = "staff-member-card";
-
-                const name = document.createElement("strong");
-                name.textContent =
-                    member.displayName ||
-                    member.username ||
-                    member.discordId ||
-                    "Staff member";
-
-                const role = document.createElement("span");
-                role.textContent = String(member.role || "USER").toUpperCase();
-
-                const controls = document.createElement("div");
-
-                const roleSelect = document.createElement("select");
-
-                ["USER", "ADMIN", "MOD"].forEach(roleName => {
-                    const option = document.createElement("option");
-                    option.value = roleName;
-                    option.textContent = roleName;
-                    roleSelect.appendChild(option);
-                });
-
-                roleSelect.value = String(member.role || "USER").toUpperCase();
-
-                const saveButton = document.createElement("button");
-                saveButton.type = "button";
-                saveButton.textContent = "Update role";
-
-                saveButton.addEventListener("click", async () => {
-                    try {
-                        await apiRequest(
-                            `/api/admin/staff/${encodeURIComponent(member.id || member.discordId)}`,
-                            {
-                                method: "PATCH",
-                                body: JSON.stringify({
-                                    role: roleSelect.value
-                                })
-                            }
-                        );
-
-                        showToast("Staff role updated.", "success");
-                        await loadStaffMembers();
-
-                    } catch (error) {
-                        showToast(error.message, "error");
-                    }
-                });
-
-                controls.append(roleSelect, saveButton);
-                card.append(name, role, controls);
-                staffMembers.appendChild(card);
-            });
-
-        } catch (error) {
-            const message = document.createElement("p");
-            message.textContent = error.message;
-            staffMembers.appendChild(message);
-        }
-    }
-
-    // =====================================================
-    // OWNER WEBSITE SETTINGS
-    // =====================================================
-
-    async function loadOwnerSettings() {
-        if (
-            getUserRole(currentUser) !== "OWNER" ||
-            !getElement("ownerControls")
-        ) {
-            return;
-        }
-
-        try {
-            const response = await apiRequest("/api/owner/settings");
-
-            const data = response.settings || response.data || response;
-
-            const announcement = getElement("ownerAnnouncement");
-            const maintenance = getElement("ownerMaintenance");
-
-            if (announcement && data.announcement !== undefined) {
-                announcement.value = data.announcement || "";
-            }
-
-            if (maintenance && data.maintenance !== undefined) {
-                maintenance.checked = Boolean(data.maintenance);
-            }
-
-        } catch (error) {
-            console.warn("Could not load owner settings:", error.message);
-        }
-    }
-
-    const ownerSettingsForm = getElement("ownerSettingsForm");
-
-    if (ownerSettingsForm) {
-        ownerSettingsForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            if (getUserRole(currentUser) !== "OWNER") {
-                showToast("Only the OWNER can change website settings.", "error");
-                return;
-            }
-
-            const announcement =
-                getElement("ownerAnnouncement")?.value || "";
-
-            const maintenance =
-                getElement("ownerMaintenance")?.checked || false;
-
-            try {
-                await apiRequest("/api/owner/settings", {
-                    method: "PATCH",
-                    body: JSON.stringify({
-                        announcement,
-                        maintenance
-                    })
-                });
-
-                showToast("Website settings updated.", "success");
-
-            } catch (error) {
-                showToast(error.message, "error");
-            }
-        });
-    }
-
-    // =====================================================
-    // NAVIGATION / DASHBOARD VISIBILITY
-    // =====================================================
-
-    const dashboardLink = getElement("dashboardLink");
-
-    if (dashboardLink) {
-        dashboardLink.addEventListener("click", () => {
-            if (!currentUser) {
-                showToast("Please log in first.", "error");
-                return;
-            }
-
-            if (dashboard) {
-                dashboard.hidden = false;
-            }
-
-            loadDashboard();
-        });
-    }
-
-    // =====================================================
-    // COMMUNITY INVITE
-    // =====================================================
-
-    const communityLink = getElement("communityInvite");
-
-    if (communityLink && CONFIG.communityInvite) {
-        communityLink.href = CONFIG.communityInvite;
-        communityLink.target = "_blank";
-        communityLink.rel = "noopener noreferrer";
-    }
-
-    // =====================================================
-    // INITIALIZE APP DIRECTORY
-    // =====================================================
-
-    if (appDirectory) {
-        loadApps(1);
-    }
-
-    // =====================================================
-    // INITIALIZE AUTHENTICATION
-    // =====================================================
-
-    checkAuthentication();
-
-    // =====================================================
-    // KEYBOARD ACCESSIBILITY
-    // =====================================================
-
-    document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-
-        const overlay = getElement("appDetailsOverlay");
-
-        if (overlay) {
-            overlay.remove();
-        }
-
-        if (accountMenu) {
-            accountMenu.hidden = true;
-        }
-    });
-
-    // =====================================================
-    // FOOTER YEAR
-    // =====================================================
-
-    const yearElement = getElement("footerYear");
-
-    if (yearElement) {
-        yearElement.textContent = new Date().getFullYear();
-    }
-
-    console.log("BotForge experience initialized!");
+  console.log("BotForge experience initialized!");
 });
