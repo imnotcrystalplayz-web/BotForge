@@ -1,0 +1,174 @@
+
+PRAGMA foreign_keys = ON;
+
+-- =========================================
+-- BOTFORGE DATABASE SCHEMA
+-- =========================================
+
+-- 1. USERS
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    discord_id TEXT NOT NULL UNIQUE,
+    username TEXT NOT NULL,
+    global_name TEXT,
+    avatar TEXT,
+    display_name TEXT,
+    profile_visibility TEXT NOT NULL DEFAULT 'public'
+        CHECK (profile_visibility IN ('public', 'private')),
+    show_online INTEGER NOT NULL DEFAULT 1
+        CHECK (show_online IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+-- 2. SESSIONS
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 3. OAUTH STATES
+CREATE TABLE IF NOT EXISTS oauth_states (
+    state TEXT PRIMARY KEY,
+    expires_at INTEGER NOT NULL
+);
+
+-- 4. PUBLISHED APPS
+CREATE TABLE IF NOT EXISTS apps (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    invite_url TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    category TEXT NOT NULL,
+    cost TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'published',
+    icon TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id)
+);
+
+-- 5. APP SUBMISSIONS
+CREATE TABLE IF NOT EXISTS submissions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    app_name TEXT NOT NULL,
+    invite_url TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    category TEXT NOT NULL,
+    cost TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'declined')),
+    reviewed_by TEXT,
+    review_message TEXT,
+    created_at INTEGER NOT NULL,
+    reviewed_at INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (reviewed_by) REFERENCES users(id)
+);
+
+-- 6. STAFF ROLES
+CREATE TABLE IF NOT EXISTS roles (
+    user_id TEXT PRIMARY KEY,
+    role TEXT NOT NULL
+        CHECK (role IN ('ADMIN', 'MOD')),
+    assigned_by TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (assigned_by) REFERENCES users(id)
+);
+
+-- 7. NOTIFICATIONS
+CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0
+        CHECK (is_read IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 8. AUDIT LOGS
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    actor_id TEXT,
+    action TEXT NOT NULL,
+    target_id TEXT,
+    details TEXT NOT NULL DEFAULT '{}',
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (actor_id) REFERENCES users(id)
+);
+
+-- 9. WEBSITE SETTINGS
+CREATE TABLE IF NOT EXISTS site_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    updated_by TEXT,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY (updated_by) REFERENCES users(id)
+);
+
+-- =========================================
+-- INDEXES
+-- =========================================
+
+-- Sessions
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id
+ON sessions(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at
+ON sessions(expires_at);
+
+-- OAuth
+CREATE INDEX IF NOT EXISTS idx_oauth_states_expires_at
+ON oauth_states(expires_at);
+
+-- Apps
+CREATE INDEX IF NOT EXISTS idx_apps_status
+ON apps(status);
+
+CREATE INDEX IF NOT EXISTS idx_apps_category
+ON apps(category);
+
+CREATE INDEX IF NOT EXISTS idx_apps_created_at
+ON apps(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_apps_owner_id
+ON apps(owner_id);
+
+-- Submissions
+CREATE INDEX IF NOT EXISTS idx_submissions_status
+ON submissions(status);
+
+CREATE INDEX IF NOT EXISTS idx_submissions_user_id
+ON submissions(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_submissions_created_at
+ON submissions(created_at);
+
+-- Roles
+CREATE INDEX IF NOT EXISTS idx_roles_role
+ON roles(role);
+
+-- Notifications
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created
+ON notifications(user_id, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_read
+ON notifications(user_id, is_read);
+
+-- Audit logs
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at
+ON audit_logs(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action
+ON audit_logs(action);
