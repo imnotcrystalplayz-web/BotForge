@@ -1444,9 +1444,87 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+
   /* =========================================================
-     DASHBOARD OVERVIEW
+     DASHBOARD OVERVIEW + APP ANALYTICS
   ========================================================= */
+
+  const analyticsAppSelect = $("#analyticsAppSelect");
+
+  async function loadAppAnalytics(selectedAppId = "") {
+    if (!currentUser || !analyticsAppSelect) return;
+
+    const status = $("#analyticsStatus");
+
+    try {
+      if (status) status.textContent = "Loading APP analytics...";
+
+      const query = selectedAppId
+        ? `?app=${encodeURIComponent(selectedAppId)}`
+        : "";
+
+      const result = await api(
+        `/api/me/apps-analytics${query}`
+      );
+
+      const apps = Array.isArray(result.apps) ? result.apps : [];
+
+      const selector = $("#analyticsAppSelector");
+      const noApps = $("#analyticsNoApps");
+      const content = $("#analyticsContent");
+
+      if (!apps.length) {
+        show(selector, false);
+        show(content, false);
+        show(noApps, true);
+        return;
+      }
+
+      show(selector, true);
+      show(noApps, false);
+      show(content, true);
+
+      const selectedApp = result.selectedApp || apps[0];
+
+      analyticsAppSelect.replaceChildren();
+
+      apps.forEach((app) => {
+        const option = document.createElement("option");
+        option.value = app.id;
+        option.textContent = app.name || "Unnamed APP";
+        option.selected = app.id === selectedApp.id;
+        analyticsAppSelect.appendChild(option);
+      });
+
+      setText(
+        "#selectedInviteClicks",
+        formatNumber(result.selectedStats?.inviteClicks)
+      );
+
+      setText(
+        "#selectedLikes",
+        formatNumber(result.selectedStats?.likes)
+      );
+
+      setText(
+        "#totalInviteClicks",
+        formatNumber(result.totals?.inviteClicks)
+      );
+
+      setText(
+        "#totalLikes",
+        formatNumber(result.totals?.likes)
+      );
+
+      if (status) status.textContent = "";
+    } catch (error) {
+      if (status) status.textContent = error.message;
+    }
+  }
+
+  analyticsAppSelect?.addEventListener("change", () => {
+    loadAppAnalytics(analyticsAppSelect.value);
+  });
 
   async function loadDashboard() {
     if (!currentUser) return;
@@ -1455,15 +1533,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const result = await api("/api/me/dashboard");
       const data = result.dashboard || result.data || result;
 
-      setText("#dashboardDisplayName", currentUser.displayName || currentUser.username);
+      setText(
+        "#dashboardDisplayName",
+        currentUser.displayName || currentUser.username
+      );
+
       setText("#dashboardRole", getUserRole());
 
-      setText("#statPublished", formatNumber(data.publishedCount));
-      setText("#statSubmissions", formatNumber(data.submissionCount));
-      setText("#statNotifications", formatNumber(data.unreadNotifications));
-
       const avatar = $("#dashboardAvatar");
-      const avatarUrl = escapeUrl(currentUser.avatarUrl || "");
+      const avatarUrl = escapeUrl(
+        currentUser.avatarUrl || currentUser.avatar || ""
+      );
 
       if (avatar && avatarUrl) {
         avatar.src = avatarUrl;
@@ -1471,6 +1551,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       show($("#staffTab"), isStaff());
+
+      await loadAppAnalytics();
     } catch (error) {
       setText("#dashboardStatus", error.message);
     }
