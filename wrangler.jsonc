@@ -14,7 +14,7 @@
   "previews": {
     "vars": {
       "FRONTEND_URL": "https://botforgesite.pages.dev",
-      "COMMUNITY_INVITE": "",
+      "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
       "SESSION_DURATION_DAYS": "30"
     }
   },
