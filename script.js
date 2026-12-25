@@ -1078,9 +1078,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (validDiscordInvite(invite)) {
       const inviteButton = create("a", "button", "Invite APP");
-      inviteButton.href = invite;
+
+      inviteButton.href =
+        `${CONFIG.apiBase}/api/apps/${encodeURIComponent(app.id)}/invite`;
+
       inviteButton.target = "_blank";
       inviteButton.rel = "noopener noreferrer";
+
       actions.append(inviteButton);
     }
 
@@ -1156,8 +1160,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const inviteUrl = getAppInvite(app);
 
     if (inviteLink) {
-      inviteLink.href = validDiscordInvite(inviteUrl) ? inviteUrl : "#";
-      show(inviteLink, validDiscordInvite(inviteUrl));
+      const invite = getAppInvite(app);
+
+      inviteLink.href = validDiscordInvite(invite)
+        ? `${CONFIG.apiBase}/api/apps/${encodeURIComponent(app.id)}/invite`
+        : "#";
+
+      inviteLink.target = "_blank";
+      inviteLink.rel = "noopener noreferrer";
+
+      show(inviteLink, validDiscordInvite(invite));
     }
 
     modal.hidden = false;
