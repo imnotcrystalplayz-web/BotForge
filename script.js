@@ -2053,13 +2053,9 @@ document.addEventListener("DOMContentLoaded", () => {
       link.rel = "noopener noreferrer";
     });
 
-  } catch (error) {
-    console.warn("Community invite unavailable:", error);
-
-    links.forEach((link) => {
-      link.hidden = true;
-    });
-  }
+} catch (error) {
+  console.warn("Community invite unavailable:", error);
+}
 })();
   /* =========================================================
      MOBILE NAVIGATION
