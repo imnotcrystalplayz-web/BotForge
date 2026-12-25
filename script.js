@@ -1178,55 +1178,53 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderDirectory(apps, result) {
-    if (!directory) return;
+  if (!directory) return;
 
-    directory.replaceChildren();
+  directory.replaceChildren();
 
-    if (!apps.length) {
-      const empty = $("#directoryEmpty");
+  const empty = $("#appEmptyState");
+  const loading = $("#appLoadingState");
 
-      if (empty) {
-        show(empty, true);
-      } else {
-        directory.appendChild(
-          create("p", "directory-empty", "No APPs found.")
-        );
-      }
-    } else {
-      show($("#directoryEmpty"), false);
+  show(loading, false);
+  show($("#appErrorState"), false);
 
-      apps.forEach((app) => {
-        directory.appendChild(createAppCard(app));
-      });
-    }
+  if (!apps.length) {
+    show(empty, true);
+  } else {
+    show(empty, false);
 
-    const total = Number(
-      result.total ??
-      result.pagination?.total ??
-      apps.length
-    );
-
-    const totalPages = Number(
-      result.totalPages ??
-      result.pagination?.totalPages ??
-      Math.max(1, Math.ceil(total / directoryState.limit))
-    );
-
-    directoryState.totalPages = Math.max(1, totalPages);
-
-    setText("#directoryResultsCount", `${formatNumber(total)} APPs found`);
-
-    updateDirectoryPagination();
+    apps.forEach((app) => {
+      directory.appendChild(createAppCard(app));
+    });
   }
+
+  const total = Number(
+    result.total ??
+    result.pagination?.total ??
+    apps.length
+  );
+
+  const totalPages = Number(
+    result.totalPages ??
+    result.pagination?.totalPages ??
+    Math.max(1, Math.ceil(total / directoryState.limit))
+  );
+
+  directoryState.totalPages = Math.max(1, totalPages);
+
+  setText("#appResultCount", `${formatNumber(total)} APPs found`);
+
+  updateDirectoryPagination();
+}
 
   async function loadDirectory() {
     if (!directory || directoryState.loading) return;
 
     directoryState.loading = true;
 
-    show($("#directoryLoading"), true);
-    show($("#directoryError"), false);
-    show($("#directoryEmpty"), false);
+    show($("#appLoadingState"), true);
+    show($("#appErrorState"), false);
+    show($("#appEmptyState"), false);
 
     const params = new URLSearchParams({
       page: String(directoryState.page),
@@ -1264,7 +1262,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setDirectoryStatus(error.message, "error");
     } finally {
       directoryState.loading = false;
-      show($("#directoryLoading"), false);
+      show($("#appLoadingState"), false);
     }
   }
 
