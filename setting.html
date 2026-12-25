@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,16 +52,31 @@
                     <span class="setting-value">Discord login required</span>
                 </div>
                 <div class="setting-item">
-                    <div><h3>Connected Discord Account</h3><p>Connect your Discord account to BotForge.</p></div>
-                    <button class="setting-button" disabled>Coming Soon</button>
+                    <div>
+                        <h3>Connected Discord Account</h3>
+                        <p id="connectedDiscordDescription">Checking your sign-in status...</p>
+                    </div>
+                    <div id="connectedDiscordAccount" aria-live="polite">
+                        <span class="setting-value">Loading account...</span>
+                    </div>
                 </div>
                 <div class="setting-item">
-                    <div><h3>Switch Accounts</h3><p>Manage multiple signed-in accounts.</p></div>
-                    <button class="setting-button" disabled>Coming Soon</button>
+                    <div>
+                        <h3>Switch Accounts</h3>
+                        <p>Sign out and sign in with another Discord account.</p>
+                    </div>
+                    <button class="setting-button" id="switchDiscordAccount" type="button">Switch Account</button>
                 </div>
                 <div class="setting-item">
-                    <div><h3>Active Sessions</h3><p>View and terminate your active sessions.</p></div>
-                    <button class="setting-button" disabled>Coming Soon</button>
+                    <div>
+                        <h3>Active Sessions</h3>
+                        <p>Review browsers currently signed in to your account.</p>
+                    </div>
+                    <button class="setting-button" id="loadActiveSessions" type="button">View Sessions</button>
+                </div>
+                <div id="activeSessionsPanel" hidden style="width:100%;padding:16px;margin-top:10px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03)">
+                    <p id="activeSessionsStatus" role="status">Sessions have not been loaded.</p>
+                    <div id="activeSessionsList"></div>
                 </div>
                 <div class="setting-item">
                     <div><h3>Delete Account</h3><p>Request permanent account deletion.</p></div>
@@ -297,5 +313,85 @@
 
     <footer>BotForge Community © 2026</footer>
     <script src="script.js"></script>
-</body>
-</html>
+    <script>
+    (() => {
+        "use strict";
+
+        const API = "https://botforge-api.imnotcrystalplayz.workers.dev";
+        const $ = id => document.getElementById(id);
+
+        async function api(path, options = {}) {
+            const response = await fetch(API + path, {
+                ...options,
+                credentials: "include",
+                headers: {
+                    Accept: "application/json",
+                    ...(options.body ? { "Content-Type": "application/json" } : {}),
+                    ...(options.headers || {})
+                }
+            });
+
+            let data = {};
+            try { data = await response.json(); } catch {}
+
+            if (!response.ok) {
+                throw new Error(data.error || data.message || `Request failed (${response.status})`);
+            }
+
+            return data;
+        }
+
+        function renderAccount(user) {
+            const host = $("connectedDiscordAccount");
+            const description = $("connectedDiscordDescription");
+            if (!host || !description) return;
+
+            host.replaceChildren();
+
+            if (!user) {
+                description.textContent = "Sign in with Discord to connect an account.";
+
+                const button = document.createElement("button");
+                button.className = "setting-button";
+                button.type = "button";
+                button.textContent = "Connect Discord";
+                button.addEventListener("click", () => {
+                    window.location.href = API + "/api/auth/discord";
+                });
+
+                host.append(button);
+                return;
+            }
+
+            description.textContent = "Your BotForge account is linked to this Discord account.";
+
+            if (typeof user.avatar === "string" &&
+                user.avatar.startsWith("https://cdn.discordapp.com/")) {
+                const avatar = document.createElement("img");
+                avatar.src = user.avatar;
+                avatar.alt = "Discord profile picture";
+                avatar.width = 36;
+                avatar.height = 36;
+                avatar.referrerPolicy = "no-referrer";
+                avatar.style.cssText = "width:36px;height:36px;border-radius:50%;object-fit:cover";
+                host.append(avatar);
+            }
+
+            const name = document.createElement("span");
+            name.className = "setting-value";
+            name.textContent = user.globalName || user.displayName || user.username || "Discord user";
+
+            const username = document.createElement("small");
+            username.className = "setting-value";
+            username.textContent = user.username ? "@" + user.username : "";
+
+            host.append(name, username);
+            host.style.display = "flex";
+            host.style.alignItems = "center";
+            host.style.gap = "10px";
+            host.style.flexWrap = "wrap";
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(Number(timestamp) * 1000);
+        
