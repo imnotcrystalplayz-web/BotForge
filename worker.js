@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * BOTFORGE - CLOUDFLARE WORKER
@@ -122,6 +121,33 @@ export default {
             /* Current user */
 
             const user = await getCurrentUser(request, env);
+
+            /* Account session management */
+
+            if (
+                url.pathname === "/api/auth/sessions" &&
+                method === "GET"
+            ) {
+                if (!user) return unauthorized(request, env);
+
+                return listSessions(request, env, user);
+            }
+
+            if (
+                url.pathname.startsWith("/api/auth/sessions/") &&
+                method === "DELETE"
+            ) {
+                if (!user) return unauthorized(request, env);
+
+                const sessionId = url.pathname.split("/")[4];
+
+                return revokeSession(
+                    sessionId,
+                    request,
+                    env,
+                    user
+                );
+            }
 
             if (url.pathname.startsWith("/api/me/") && !user) {
                 return json({
@@ -334,6 +360,11 @@ function json(data, status = 200, request, env) {
         ...corsHeaders(request, env)
     };
 
+    /* Allow logout and session revocation to clear the cookie. */
+    if (env?.__cookie) {
+        headers["Set-Cookie"] = env.__cookie;
+    }
+
     return new Response(JSON.stringify(data), {
         status,
         headers
@@ -503,7 +534,6 @@ async function discordLogin(request, env) {
         `https://discord.com/oauth2/authorize?${params.toString()}`
     );
 }
-
 async function discordCallback(request, env) {
     const url = new URL(request.url);
 
@@ -700,6 +730,111 @@ async function getCurrentUser(request, env) {
     return user;
 }
 
+/*
+ * Return the signed-in user's active sessions.
+ * The session token itself is never exposed.
+ * The SHA-256 token hash is used only as a revocation identifier.
+ */
+
+async function listSessions(request, env, user) {
+    const cookies = parseCookies(request);
+    const currentToken = cookies[COOKIE_NAME];
+
+    const currentTokenHash = currentToken
+        ? await hashToken(currentToken)
+        : null;
+
+    const result = await env.DB.prepare(`
+        SELECT
+            token_hash,
+            created_at,
+            expires_at
+        FROM sessions
+        WHERE user_id = ?
+        AND expires_at > ?
+        ORDER BY created_at DESC
+        LIMIT 50
+    `).bind(
+        user.id,
+        now()
+    ).all();
+
+    const sessions = (result.results || []).map(session => ({
+        id: session.token_hash,
+        current: session.token_hash === currentTokenHash,
+        createdAt: session.created_at,
+        expiresAt: session.expires_at
+    }));
+
+    return json({
+        success: true,
+        sessions,
+        total: sessions.length
+    }, 200, request, env);
+}
+
+/*
+ * Revoke one of the signed-in user's sessions.
+ * A user cannot revoke another user's session.
+ */
+
+async function revokeSession(sessionId, request, env, user) {
+    if (
+        typeof sessionId !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(sessionId)
+    ) {
+        return json({
+            error: "Invalid session ID."
+        }, 400, request, env);
+    }
+
+    const session = await env.DB.prepare(`
+        SELECT token_hash
+        FROM sessions
+        WHERE token_hash = ?
+        AND user_id = ?
+        LIMIT 1
+    `).bind(
+        sessionId,
+        user.id
+    ).first();
+
+    if (!session) {
+        return json({
+            error: "Session not found."
+        }, 404, request, env);
+    }
+
+    await env.DB.prepare(`
+        DELETE FROM sessions
+        WHERE token_hash = ?
+        AND user_id = ?
+    `).bind(
+        sessionId,
+        user.id
+    ).run();
+
+    const cookies = parseCookies(request);
+    const currentToken = cookies[COOKIE_NAME];
+
+    const isCurrentSession = currentToken
+        ? await hashToken(currentToken) === sessionId
+        : false;
+
+    const responseEnv = isCurrentSession
+        ? envWithCookie(env, expiredSessionCookie())
+        : env;
+
+    return json({
+        success: true,
+        revoked: true,
+        currentSession: isCurrentSession,
+        message: isCurrentSession
+            ? "This session has been revoked. You have been signed out."
+            : "Session revoked successfully."
+    }, 200, request, responseEnv);
+}
+
 async function logout(request, env) {
     const cookies = parseCookies(request);
     const token = cookies[COOKIE_NAME];
@@ -720,7 +855,7 @@ async function logout(request, env) {
 }
 
 /*
- * Helper for logout response cookie.
+ * Helper for responses that need to set a cookie.
  */
 
 function envWithCookie(env, cookie) {
@@ -786,7 +921,6 @@ async function requireRole(user, env, allowedRoles) {
 
     return allowedRoles.includes(role);
 }
-
 /* ============================================================
    APP DIRECTORY
 ============================================================ */
@@ -1196,7 +1330,6 @@ async function mySubmissions(request, env, user) {
         items: submissions
     }, 200, request, env);
 }
-
 /* ============================================================
    NOTIFICATIONS
 ============================================================ */
@@ -1623,7 +1756,6 @@ async function staffHistory(request, env, user, role) {
         items: history
     }, 200, request, env);
 }
-
 /* ============================================================
    STAFF: ROLE MANAGEMENT
 ============================================================ */
