@@ -520,16 +520,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     root.style.setProperty("--accent", settings.accentColor);
     root.style.setProperty("--background", settings.backgroundColor);
-
-    root.style.setProperty(
-      "--flow-secondary",
-      settings.accentColor
-    );
-
-    root.style.setProperty(
-      "--flow-tertiary",
-      settings.backgroundColor
-    );
+    root.style.setProperty("--flow-secondary", settings.accentColor);
+    root.style.setProperty("--flow-tertiary", settings.backgroundColor);
 
     root.style.setProperty(
       "--mist-opacity",
@@ -610,6 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const codeTheme = $("#codeTheme");
+
     if (codeTheme) {
       codeTheme.value = "dark";
       codeTheme.disabled = true;
@@ -725,6 +718,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function api(path, options = {}) {
     const controller = new AbortController();
+
     const timeout = window.setTimeout(
       () => controller.abort(),
       CONFIG.requestTimeout
@@ -755,8 +749,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (contentType.includes("application/json")) {
         result = await response.json();
       } else {
-        const text = await response.text();
-        result = { message: text };
+        const responseText = await response.text();
+        result = { message: responseText };
       }
 
       if (!response.ok) {
@@ -785,7 +779,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentUser = null;
 
-  function getUserRole(user) {
+  const isDashboardPage =
+    window.location.pathname.toLowerCase().endsWith("/dashboard.html") ||
+    window.location.pathname.toLowerCase() === "/dashboard.html";
+
+  function getUserRole(user = currentUser) {
     return String(user?.role || user?.permissions?.role || "USER")
       .toUpperCase();
   }
@@ -804,9 +802,16 @@ document.addEventListener("DOMContentLoaded", () => {
     show($("#loginButton"), !loggedIn);
     show($("#discordLoginButton"), !loggedIn);
     show($("#accountMenu"), loggedIn);
-    show($("#dashboard"), loggedIn);
+
+    // The dashboard is a separate page now.
+    // Never reveal dashboard content on the homepage.
+    if (isDashboardPage) {
+      show($("#dashboard"), loggedIn);
+      show($("#dashboardSignedOut"), !loggedIn);
+    }
 
     const accountName = $("#accountName");
+
     if (accountName) {
       accountName.textContent =
         currentUser?.displayName ||
@@ -830,16 +835,80 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const roleLabel = $("#accountRole");
-    if (roleLabel) roleLabel.textContent = getUserRole();
+
+    if (roleLabel) {
+      roleLabel.textContent = getUserRole();
+    }
 
     show($("#staffTab"), isStaff());
     show($("#staffPanel"), isStaff());
+
+    const staffOnlyElements = $$(".staff-only");
+
+    staffOnlyElements.forEach((element) => {
+      show(element, loggedIn && isStaff());
+    });
+
+    const ownerOnlyElements = $$(".owner-only");
+
+    ownerOnlyElements.forEach((element) => {
+      show(element, loggedIn && isOwner());
+    });
   }
+
+  function closeAccountDropdown() {
+    const dropdown = $("#accountDropdown");
+    const toggle = $("#accountMenuToggle");
+
+    show(dropdown, false);
+
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function toggleAccountDropdown() {
+    const dropdown = $("#accountDropdown");
+    const toggle = $("#accountMenuToggle");
+
+    if (!dropdown) return;
+
+    const opening = dropdown.hidden;
+
+    show(dropdown, opening);
+
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", String(opening));
+    }
+  }
+
+  $("#accountMenuToggle")?.addEventListener(
+    "click",
+    toggleAccountDropdown
+  );
+
+  document.addEventListener("click", (event) => {
+    const menu = $("#accountMenu");
+
+    if (menu && !menu.contains(event.target)) {
+      closeAccountDropdown();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeAccountDropdown();
+    }
+  });
 
   async function checkAccount() {
     try {
       const result = await api("/api/auth/me");
-      currentUser = result.user || result.data?.user || null;
+
+      currentUser =
+        result.user ||
+        result.data?.user ||
+        null;
     } catch {
       currentUser = null;
     }
@@ -852,19 +921,33 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function startDiscordLogin() {
-    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
+    window.location.href =
+      `${CONFIG.apiBase}/api/auth/discord`;
   }
 
   async function logout() {
+    const logoutButtons = [
+      $("#logoutButton"),
+      $("#accountLogout")
+    ].filter(Boolean);
+
+    logoutButtons.forEach((button) => {
+      button.disabled = true;
+    });
+
     try {
-      await api("/api/auth/logout", { method: "POST" });
+      await api("/api/auth/logout", {
+        method: "POST"
+      });
     } catch (error) {
       toast(error.message, "error");
     }
 
     currentUser = null;
     updateAccountUI();
-    window.location.reload();
+    closeAccountDropdown();
+
+    window.location.href = "index.html";
   }
 
   $("#loginButton")?.addEventListener("click", startDiscordLogin);
@@ -872,6 +955,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("#logoutButton")?.addEventListener("click", logout);
   $("#accountLogout")?.addEventListener("click", logout);
+
+  /* =========================================================
+     DASHBOARD ROUTE NAVIGATION
+  ========================================================= */
+
+  $$('a[href="#dashboard"]').forEach((link) => {
+    link.href = "dashboard.html";
+  });
+
+  $$('a[href="dashboard"]').forEach((link) => {
+    link.href = "dashboard.html";
+  });
+
+  const dashboardHomeLink = $("#dashboardHomeLink");
+
+  dashboardHomeLink?.addEventListener("click", (event) => {
+    event.preventDefault();
+    window.location.href = "index.html";
+  });
 
   /* =========================================================
      APP DIRECTORY
@@ -894,7 +996,6 @@ document.addEventListener("DOMContentLoaded", () => {
   function setDirectoryStatus(message, type = "info") {
     const status = $("#directoryStatus");
     if (!status) return;
-
     status.textContent = message;
     status.dataset.type = type;
     show(status, true);
@@ -1407,11 +1508,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         item.append(
           create("h3", "", submission.name || "Unnamed APP"),
-          create(
-            "p",
-            "",
-            submission.description || "No description provided."
-          ),
+          create("p", "", submission.description || "No description provided."),
           create(
             "span",
             `submission-status status-${String(submission.status || "pending").toLowerCase()}`,
