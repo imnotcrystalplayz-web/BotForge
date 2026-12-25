@@ -2019,17 +2019,48 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#refreshStaffMembers")?.addEventListener("click", loadStaffMembers);
 
   /* =========================================================
-     COMMUNITY LINKS
-  ========================================================= */
+   COMMUNITY LINKS
+========================================================= */
 
-  $$("[data-community-invite]").forEach((link) => {
-    if (CONFIG.communityInvite) {
-      link.href = CONFIG.communityInvite;
+(async () => {
+  const links = new Set([
+    $("#communityInvite"),
+    ...$$("[data-community-invite]")
+  ].filter(Boolean));
+
+  try {
+    const response = await fetch(
+      `${CONFIG.apiBase}/api/public/community-invite`
+    );
+
+    if (!response.ok) {
+      throw new Error("Could not load community invite.");
+    }
+
+    const data = await response.json();
+    const invite = data.communityInvite;
+
+    if (
+      typeof invite !== "string" ||
+      !/^https:\/\/(discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9_-]+\/?$/.test(invite)
+    ) {
+      throw new Error("Community invite is missing or invalid.");
+    }
+
+    links.forEach((link) => {
+      link.href = invite;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-    }
-  });
+    });
 
+  } catch (error) {
+    console.warn("Community invite unavailable:", error);
+
+    links.forEach((link) => {
+      link.hidden = true;
+    });
+  }
+})();
   /* =========================================================
      MOBILE NAVIGATION
   ========================================================= */
