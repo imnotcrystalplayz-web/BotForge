@@ -440,7 +440,7 @@ function expiredSessionCookie() {
         `${COOKIE_NAME}=`,
         "HttpOnly",
         "Secure",
-        "SameSite=Lax",
+        "SameSite=None",
         "Path=/",
         "Max-Age=0"
     ].join("; ");
