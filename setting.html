@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,7 +7,88 @@
     <title>Settings | BotForge</title>
     <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        .settings-change-bar {
+            position: fixed;
+            z-index: 9999;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            width: min(680px, calc(100% - 28px));
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 15px;
+            background: rgba(13,16,32,.96);
+            box-shadow: 0 12px 45px rgba(0,0,0,.4);
+            backdrop-filter: blur(18px);
+        }
+
+        .settings-change-bar.visible {
+            display: flex;
+        }
+
+        .settings-change-text {
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .settings-change-actions {
+            display: flex;
+            gap: 9px;
+            flex-shrink: 0;
+        }
+
+        .settings-change-actions button {
+            min-height: 38px;
+            padding: 8px 15px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,.15);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        #discardSettingsChanges {
+            color: #fff;
+            background: rgba(255,255,255,.08);
+        }
+
+        #saveSettingsChanges {
+            color: #fff;
+            background: #009dff;
+            border-color: #009dff;
+        }
+
+        .settings-change-actions button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        body.settings-has-change-bar {
+            padding-bottom: 100px;
+        }
+
+        @media (max-width: 520px) {
+            .settings-change-bar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .settings-change-actions {
+                width: 100%;
+            }
+
+            .settings-change-actions button {
+                flex: 1;
+            }
+        }
+    </style>
 </head>
+
 <body class="settings-page">
     <header>
         <a href="index.html" class="logo">BotForge<span>.</span></a>
@@ -345,6 +425,8 @@
     <footer>BotForge Community © 2026</footer>
 
     <script src="script.js"></script>
+
+    <!-- Account controls -->
     <script>
     (() => {
         "use strict";
@@ -353,7 +435,6 @@
         const $ = id => document.getElementById(id);
 
         let currentUser = null;
-        let sessionsLoaded = false;
 
         async function api(path, options = {}) {
             const response = await fetch(API + path, {
@@ -403,14 +484,9 @@
 
             if (user.discordId && /^\d{17,20}$/.test(String(user.discordId))) {
                 try {
-                    const index = Number(
-                        (BigInt(user.discordId) >> 22n) % 6n
-                    );
-
+                    const index = Number((BigInt(user.discordId) >> 22n) % 6n);
                     return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
-                } catch {
-                    // Use the local fallback below.
-                }
+                } catch {}
             }
 
             return "/assets/botforge-icon.png";
@@ -418,20 +494,14 @@
 
         function createAvatar(user) {
             const avatar = document.createElement("img");
-
             avatar.src = discordAvatarUrl(user);
             avatar.alt = "Discord profile picture";
             avatar.width = 40;
             avatar.height = 40;
             avatar.loading = "lazy";
             avatar.referrerPolicy = "no-referrer";
-            avatar.style.cssText = [
-                "width:40px",
-                "height:40px",
-                "border-radius:50%",
-                "object-fit:cover",
-                "flex-shrink:0"
-            ].join(";");
+            avatar.style.cssText =
+                "width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0";
 
             avatar.addEventListener("error", () => {
                 avatar.src = "/assets/botforge-icon.png";
@@ -452,7 +522,6 @@
 
             if (!user) {
                 currentUser = null;
-
                 description.textContent =
                     "Sign in with Discord to connect an account.";
 
@@ -460,11 +529,9 @@
                 button.className = "setting-button";
                 button.type = "button";
                 button.textContent = "Connect Discord";
-
                 button.addEventListener("click", () => {
                     window.location.href = API + "/api/auth/discord";
                 });
-
                 host.append(button);
 
                 const placeholder = document.createElement("span");
@@ -485,14 +552,11 @@
             }
 
             currentUser = user;
-
             description.textContent =
                 "Your BotForge account is linked to this Discord account.";
 
-            const avatar = createAvatar(user);
-            picture.append(avatar);
+            picture.append(createAvatar(user));
 
-            const accountAvatar = createAvatar(user);
             const accountName = document.createElement("span");
             accountName.className = "setting-value";
             accountName.textContent =
@@ -503,19 +567,15 @@
 
             const username = document.createElement("small");
             username.className = "setting-value";
-            username.textContent = user.username
-                ? "@" + user.username
-                : "";
+            username.textContent = user.username ? "@" + user.username : "";
 
-            host.append(accountAvatar, accountName, username);
-
+            host.append(createAvatar(user), accountName, username);
             host.style.display = "flex";
             host.style.alignItems = "center";
             host.style.gap = "10px";
             host.style.flexWrap = "wrap";
 
             const displayNameInput = $("displayName");
-
             if (displayNameInput && user.displayName) {
                 displayNameInput.value = user.displayName;
             }
@@ -528,18 +588,17 @@
                 const buttonElement = $(id);
                 if (buttonElement) buttonElement.disabled = false;
             }
+
+            window.dispatchEvent(new CustomEvent("botforge-account-loaded", {
+                detail: { user }
+            }));
         }
 
         function formatDate(timestamp) {
             const value = Number(timestamp);
+            if (!Number.isFinite(value) || value <= 0) return "Unknown";
 
-            if (!Number.isFinite(value) || value <= 0) {
-                return "Unknown";
-            }
-
-            const date = new Date(value * 1000);
-
-            return date.toLocaleString(undefined, {
+            return new Date(value * 1000).toLocaleString(undefined, {
                 dateStyle: "medium",
                 timeStyle: "short"
             });
@@ -547,35 +606,21 @@
 
         function createSessionElement(session) {
             const card = document.createElement("div");
-
-            card.style.cssText = [
-                "display:flex",
-                "justify-content:space-between",
-                "align-items:center",
-                "gap:12px",
-                "flex-wrap:wrap",
-                "padding:12px 0",
-                "border-bottom:1px solid rgba(255,255,255,.1)"
-            ].join(";");
+            card.style.cssText =
+                "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1)";
 
             const details = document.createElement("div");
-
             const title = document.createElement("strong");
-            title.textContent = session.current
-                ? "Current Session"
-                : "Other Session";
+            title.textContent = session.current ? "Current Session" : "Other Session";
 
             const created = document.createElement("p");
-            created.textContent =
-                "Created: " + formatDate(session.createdAt);
+            created.textContent = "Created: " + formatDate(session.createdAt);
 
             const expires = document.createElement("p");
-            expires.textContent =
-                "Expires: " + formatDate(session.expiresAt);
+            expires.textContent = "Expires: " + formatDate(session.expiresAt);
 
             created.style.margin = "5px 0";
             expires.style.margin = "5px 0";
-
             details.append(title, created, expires);
 
             const revokeButton = document.createElement("button");
@@ -599,8 +644,7 @@
 
                 try {
                     const result = await api(
-                        "/api/auth/sessions/" +
-                        encodeURIComponent(session.id),
+                        "/api/auth/sessions/" + encodeURIComponent(session.id),
                         { method: "DELETE" }
                     );
 
@@ -620,7 +664,6 @@
             });
 
             card.append(details, revokeButton);
-
             return card;
         }
 
@@ -647,9 +690,7 @@
                     ? result.sessions
                     : [];
 
-                list.replaceChildren();
-
-                if (sessions.length === 0) {
+                if (!sessions.length) {
                     status.textContent = "No active sessions found.";
                 } else {
                     status.textContent =
@@ -659,8 +700,6 @@
                         list.append(createSessionElement(session));
                     }
                 }
-
-                sessionsLoaded = true;
             } catch (error) {
                 status.textContent = error.message;
                 setStatus(error.message, true);
@@ -675,12 +714,7 @@
         async function loadAccount() {
             try {
                 const result = await api("/api/auth/me");
-
-                renderAccount(
-                    result.authenticated
-                        ? result.user
-                        : null
-                );
+                renderAccount(result.authenticated ? result.user : null);
             } catch (error) {
                 renderAccount(null);
                 setStatus(
@@ -693,11 +727,9 @@
         async function switchAccount() {
             if (!currentUser) return;
 
-            const confirmed = window.confirm(
+            if (!window.confirm(
                 "You will be signed out and can then sign in with another Discord account. Continue?"
-            );
-
-            if (!confirmed) return;
+            )) return;
 
             const button = $("switchDiscordAccount");
 
@@ -707,10 +739,7 @@
             }
 
             try {
-                await api("/api/auth/logout", {
-                    method: "POST"
-                });
-
+                await api("/api/auth/logout", { method: "POST" });
                 window.location.href = API + "/api/auth/discord";
             } catch (error) {
                 setStatus(error.message, true);
@@ -728,11 +757,9 @@
                 return;
             }
 
-            const confirmed = window.confirm(
+            if (!window.confirm(
                 "Submit an account deletion request? Your account will NOT be deleted immediately. The request will be reviewed."
-            );
-
-            if (!confirmed) return;
+            )) return;
 
             const reason = window.prompt(
                 "Optional: Why would you like to delete your account? Leave blank to skip."
@@ -752,9 +779,7 @@
                     "/api/me/account-deletion-request",
                     {
                         method: "POST",
-                        body: JSON.stringify({
-                            reason: reason.slice(0, 500)
-                        })
+                        body: JSON.stringify({ reason: reason.slice(0, 500) })
                     }
                 );
 
@@ -763,9 +788,7 @@
                     "Your account deletion request has been submitted."
                 );
 
-                if (button) {
-                    button.textContent = "Request Submitted";
-                }
+                if (button) button.textContent = "Request Submitted";
             } catch (error) {
                 setStatus(error.message, true);
 
@@ -776,27 +799,498 @@
             }
         }
 
-        function initializeAccountControls() {
-            $("switchDiscordAccount")?.addEventListener(
-                "click",
-                switchAccount
-            );
-
-            $("loadActiveSessions")?.addEventListener(
-                "click",
-                loadSessions
-            );
-
-            $("requestAccountDeletion")?.addEventListener(
-                "click",
-                requestDeletion
-            );
-        }
-
         document.addEventListener("DOMContentLoaded", () => {
-            initializeAccountControls();
+            $("switchDiscordAccount")?.addEventListener("click", switchAccount);
+            $("loadActiveSessions")?.addEventListener("click", loadSessions);
+            $("requestAccountDeletion")?.addEventListener("click", requestDeletion);
             loadAccount();
         });
+    })();
+    </script>
+
+    <!-- Staged settings: changes are only committed when Save Changes is pressed. -->
+    <script>
+    (() => {
+        "use strict";
+
+        const API = "https://botforge-api.imnotcrystalplayz.workers.dev";
+        const STORAGE_KEY = "botforge_settings_v1";
+        const $ = id => document.getElementById(id);
+
+        const defaults = {
+            displayName: "",
+            accentColor: "#009dff",
+            backgroundColor: "#080b16",
+            mistEnabled: true,
+            mistSpeed: 50,
+            mistIntensity: 50,
+            fontSize: 100,
+            reduceMotion: false,
+            notifications: {
+                announcements: true,
+                submissionUpdates: true,
+                communityUpdates: true
+            },
+            visibility: {
+                online: true,
+                joined: true,
+                published: true
+            },
+            profileVisibility: "public",
+            landingPage: "home",
+            language: "en",
+            timezone: "Asia/Kuala_Lumpur",
+            directorySort: "newest",
+            confirmActions: true,
+            defaultCategory: "fun",
+            defaultVisibility: "public",
+            codeTheme: "dark",
+            dashboardLayout: "comfortable"
+        };
+
+        const fieldMap = {
+            displayName: "displayName",
+            accentColor: "accentColor",
+            backgroundColor: "backgroundColor",
+            mistEnabled: "mistEnabled",
+            mistSpeed: "mistSpeed",
+            mistIntensity: "mistIntensity",
+            fontSize: "fontSize",
+            reduceMotion: "reduceMotion",
+            appUpdates: "notifications.appUpdates",
+            applicationDecisions: "notifications.applicationDecisions",
+            communityAnnouncements: "notifications.communityAnnouncements",
+            websiteUpdates: "notifications.websiteUpdates",
+            maintenanceAnnouncements: "notifications.maintenanceAnnouncements",
+            emailNotifications: "notifications.emailNotifications",
+            notificationSounds: "notifications.notificationSounds",
+            showOnlineStatus: "visibility.online",
+            showJoinedDate: "visibility.joined",
+            showPublishedApps: "visibility.published",
+            profileVisibility: "profileVisibility",
+            landingPage: "landingPage",
+            language: "language",
+            timezone: "timezone",
+            directorySort: "directorySort",
+            confirmActions: "confirmActions",
+            defaultCategory: "defaultCategory",
+            defaultVisibility: "defaultVisibility",
+            codeTheme: "codeTheme",
+            dashboardLayout: "dashboardLayout"
+        };
+
+        const controls = Object.keys(fieldMap)
+            .map(id => $(id))
+            .filter(Boolean);
+
+        const originalSetItem = Storage.prototype.setItem;
+        const originalRemoveItem = Storage.prototype.removeItem;
+
+        let original = {};
+        let draft = {};
+        let originalRaw = null;
+        let touched = new Set();
+        let currentUser = null;
+        let saving = false;
+        let bar;
+        let saveButton;
+        let discardButton;
+        let statusText;
+
+        function clone(value) {
+            return JSON.parse(JSON.stringify(value));
+        }
+
+        function mergeDefaults(value) {
+            const result = clone(defaults);
+
+            if (!value || typeof value !== "object") return result;
+
+            for (const [key, item] of Object.entries(value)) {
+                if (
+                    item &&
+                    typeof item === "object" &&
+                    !Array.isArray(item) &&
+                    result[key] &&
+                    typeof result[key] === "object"
+                ) {
+                    result[key] = { ...result[key], ...item };
+                } else {
+                    result[key] = item;
+                }
+            }
+
+            return result;
+        }
+
+        function getPath(object, path) {
+            return path.split(".").reduce((value, key) => value?.[key], object);
+        }
+
+        function setPath(object, path, value) {
+            const parts = path.split(".");
+            let target = object;
+
+            for (const part of parts.slice(0, -1)) {
+                if (!target[part] || typeof target[part] !== "object") {
+                    target[part] = {};
+                }
+
+                target = target[part];
+            }
+
+            target[parts[parts.length - 1]] = value;
+        }
+
+        function readControl(control) {
+            return control.type === "checkbox"
+                ? control.checked
+                : control.value;
+        }
+
+        function writeControl(control, value) {
+            if (control.type === "checkbox") {
+                control.checked = Boolean(value);
+            } else if (value !== undefined && value !== null) {
+                control.value = String(value);
+            }
+        }
+
+        function captureControls() {
+            for (const control of controls) {
+                const path = fieldMap[control.id];
+                const value = getPath(draft, path);
+
+                if (value !== undefined) {
+                    writeControl(control, value);
+                }
+            }
+        }
+
+        function createBar() {
+            bar = document.createElement("div");
+            bar.className = "settings-change-bar";
+            bar.setAttribute("role", "region");
+            bar.setAttribute("aria-label", "Unsaved settings");
+
+            const message = document.createElement("span");
+            message.className = "settings-change-text";
+            message.textContent = "You have unsaved changes.";
+
+            statusText = message;
+
+            const actions = document.createElement("div");
+            actions.className = "settings-change-actions";
+
+            discardButton = document.createElement("button");
+            discardButton.type = "button";
+            discardButton.id = "discardSettingsChanges";
+            discardButton.textContent = "Discard Changes";
+
+            saveButton = document.createElement("button");
+            saveButton.type = "button";
+            saveButton.id = "saveSettingsChanges";
+            saveButton.textContent = "Save Changes";
+
+            discardButton.addEventListener("click", discardChanges);
+            saveButton.addEventListener("click", saveChanges);
+
+            actions.append(discardButton, saveButton);
+            bar.append(message, actions);
+            document.body.append(bar);
+        }
+
+        function sameValue(a, b) {
+            return JSON.stringify(a) === JSON.stringify(b);
+        }
+
+        function updateBar() {
+            if (!bar) return;
+
+            const dirty = [...touched].some(id => {
+                const path = fieldMap[id];
+                const control = $(id);
+
+                if (!control) return false;
+
+                return !sameValue(
+                    readControl(control),
+                    getPath(original, path)
+                );
+            });
+
+            bar.classList.toggle("visible", dirty);
+            document.body.classList.toggle("settings-has-change-bar", dirty);
+        }
+
+        function stageControl(control) {
+            const path = fieldMap[control.id];
+            if (!path) return;
+
+            setPath(draft, path, readControl(control));
+            touched.add(control.id);
+            updateBar();
+        }
+
+        function interceptStorage() {
+            Storage.prototype.setItem = function(key, value) {
+                if (this === localStorage && key === STORAGE_KEY) {
+                    try {
+                        draft = mergeDefaults(JSON.parse(String(value)));
+                        value = JSON.stringify(draft);
+                    } catch {}
+
+                    return;
+                }
+
+                return originalSetItem.call(this, key, value);
+            };
+
+            Storage.prototype.removeItem = function(key) {
+                if (this === localStorage && key === STORAGE_KEY) {
+                    draft = clone(defaults);
+                    return;
+                }
+
+                return originalRemoveItem.call(this, key);
+            };
+        }
+
+        async function fetchCurrentUser() {
+            try {
+                const response = await fetch(API + "/api/auth/me", {
+                    credentials: "include",
+                    headers: { Accept: "application/json" }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.authenticated && data.user) {
+                    currentUser = data.user;
+                }
+            } catch {
+                currentUser = null;
+            }
+        }
+
+        async function saveProfile() {
+            if (!currentUser) {
+                throw new Error("Sign in with Discord to save your account profile.");
+            }
+
+            const displayName = touched.has("displayName")
+                ? String($("displayName")?.value || "").trim()
+                : String(currentUser.displayName || "").trim();
+
+            if (displayName.length < 2 || displayName.length > 32) {
+                throw new Error("Display name must be between 2 and 32 characters.");
+            }
+
+            const profileVisibility = touched.has("profileVisibility")
+                ? $("profileVisibility").value
+                : (currentUser.profileVisibility || "public");
+
+            const showOnline = touched.has("showOnlineStatus")
+                ? $("showOnlineStatus").checked
+                : Boolean(currentUser.showOnline);
+
+            const response = await fetch(API + "/api/me/profile", {
+                method: "PATCH",
+                credentials: "include",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    displayName,
+                    profileVisibility,
+                    showOnline
+                })
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch {}
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.error ||
+                    data.message ||
+                    "Unable to save your account profile."
+                );
+            }
+
+            currentUser.displayName = displayName;
+            currentUser.profileVisibility = profileVisibility;
+            currentUser.showOnline = showOnline;
+        }
+
+        async function saveChanges() {
+            if (saving) return;
+
+            saving = true;
+            saveButton.disabled = true;
+            discardButton.disabled = true;
+            saveButton.textContent = "Saving...";
+            statusText.textContent = "Saving your changes...";
+
+            try {
+                const profileFields = [
+                    "displayName",
+                    "profileVisibility",
+                    "showOnlineStatus"
+                ];
+
+                const needsProfileSave = profileFields.some(id => {
+                    if (!touched.has(id)) return false;
+
+                    return !sameValue(
+                        readControl($(id)),
+                        getPath(original, fieldMap[id])
+                    );
+                });
+
+                if (needsProfileSave) {
+                    await saveProfile();
+                }
+
+                for (const control of controls) {
+                    setPath(draft, fieldMap[control.id], readControl(control));
+                }
+
+                const finalSettings = clone(draft);
+
+                originalSetItem.call(
+                    localStorage,
+                    STORAGE_KEY,
+                    JSON.stringify(finalSettings)
+                );
+
+                originalRaw = JSON.stringify(finalSettings);
+                original = mergeDefaults(finalSettings);
+                draft = clone(original);
+                touched.clear();
+
+                updateBar();
+
+                const saveStatus = $("saveStatus");
+                if (saveStatus) {
+                    saveStatus.textContent = "All changes saved.";
+                }
+
+                statusText.textContent = "Changes saved successfully.";
+                window.dispatchEvent(new CustomEvent("botforge-settings-saved"));
+            } catch (error) {
+                statusText.textContent = error.message || "Unable to save changes.";
+            } finally {
+                saving = false;
+                saveButton.disabled = false;
+                discardButton.disabled = false;
+                saveButton.textContent = "Save Changes";
+                updateBar();
+            }
+        }
+
+        function discardChanges() {
+            draft = mergeDefaults(original);
+            touched.clear();
+
+            captureControls();
+            updateBar();
+
+            const saveStatus = $("saveStatus");
+            if (saveStatus) {
+                saveStatus.textContent = "Changes discarded.";
+            }
+
+            statusText.textContent = "Your unsaved changes were discarded.";
+        }
+
+        function initialize() {
+            try {
+                originalRaw = localStorage.getItem(STORAGE_KEY);
+                original = mergeDefaults(
+                    originalRaw ? JSON.parse(originalRaw) : {}
+                );
+            } catch {
+                originalRaw = null;
+                original = clone(defaults);
+            }
+
+            draft = clone(original);
+
+            interceptStorage();
+            createBar();
+            captureControls();
+
+            for (const control of controls) {
+                control.addEventListener("input", () => stageControl(control));
+                control.addEventListener("change", () => stageControl(control));
+            }
+
+            // Account data arrives asynchronously. Use its actual saved values
+            // as the baseline for profile settings when the account is loaded.
+            window.addEventListener("botforge-account-loaded", event => {
+                currentUser = event.detail?.user || currentUser;
+
+                if (!currentUser) return;
+
+                if (!touched.has("displayName")) {
+                    const value = currentUser.displayName || "";
+                    $("displayName").value = value;
+                    setPath(original, "displayName", value);
+                    setPath(draft, "displayName", value);
+                }
+
+                if (!touched.has("profileVisibility")) {
+                    const value = currentUser.profileVisibility || "public";
+                    $("profileVisibility").value = value;
+                    setPath(original, "profileVisibility", value);
+                    setPath(draft, "profileVisibility", value);
+                }
+
+                if (!touched.has("showOnlineStatus")) {
+                    const value = Boolean(currentUser.showOnline);
+                    $("showOnlineStatus").checked = value;
+                    setPath(original, "visibility.online", value);
+                    setPath(draft, "visibility.online", value);
+                }
+
+                updateBar();
+            });
+
+            fetchCurrentUser().then(user => {
+                if (!user) return;
+
+                currentUser = user;
+
+                if (!touched.has("displayName")) {
+                    $("displayName").value = user.displayName || "";
+                    setPath(original, "displayName", user.displayName || "");
+                    setPath(draft, "displayName", user.displayName || "");
+                }
+
+                if (!touched.has("profileVisibility")) {
+                    const value = user.profileVisibility || "public";
+                    $("profileVisibility").value = value;
+                    setPath(original, "profileVisibility", value);
+                    setPath(draft, "profileVisibility", value);
+                }
+
+                if (!touched.has("showOnlineStatus")) {
+                    const value = Boolean(user.showOnline);
+                    $("showOnlineStatus").checked = value;
+                    setPath(original, "visibility.online", value);
+                    setPath(draft, "visibility.online", value);
+                }
+
+                updateBar();
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", initialize);
     })();
     </script>
 </body>
