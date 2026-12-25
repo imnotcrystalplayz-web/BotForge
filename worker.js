@@ -203,6 +203,12 @@ export default {
                 return mySubmissions(request, env, user);
             }
 
+            if (url.pathname === "/api/me/apps-analytics" && method === "GET") {
+                if (!user) return unauthorized(request, env);
+                return getAppAnalytics(request, env, user);
+            }
+
+
             if (url.pathname === "/api/me/notifications" && method === "GET") {
                 if (!user) return unauthorized(request, env);
                 return getNotifications(request, env, user);
@@ -1273,6 +1279,70 @@ async function createSubmission(request, env, user) {
    USER DASHBOARD
 ============================================================ */
 
+
+async function getAppAnalytics(request, env, user) {
+    const url = new URL(request.url);
+    const selectedId = url.searchParams.get("app");
+
+    const result = await env.DB.prepare(`
+        SELECT
+            apps.id,
+            apps.name,
+
+            (
+                SELECT COUNT(*)
+                FROM app_invite_clicks
+                WHERE app_invite_clicks.app_id = apps.id
+            ) AS invite_clicks,
+
+            (
+                SELECT COUNT(*)
+                FROM app_likes
+                WHERE app_likes.app_id = apps.id
+            ) AS likes
+
+        FROM apps
+        WHERE apps.owner_id = ?
+        AND apps.status = 'published'
+        ORDER BY apps.created_at DESC
+    `).bind(user.id).all();
+
+    const apps = (result.results || []).map(app => ({
+        id: app.id,
+        name: app.name,
+        inviteClicks: Number(app.invite_clicks || 0),
+        likes: Number(app.likes || 0)
+    }));
+
+    const totalInviteClicks = apps.reduce(
+        (sum, app) => sum + app.inviteClicks,
+        0
+    );
+
+    const totalLikes = apps.reduce(
+        (sum, app) => sum + app.likes,
+        0
+    );
+
+    const selectedApp =
+        apps.find(app => app.id === selectedId) ||
+        apps[0] ||
+        null;
+
+    return json({
+        apps,
+        selectedApp,
+        selectedStats: {
+            inviteClicks: selectedApp?.inviteClicks || 0,
+            likes: selectedApp?.likes || 0
+        },
+        totals: {
+            inviteClicks: totalInviteClicks,
+            likes: totalLikes
+        }
+    }, 200, request, env);
+}
+
 async function dashboard(request, env, user) {
     const role = await getRole(user, env);
 
@@ -1313,6 +1383,72 @@ async function dashboard(request, env, user) {
             canReview: canReview(role),
             canManageStaff: ["OWNER", "MOD"].includes(role),
             isOwner: role === "OWNER"
+        }
+    }, 200, request, env);
+}
+
+
+async function getAppAnalytics(request, env, user) {
+    const url = new URL(request.url);
+    const selectedId = url.searchParams.get("app");
+
+    const result = await env.DB.prepare(`
+        SELECT
+            apps.id,
+            apps.name,
+            apps.icon,
+
+            (
+                SELECT COUNT(*)
+                FROM app_invite_clicks
+                WHERE app_invite_clicks.app_id = apps.id
+            ) AS invite_clicks,
+
+            (
+                SELECT COUNT(*)
+                FROM app_likes
+                WHERE app_likes.app_id = apps.id
+            ) AS likes
+
+        FROM apps
+        WHERE apps.owner_id = ?
+        AND apps.status = 'published'
+        ORDER BY apps.created_at DESC
+    `).bind(user.id).all();
+
+    const apps = (result.results || []).map(app => ({
+        id: app.id,
+        name: app.name,
+        icon: app.icon || "",
+        inviteClicks: Number(app.invite_clicks || 0),
+        likes: Number(app.likes || 0)
+    }));
+
+    const totalInviteClicks = apps.reduce(
+        (sum, app) => sum + app.inviteClicks,
+        0
+    );
+
+    const totalLikes = apps.reduce(
+        (sum, app) => sum + app.likes,
+        0
+    );
+
+    const selectedApp =
+        apps.find(app => app.id === selectedId) ||
+        apps[0] ||
+        null;
+
+    return json({
+        apps,
+        selectedApp,
+        selectedStats: {
+            inviteClicks: selectedApp?.inviteClicks || 0,
+            likes: selectedApp?.likes || 0
+        },
+        totals: {
+            inviteClicks: totalInviteClicks,
+            likes: totalLikes
         }
     }, 200, request, env);
 }
