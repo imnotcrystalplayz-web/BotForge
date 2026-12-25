@@ -155,6 +155,14 @@ export default {
                 }, 401, request, env);
             }
 
+            /* Account deletion request */
+            
+            if (url.pathname === "/api/me/account-deletion-request" &&
+                method === "POST"
+               ) {
+                return requestAccountDeletion(request, env, user);
+            }
+
             /* Public directory */
 
             if (url.pathname === "/api/apps" && method === "GET") {
@@ -1499,6 +1507,80 @@ async function updateProfile(request, env, user) {
         success: true,
         message: "Profile updated."
     }, 200, request, env);
+}
+
+/* ============================================================
+   ACCOUNT DELETION REQUESTS
+============================================================ */
+
+async function requestAccountDeletion(request, env, user) {
+    const body = await readJSON(request);
+
+    if (!body || typeof body !== "object") {
+        return json({
+            error: "Invalid request body."
+        }, 400, request, env);
+    }
+
+    const reason = cleanText(body.reason || "", 500);
+
+    const existing = await env.DB.prepare(`
+        SELECT id, created_at
+        FROM account_deletion_requests
+        WHERE user_id = ?
+        AND status = 'pending'
+        LIMIT 1
+    `).bind(user.id).first();
+
+    if (existing) {
+        return json({
+            success: true,
+            alreadyPending: true,
+            request: {
+                id: existing.id,
+                status: "pending",
+                createdAt: existing.created_at
+            },
+            message: "You already have a pending account deletion request."
+        }, 200, request, env);
+    }
+
+    const id = crypto.randomUUID();
+    const timestamp = now();
+
+    await env.DB.prepare(`
+        INSERT INTO account_deletion_requests (
+            id,
+            user_id,
+            reason,
+            status,
+            created_at
+        )
+        VALUES (?, ?, ?, 'pending', ?)
+    `).bind(
+        id,
+        user.id,
+        reason,
+        timestamp
+    ).run();
+
+    await audit(
+        env,
+        user.id,
+        "ACCOUNT_DELETION_REQUESTED",
+        id,
+        { reason }
+    );
+
+    return json({
+        success: true,
+        request: {
+            id,
+            status: "pending",
+            createdAt: timestamp
+        },
+        message: "Your account deletion request has been submitted for review."
+    }, 201, request, env);
 }
 
 /* ============================================================
