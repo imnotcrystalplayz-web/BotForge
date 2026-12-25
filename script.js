@@ -810,7 +810,7 @@ document.addEventListener("DOMContentLoaded", () => {
       show($("#dashboardSignedOut"), !loggedIn);
     }
 
-    const accountName = $("#accountName");
+    const accountName = $("#accountDisplayName");
 
     if (accountName) {
       accountName.textContent =
