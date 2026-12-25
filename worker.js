@@ -89,6 +89,12 @@ export default {
                 }, 200, request, env);
             }
 
+            if (url.pathname === "/api/public/community-invite" &&method === "GET") {
+                return json({
+                    communityInvite: env.COMMUNITY_INVITE || ""
+                }, 200, request, env);
+            }
+
             if (!env.DB) {
                 return json({
                     error: "Database binding DB is not configured."
