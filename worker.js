@@ -429,7 +429,7 @@ function sessionCookie(token, maxAge) {
         `${COOKIE_NAME}=${encodeURIComponent(token)}`,
         "HttpOnly",
         "Secure",
-        "SameSite=Lax",
+        "SameSite=None",
         "Path=/",
         `Max-Age=${maxAge}`
     ].join("; ");
