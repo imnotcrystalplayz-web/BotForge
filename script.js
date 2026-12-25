@@ -144,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastParticleTime = 0;
   let particleSpawnTimer = 0;
 
-  const loadingDuration = 7000 + Math.random() * 3000;
+  const loadingDuration = 3000 + Math.random() * 2000;
 
   if (loadingProgress) {
     loadingProgress.style.animation =
@@ -154,17 +154,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (loadingGears) {
     loadingGears.replaceChildren();
 
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 8; i++) {
       const gear = create("span", "loading-gear", "⚙︎");
 
-      const size = 36 + Math.random() * 70;
+      const size = 28 + Math.random() * 45;
       const duration = 4 + Math.random() * 12;
       const direction = Math.random() > 0.5 ? "normal" : "reverse";
 
       gear.style.left = `${Math.random() * 100}%`;
       gear.style.top = `${Math.random() * 100}%`;
       gear.style.fontSize = `${size}px`;
-      gear.style.opacity = `${0.07 + Math.random() * 0.17}`;
+      gear.style.opacity = `${0.04 + Math.random() * 0.08}`;
       gear.style.animationDuration = `${duration}s`;
       gear.style.animationDirection = direction;
       gear.style.transform = `rotate(${Math.random() * 360}deg)`;
@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.addEventListener("resize", resizeCanvas);
 
       const spawnParticle = () => {
-        if (particles.length >= 90) return;
+        if (particles.length >= 60) return;
 
         const colors = [
           "255,255,255",
@@ -228,7 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         particleSpawnTimer += delta;
 
-        if (particleSpawnTimer >= 75) {
+        if (particleSpawnTimer >= 100) {
           spawnParticle();
           particleSpawnTimer = 0;
         }
@@ -822,8 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const avatar = $("#accountAvatar");
 
-    if (avatar) {
-      const avatarUrl = escapeUrl(currentUser?.avatarUrl || "");
+     if (avatar) {const avatarUrl = escapeUrl(currentUser?.avatar || currentUser?.avatarUrl || "");
 
       if (avatarUrl) {
         avatar.src = avatarUrl;
