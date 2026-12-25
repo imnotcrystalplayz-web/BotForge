@@ -1,4 +1,3 @@
-
 PRAGMA foreign_keys = ON;
 
 -- =========================================
@@ -117,6 +116,28 @@ CREATE TABLE IF NOT EXISTS site_settings (
     FOREIGN KEY (updated_by) REFERENCES users(id)
 );
 
+-- 10. ACCOUNT DELETION REQUESTS
+CREATE TABLE IF NOT EXISTS account_deletion_requests (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (
+            status IN (
+                'pending',
+                'approved',
+                'rejected',
+                'cancelled'
+            )
+        ),
+    created_at INTEGER NOT NULL,
+    reviewed_at INTEGER,
+    reviewed_by TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES users(id)
+);
+
 -- =========================================
 -- INDEXES
 -- =========================================
@@ -172,3 +193,14 @@ ON audit_logs(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action
 ON audit_logs(action);
+
+-- Account deletion requests
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_pending_deletion_per_user
+ON account_deletion_requests(user_id)
+WHERE status = 'pending';
+
+CREATE INDEX IF NOT EXISTS idx_deletion_requests_status
+ON account_deletion_requests(status);
+
+CREATE INDEX IF NOT EXISTS idx_deletion_requests_user
+ON account_deletion_requests(user_id);
