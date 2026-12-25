@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================================================= */
 
   const CONFIG = {
-    apiBase: "https://botforge-api.imnotcrystalplayz.workers.dev",
+    apiBase: "https://botforge-production.imnotcrystalplayz.workers.dev",
     communityInvite: "",
     ownerId: "1360517033984262148",
     settingsKey: "botforge_settings_v1",
