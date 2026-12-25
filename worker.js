@@ -175,13 +175,30 @@ export default {
                 return listApps(request, env);
             }
 
-            if (url.pathname.startsWith("/api/apps/") && method === "GET") {
-                const id = url.pathname.split("/")[3];
+            /* Track APP invitation clicks */
 
-                if (id) {
-                    return getApp(id, request, env);
-                }
-            }
+if (
+    url.pathname.startsWith("/api/apps/") &&
+    url.pathname.endsWith("/invite") &&
+    method === "GET"
+) {
+    const parts = url.pathname.split("/");
+    const id = parts[3];
+
+    if (id) {
+        return trackAppInvite(id, request, env);
+    }
+}
+
+/* Public APP details */
+
+if (url.pathname.startsWith("/api/apps/") && method === "GET") {
+    const id = url.pathname.split("/")[3];
+
+    if (id) {
+        return getApp(id, request, env);
+    }
+}
 
             /* APP submissions */
 
@@ -1056,6 +1073,36 @@ async function listApps(request, env) {
         limit,
         totalPages: Math.ceil((count?.total || 0) / limit)
     }, 200, request, env);
+}
+
+async function trackAppInvite(id, request, env) {
+    const app = await env.DB.prepare(`
+        SELECT invite_url
+        FROM apps
+        WHERE id = ?
+        AND status = 'published'
+    `).bind(id).first();
+
+    if (!app || !app.invite_url) {
+        return json({
+            error: "APP invitation not found."
+        }, 404, request, env);
+    }
+
+    await env.DB.prepare(`
+        INSERT INTO app_invite_clicks (
+            id,
+            app_id,
+            created_at
+        )
+        VALUES (?, ?, ?)
+    `).bind(
+        crypto.randomUUID(),
+        id,
+        now()
+    ).run();
+
+    return Response.redirect(app.invite_url, 302);
 }
 
 async function getApp(id, request, env) {
