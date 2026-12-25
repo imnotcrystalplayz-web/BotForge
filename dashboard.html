@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
+    <meta name="description" content="Manage your BotForge Discord applications and projects.">
+    <title>Dashboard | BotForge</title>
+    <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header>
+        <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+        <button id="menuToggle" type="button"
+            aria-label="Open navigation" aria-expanded="false">☰</button>
+
+        <nav id="mainNavigation">
+            <a href="index.html">Home</a>
+            <a href="index.html#explore">APP Directory</a>
+            <a href="index.html#publish">Publish</a>
+            <a href="index.html#community">Community</a>
+            <a href="setting.html">Settings</a>
+
+            <button id="loginButton" class="primary" type="button">
+                Login with Discord
+            </button>
+
+            <div id="accountMenu" class="account-menu" hidden>
+                <img id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar">
+
+                <span id="accountName">Account</span>
+
+                <button id="accountMenuToggle" type="button"
+                    aria-label="Account menu"
+                    aria-expanded="false"
+                    aria-controls="accountDropdown">⌄</button>
+
+                <div id="accountDropdown" hidden>
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="setting.html">Settings</a>
+                    <button id="logoutButton" type="button">Log Out</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="dashboard" class="dashboard-section" hidden>
+
+        <!-- DASHBOARD HEADER -->
+        <div class="dashboard-header">
+            <div class="dashboard-profile">
+                <img id="dashboardAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Your Discord profile picture">
+
+                <div>
+                    <p class="section-label">YOUR WORKSPACE</p>
+                    <h2 id="dashboardDisplayName">Loading account...</h2>
+                    <span id="dashboardRole" class="account-role">USER</span>
+                </div>
+            </div>
+
+            <a class="primary" href="index.html#publish">
+                + Create Project
+            </a>
+        </div>
+
+        <p id="dashboardStatus" class="form-status" role="status"></p>
+
+        <!-- DASHBOARD NAVIGATION -->
+        <div class="dashboard-tabs" role="tablist"
+            aria-label="Dashboard sections">
+
+            <button type="button" class="active"
+                data-dashboard-tab="overview"
+                role="tab" aria-selected="true">
+                Overview
+            </button>
+
+            <button type="button"
+                data-dashboard-tab="submissions"
+                role="tab" aria-selected="false">
+                My Projects
+            </button>
+
+            <button type="button"
+                data-dashboard-tab="notifications"
+                role="tab" aria-selected="false">
+                Notifications
+            </button>
+
+            <button type="button"
+                data-dashboard-tab="profile"
+                role="tab" aria-selected="false">
+                Profile
+            </button>
+
+            <button type="button" id="staffTab"
+                class="staff-only"
+                data-dashboard-tab="staff"
+                role="tab" aria-selected="false" hidden>
+                Staff Dashboard
+            </button>
+        </div>
+
+        <!-- OVERVIEW -->
+        <section class="dashboard-panel"
+            data-dashboard-panel="overview">
+
+            <h3>Workspace Overview</h3>
+
+            <p class="section-description">
+                A quick look at your BotForge projects and account activity.
+            </p>
+
+            <div class="dashboard-stats">
+
+                <article class="stat-card">
+                    <p>Published Projects</p>
+                    <strong id="statPublished">0</strong>
+                </article>
+
+                <article class="stat-card">
+                    <p>Total Submissions</p>
+                    <strong id="statSubmissions">0</strong>
+                </article>
+
+                <article class="stat-card">
+                    <p>Unread Notifications</p>
+                    <strong id="statNotifications">0</strong>
+                </article>
+
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Getting started</h3>
+
+                <p class="section-description">
+                    Your submitted Discord APPs appear under
+                    My Projects. You can check their review status
+                    and feedback there.
+                </p>
+
+                <a href="index.html#publish" class="secondary">
+                    Submit a Project
+                </a>
+            </div>
+        </section>
+
+        <!-- MY PROJECTS -->
+        <section class="dashboard-panel"
+            data-dashboard-panel="submissions" hidden>
+
+            <div class="dashboard-panel-heading">
+                <div>
+                    <h3>My Projects</h3>
+                    <p class="section-description">
+                        Your submitted and reviewed Discord applications.
+                    </p>
+                </div>
+
+                <a href="index.html#publish" class="primary">
+                    + New Project
+                </a>
+            </div>
+
+            <div id="mySubmissions">
+                <p class="empty-state">Loading your projects...</p>
+            </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section class="dashboard-panel"
+            data-dashboard-panel="notifications" hidden>
+
+            <h3>Notifications</h3>
+
+            <p class="section-description">
+                Updates about your projects and BotForge account.
+            </p>
+
+            <div id="notificationsList">
+                <p class="empty-state">Loading notifications...</p>
+            </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="dashboard-panel"
+            data-dashboard-panel="profile" hidden>
+
+            <h3>Your Profile</h3>
+
+            <p class="section-description">
+                Manage how your BotForge profile appears.
+            </p>
+
+            <form id="profileForm">
+
+                <label for="profileDisplayName">Display Name</label>
+                <input type="text" id="profileDisplayName"
+                    maxlength="32" placeholder="Your display name">
+
+                <label for="profileVisibility">Profile Visibility</label>
+                <select id="profileVisibility">
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                </select>
+
+                <label class="switch-row" for="profileShowOnline">
+                    <span>Show online status</span>
+                    <span class="switch">
+                        <input type="checkbox"
+                            id="profileShowOnline" checked>
+                        <span class="switch-slider"></span>
+                    </span>
+                </label>
+
+                <button type="submit" class="primary">
+                    Save Profile
+                </button>
+
+                <p id="profileStatus"
+                    class="form-status" role="status"></p>
+
+            </form>
+        </section>
+
+        <!-- STAFF DASHBOARD -->
+        <section class="dashboard-panel staff-only"
+            data-dashboard-panel="staff" hidden>
+
+            <div class="dashboard-card">
+                <h2>Staff Dashboard</h2>
+                <p>Manage project submissions and community staff.</p>
+            </div>
+
+            <!-- Submission Queue -->
+            <div class="dashboard-card">
+                <div class="dashboard-card-header">
+                    <div>
+                        <h3>Submission Queue</h3>
+                        <p>Review projects submitted by users.</p>
+                    </div>
+                    <button id="refreshStaffQueue" type="button">
+                        Refresh
+                    </button>
+                </div>
+                <div id="staffQueue">
+                    <p>Loading submissions...</p>
+                </div>
+            </div>
+
+            <!-- Review History -->
+            <div class="dashboard-card">
+                <div class="dashboard-card-header">
+                    <div>
+                        <h3>Review History</h3>
+                        <p>Previously reviewed submissions.</p>
+                    </div>
+                    <button id="refreshStaffHistory" type="button">
+                        Refresh
+                    </button>
+                </div>
+                <div id="staffHistory">
+                    <p>Loading review history...</p>
+                </div>
+            </div>
+
+            <!-- Staff Members -->
+            <div class="dashboard-card">
+                <div class="dashboard-card-header">
+                    <div>
+                        <h3>Staff Members</h3>
+                        <p>View and manage staff access.</p>
+                    </div>
+                    <button id="refreshStaffMembers" type="button">
+                        Refresh
+                    </button>
+                </div>
+                <div id="staffMembers">
+                    <p>Loading staff members...</p>
+                </div>
+            </div>
+
+            <!-- Owner Settings -->
+            <div class="dashboard-card owner-only">
+                <h3>Community Settings</h3>
+                <p>Manage the public community settings.</p>
+
+                <div id="ownerSettings">
+                    <p>Loading community settings...</p>
+                </div>
+
+                <form id="ownerSettingsForm">
+                    <label for="ownerCommunityName">
+                        Community Name
+                    </label>
+                    <input
+                        id="ownerCommunityName"
+                        type="text"
+                        placeholder="BotForge Community"
+                    >
+
+                    <label for="ownerMaintenance">
+                        Maintenance Mode
+                    </label>
+                    <input
+                        id="ownerMaintenance"
+                        type="checkbox"
+                    >
+
+                    <label for="ownerAnnouncement">
+                        Community Announcement
+                    </label>
+                    <textarea
+                        id="ownerAnnouncement"
+                        rows="4"
+                        placeholder="Write an announcement..."
+                    ></textarea>
+
+                    <button type="submit">
+                        Save Settings
+                    </button>
+
+                    <p id="ownerSettingsStatus" role="status"></p>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- SIGNED-OUT VIEW -->
+    <section id="dashboardSignedOut" class="community-section">
+        <div class="dashboard-card">
+            <h1>Sign in to BotForge</h1>
+            <p>
+                Your Dashboard is available after signing in.
+                Sign in with Discord to manage your projects,
+                submissions, notifications and profile.
+            </p>
+
+            <button id="discordLoginButton" type="button">
+                Continue with Discord
+            </button>
+        </div>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" aria-live="polite"></div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <p>BotForge — Build, publish and discover Discord bots.</p>
+        <p>
+            <a href="index.html">Home</a>
+            ·
+            <a href="setting.html">Settings</a>
+        </p>
+    </footer>
+
+    <script>
+        // Keep the signed-out view in sync with the dashboard.
+        (() => {
+            const dashboard = document.getElementById("dashboard");
+            const signedOut = document.getElementById("dashboardSignedOut");
+
+            if (!dashboard || !signedOut) return;
+
+            const updateView = () => {
+                signedOut.hidden = !dashboard.hidden;
+            };
+
+            updateView();
+
+            new MutationObserver(updateView).observe(dashboard, {
+                attributes: true,
+                attributeFilter: ["hidden"]
+            });
+        })();
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>
