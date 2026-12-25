@@ -138,7 +138,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const loadingGears = $("#loadingGears");
   const particleCanvas = $("#loadingParticles");
 
-  let loadingAudio = null;
   let particleAnimation = null;
   let particleRunning = false;
   let particles = [];
@@ -150,17 +149,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (loadingProgress) {
     loadingProgress.style.animation =
       `loadingProgress ${loadingDuration}ms linear forwards`;
-  }
-
-  try {
-    loadingAudio = new Audio("assets/sounds/loading.mp3");
-    loadingAudio.volume = 0.25;
-    loadingAudio.loop = true;
-
-    const playPromise = loadingAudio.play();
-    if (playPromise?.catch) playPromise.catch(() => {});
-  } catch {
-    loadingAudio = null;
   }
 
   if (loadingGears) {
@@ -306,10 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   window.setTimeout(() => {
-    if (!loadingScreen) {
-      loadingAudio?.pause();
-      return;
-    }
+    if (!loadingScreen) return;
 
     loadingScreen.classList.add("hidden");
     particleRunning = false;
@@ -327,9 +312,6 @@ document.addEventListener("DOMContentLoaded", () => {
     particles = [];
 
     if (loadingGears) loadingGears.replaceChildren();
-
-    loadingAudio?.pause();
-    if (loadingAudio) loadingAudio.currentTime = 0;
 
     window.setTimeout(() => loadingScreen.remove(), 850);
   }, loadingDuration);
@@ -369,49 +351,18 @@ document.addEventListener("DOMContentLoaded", () => {
      BACKGROUND MUSIC
   ========================================================= */
 
-  const musicTracks = [
-    {
-      name: "Intro",
-      src: "assets/sounds/intro-loop.mp3",
-      volume: 1
-    },
-    {
-      name: "Loading",
-      src: "assets/sounds/loading.mp3",
-      volume: 0.1
-    }
-  ];
-
-  let selectedTrack = 0;
   let soundEnabled = false;
 
-  const backgroundMusic = new Audio();
+  const backgroundMusic = new Audio("assets/sounds/intro-loop.mp3");
   backgroundMusic.loop = true;
+  backgroundMusic.volume = 1;
 
   const soundToggle = $("#soundToggle");
-  const soundSwitch = $("#soundSwitch");
 
   function updateSoundUI() {
     if (soundToggle) {
       soundToggle.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
       soundToggle.setAttribute("aria-pressed", String(soundEnabled));
-    }
-
-    if (soundSwitch) {
-      soundSwitch.checked = soundEnabled;
-    }
-  }
-
-  function setMusicTrack(index) {
-    selectedTrack = Math.max(0, Math.min(index, musicTracks.length - 1));
-
-    const track = musicTracks[selectedTrack];
-
-    backgroundMusic.src = track.src;
-    backgroundMusic.volume = track.volume;
-
-    if (soundEnabled) {
-      backgroundMusic.play().catch(() => {});
     }
   }
 
@@ -430,26 +381,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   soundToggle?.addEventListener("click", toggleSound);
-
-  soundSwitch?.addEventListener("change", () => {
-    soundEnabled = soundSwitch.checked;
-
-    if (soundEnabled) {
-      backgroundMusic.play().catch(() => {});
-    } else {
-      backgroundMusic.pause();
-    }
-
-    updateSoundUI();
-  });
-
-  backgroundMusic.addEventListener("ended", () => {
-    if (soundEnabled) {
-      setMusicTrack((selectedTrack + 1) % musicTracks.length);
-    }
-  });
-
-  setMusicTrack(0);
   updateSoundUI();
 
   /* =========================================================
@@ -1050,7 +981,7 @@ document.addEventListener("DOMContentLoaded", () => {
       inviteButton.href = invite;
       inviteButton.target = "_blank";
       inviteButton.rel = "noopener noreferrer";
-      actions.appendChild(inviteButton);
+      actions.append(inviteButton);
     }
 
     const detailsButton = create("button", "button secondary", "Details");
