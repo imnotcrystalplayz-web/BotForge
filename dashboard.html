@@ -110,47 +110,89 @@
             </button>
         </div>
 
-        <!-- OVERVIEW -->
+        <!-- APP ANALYTICS OVERVIEW -->
         <section class="dashboard-panel"
             data-dashboard-panel="overview">
 
-            <h3>Workspace Overview</h3>
+            <h3>APP Analytics</h3>
 
             <p class="section-description">
-                A quick look at your BotForge projects and account activity.
+                Track invitation activity and likes across your published Discord APPs.
             </p>
 
-            <div class="dashboard-stats">
+            <!-- APP SELECTOR -->
+            <div class="dashboard-card" id="analyticsAppSelector">
+                <h3>APP Selected</h3>
 
-                <article class="stat-card">
-                    <p>Published Projects</p>
-                    <strong id="statPublished">0</strong>
-                </article>
+                <label for="analyticsAppSelect">
+                    Select a published APP
+                </label>
 
-                <article class="stat-card">
-                    <p>Total Submissions</p>
-                    <strong id="statSubmissions">0</strong>
-                </article>
+                <select id="analyticsAppSelect">
+                    <option value="">Loading APPs...</option>
+                </select>
 
-                <article class="stat-card">
-                    <p>Unread Notifications</p>
-                    <strong id="statNotifications">0</strong>
-                </article>
-
+                <p id="analyticsStatus"
+                    class="form-status"
+                    role="status"></p>
             </div>
 
-            <div class="dashboard-card">
-                <h3>Getting started</h3>
+            <!-- NO PUBLISHED APPS -->
+            <div id="analyticsNoApps"
+                class="dashboard-card"
+                hidden>
 
-                <p class="section-description">
-                    Your submitted Discord APPs appear under
-                    My Projects. You can check their review status
-                    and feedback there.
+                <p>
+                    You don't have any Discord APPs published.
+                    Try requesting a publish!
                 </p>
 
-                <a href="index.html#publish" class="secondary">
-                    Submit a Project
+                <a href="index.html#publish" class="primary">
+                    Request a Publish
                 </a>
+            </div>
+
+            <!-- ANALYTICS CONTENT -->
+            <div id="analyticsContent" hidden>
+
+                <!-- SELECTED APP STATUS -->
+                <div class="dashboard-card">
+                    <h3>STATUS — Selected APP</h3>
+
+                    <div class="dashboard-stats">
+
+                        <article class="stat-card">
+                            <p>OAuth Invitation Accepted</p>
+                            <strong id="selectedInviteClicks">0</strong>
+                        </article>
+
+                        <article class="stat-card">
+                            <p>Likes</p>
+                            <strong id="selectedLikes">0</strong>
+                        </article>
+
+                    </div>
+                </div>
+
+                <!-- ALL APPS TOTALS -->
+                <div class="dashboard-card">
+                    <h3>TOTAL OF STATUS — All APPs</h3>
+
+                    <div class="dashboard-stats">
+
+                        <article class="stat-card">
+                            <p>Total OAuth Invitation Accepted</p>
+                            <strong id="totalInviteClicks">0</strong>
+                        </article>
+
+                        <article class="stat-card">
+                            <p>Total Likes</p>
+                            <strong id="totalLikes">0</strong>
+                        </article>
+
+                    </div>
+                </div>
+
             </div>
         </section>
 
