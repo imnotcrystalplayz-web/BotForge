@@ -2330,6 +2330,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const slug = parts[1] || "";
 
+    console.log("DETAIL PATH:", window.location.pathname);
+    console.log("DETAIL SLUG:", slug);
+
     if (!slug) {
         show(loading, false);
         show(error, true);
