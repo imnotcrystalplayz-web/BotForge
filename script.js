@@ -2316,7 +2316,8 @@ document.addEventListener("DOMContentLoaded", () => {
    APP DETAILS PAGE
 ========================================================= */
 
-async function loadAppDetail() {
+  let currentDetailApp = null;
+  async function loadAppDetail() {
     const loading = $("#appDetailLoading");
     const error = $("#appDetailError");
     const content = $("#appDetailContent");
@@ -2341,6 +2342,7 @@ async function loadAppDetail() {
         );
 
         const app = result.app;
+      currentDetailApp = app;
 
         if (!app) throw new Error("APP not found.");
 
@@ -2383,6 +2385,7 @@ async function loadAppDetail() {
         show(loading, false);
         show(error, false);
         show(content, true);
+      await loadAppDiscussion();
 
     } catch (err) {
         console.error("APP details error:", err);
@@ -2393,9 +2396,370 @@ async function loadAppDetail() {
     }
 }
 
+  async function loadAppDiscussion() {
+    const list = $("#discussionList");
+    const empty = $("#discussionEmpty");
+    const composer = $("#discussionComposer");
+    const signIn = $("#discussionSignIn");
+
+    if (!list || !currentDetailApp) return;
+
+    show(composer, Boolean(currentUser));
+    show(signIn, !currentUser);
+
+    list.replaceChildren();
+    list.appendChild(empty);
+
+    try {
+        const result = await api(
+            `/api/apps/${encodeURIComponent(currentDetailApp.id)}/comments`
+        );
+
+        const comments = getArray(result, ["comments", "items"]);
+        const commentMap = new Map();
+        const roots = [];
+
+        comments.forEach((comment) => {
+            commentMap.set(comment.id, {
+                ...comment,
+                replies: []
+            });
+        });
+
+        commentMap.forEach((comment) => {
+            const parentId =
+                comment.parent_comment_id ||
+                comment.parentCommentId;
+
+            const parent = commentMap.get(parentId);
+
+            if (parent) {
+                parent.replies.push(comment);
+            } else {
+                roots.push(comment);
+            }
+        });
+
+        show(empty, comments.length === 0);
+
+        function renderComment(comment, parent) {
+            const card = create("article", "discussion-comment");
+
+            const author = create(
+                "strong",
+                "discussion-author",
+                comment.displayName ||
+                comment.display_name ||
+                comment.username ||
+                comment.authorName ||
+                "Unknown user"
+            );
+
+            const date = create(
+                "small",
+                "discussion-date",
+                formatDate(
+                    comment.created_at ||
+                    comment.createdAt
+                )
+            );
+
+            const content = create(
+                "p",
+                "discussion-content",
+                comment.content || ""
+            );
+
+            
+            const votes = create(
+                "div",
+                "discussion-votes"
+            );
+
+            const upvotes = Number(comment.upvotes || 0);
+            const downvotes = Number(comment.downvotes || 0);
+            const myVote = Number(comment.myVote || 0);
+
+            const upvoteButton = create(
+                "button",
+                "discussion-vote-button",
+                `▲ ${upvotes}`
+            );
+
+            const downvoteButton = create(
+                "button",
+                "discussion-vote-button",
+                `▼ ${downvotes}`
+            );
+
+            upvoteButton.type = "button";
+            downvoteButton.type = "button";
+
+            upvoteButton.classList.toggle("active", myVote === 1);
+            downvoteButton.classList.toggle("active", myVote === -1);
+
+            upvoteButton.setAttribute("aria-pressed", String(myVote === 1));
+            downvoteButton.setAttribute("aria-pressed", String(myVote === -1));
+
+            async function submitVote(vote) {
+                upvoteButton.disabled = true;
+                downvoteButton.disabled = true;
+
+                try {
+                    await api(
+                        `/api/comments/${encodeURIComponent(comment.id)}/vote`,
+                        {
+                            method: "POST",
+                            body: JSON.stringify({ vote })
+                        }
+                    );
+
+                    await loadAppDiscussion();
+
+                } catch (error) {
+                    toast(error.message, "error");
+                    upvoteButton.disabled = false;
+                    downvoteButton.disabled = false;
+                }
+            }
+
+            upvoteButton.addEventListener("click", () => {
+                submitVote(myVote === 1 ? 0 : 1);
+            });
+
+            downvoteButton.addEventListener("click", () => {
+                submitVote(myVote === -1 ? 0 : -1);
+            });
+
+            votes.append(upvoteButton, downvoteButton);
+
+
+            card.append(author, date, content, votes);
+            parent.appendChild(card);
+
+            if (comment.isMine) {
+                const actions = create(
+                    "div",
+                    "discussion-comment-actions"
+                );
+
+                const editButton = create(
+                    "button",
+                    "discussion-edit-button",
+                    "Edit"
+                );
+
+                const deleteButton = create(
+                    "button",
+                    "discussion-delete-button",
+                    "Delete"
+                );
+
+                editButton.type = "button";
+                deleteButton.type = "button";
+
+                editButton.addEventListener("click", () => {
+                    if (card.querySelector(".discussion-edit-form")) return;
+
+                    const form = document.createElement("form");
+                    form.className = "discussion-edit-form";
+
+                    const input = document.createElement("textarea");
+                    input.value = comment.content || "";
+                    input.maxLength = 3000;
+                    input.required = true;
+
+                    const saveButton = document.createElement("button");
+                    saveButton.type = "submit";
+                    saveButton.textContent = "Save";
+
+                    const cancelButton = document.createElement("button");
+                    cancelButton.type = "button";
+                    cancelButton.textContent = "Cancel";
+
+                    cancelButton.addEventListener("click", () => {
+                        form.remove();
+                    });
+
+                    form.append(input, saveButton, cancelButton);
+                    card.appendChild(form);
+
+                    form.addEventListener("submit", async (event) => {
+                        event.preventDefault();
+
+                        const newContent = input.value.trim();
+                        if (!newContent) return;
+
+                        saveButton.disabled = true;
+
+                        try {
+                            await api(
+                                `/api/comments/${encodeURIComponent(comment.id)}`,
+                                {
+                                    method: "PATCH",
+                                    body: JSON.stringify({
+                                        content: newContent
+                                    })
+                                }
+                            );
+
+                            await loadAppDiscussion();
+                            toast("Comment updated!", "success");
+
+                        } catch (error) {
+                            toast(error.message, "error");
+                            saveButton.disabled = false;
+                        }
+                    });
+                });
+
+                deleteButton.addEventListener("click", async () => {
+                    if (!confirm("Delete this comment?")) return;
+
+                    deleteButton.disabled = true;
+
+                    try {
+                        await api(
+                            `/api/comments/${encodeURIComponent(comment.id)}`,
+                            {
+                                method: "DELETE"
+                            }
+                        );
+
+                        await loadAppDiscussion();
+                        toast("Comment deleted!", "success");
+
+                    } catch (error) {
+                        toast(error.message, "error");
+                        deleteButton.disabled = false;
+                    }
+                });
+
+                actions.append(editButton, deleteButton);
+                card.appendChild(actions);
+            }
+
+          if (currentUser) {
+            const replyButton = create(
+              "button",
+              "discussion-reply-button",
+              "Reply"
+            );
+
+            replyButton.type = "button";
+
+            replyButton.addEventListener("click", () => {
+              if (card.querySelector(".discussion-reply-form")) return;
+
+              const form = document.createElement("form");
+              form.className = "discussion-reply-form";
+
+              const input = document.createElement("textarea");
+              input.placeholder = "Write a reply...";
+              input.maxLength = 3000;
+              input.required = true;
+
+              const submit = document.createElement("button");
+              submit.type = "submit";
+              submit.textContent = "Post Reply";
+
+              form.append(input, submit);
+              card.appendChild(form);
+
+              form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                
+                const replyContent = input.value.trim();
+                if (!replyContent || !currentDetailApp) return;
+                submit.disabled = true;
+
+                try {
+                  await api(
+                    `/api/apps/${encodeURIComponent(currentDetailApp.id)}/comments`,
+                    {
+                      method: "POST",
+                      body: JSON.stringify({
+                        content: replyContent,
+                        parentCommentId: comment.id
+                      })
+                    }
+                  );
+
+                  await loadAppDiscussion();
+                  toast("Reply posted!", "success");
+
+                } catch (error) {
+                  toast(error.message, "error");
+                  submit.disabled = false;
+                }
+              });
+            });
+
+            card.appendChild(replyButton);
+          }
+
+
+            if (comment.replies?.length) {
+                const replies = create(
+                    "div",
+                    "discussion-replies"
+                );
+
+                comment.replies.forEach((reply) => {
+                    renderComment(reply, replies);
+                });
+
+                card.appendChild(replies);
+            }
+        }
+
+        roots.forEach((comment) => {
+            renderComment(comment, list);
+        });
+
+    } catch (error) {
+        list.replaceChildren(
+            create("p", "error-message", error.message)
+        );
+    }
+}
+
+
+$("#discussionComposer")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const input = $("#discussionInput");
+    const submit = $("#discussionSubmit");
+    const content = input?.value.trim();
+
+    if (!content || !currentDetailApp) return;
+
+    submit.disabled = true;
+
+    try {
+        await api(
+            `/api/apps/${encodeURIComponent(currentDetailApp.id)}/comments`,
+            {
+                method: "POST",
+                body: JSON.stringify({ content })
+            }
+        );
+
+        input.value = "";
+        await loadAppDiscussion();
+        toast("Comment posted!", "success");
+
+    } catch (error) {
+        toast(error.message, "error");
+    } finally {
+        submit.disabled = false;
+    }
+});
+
 $("#discussionLoginButton")?.addEventListener("click", () => {
     window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
 });
+
 
   /* =========================================================
      INITIALIZATION
