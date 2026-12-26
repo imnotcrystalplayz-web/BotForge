@@ -2376,3 +2376,57 @@ body.settings-page main:not(#dashboard).settings-layout {
 #loginButton:active {
     transform: scale(0.97);
 }
+
+/* =========================================================
+   BOTFORGE DASHBOARD ALIGNMENT AND STAFF SETTINGS BUTTON
+========================================================= */
+
+/* Align Show Online Status text and toggle */
+#profileForm .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+}
+
+#profileForm .switch-row > span:first-child {
+    line-height: 1.2;
+}
+
+/* Fix Staff Dashboard Save Settings button */
+#ownerSettingsForm button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 44px;
+    padding: 12px 20px;
+
+    background: linear-gradient(
+        100deg,
+        var(--accent),
+        var(--accent-secondary)
+    );
+
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+#ownerSettingsForm button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+#ownerSettingsForm button:active {
+    transform: scale(0.97);
+}
