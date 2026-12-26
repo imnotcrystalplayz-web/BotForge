@@ -1,1 +1,247 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
+    <meta name="description" content="Manage BotForge submissions, staff and community settings.">
+    <title>Staff Dashboard | BotForge</title>
+
+    <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-page">
+
+    <!-- HEADER -->
+    <header>
+        <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+        <button id="menuToggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false">☰</button>
+
+        <nav id="mainNavigation">
+            <a href="index.html">Home</a>
+            <a href="directory.html">APP Directory</a>
+            <a href="publish.html">Publish</a>
+            <a href="community.html">Community</a>
+            <a href="setting.html">Settings</a>
+
+            <button id="loginButton" class="primary" type="button">
+                Login with Discord
+            </button>
+
+            <div id="accountMenu" class="account-menu" hidden>
+                <img id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar">
+
+                <span id="accountDisplayName">Account</span>
+
+                <button id="accountMenuToggle"
+                    type="button"
+                    aria-label="Account menu"
+                    aria-expanded="false"
+                    aria-controls="accountDropdown">⌄</button>
+
+                <div id="accountDropdown" hidden>
+                    <a href="/dashboard">Dashboard</a>
+
+                    <a href="staff.html"
+                        class="staff-only"
+                        hidden>
+                        Staff Dashboard
+                    </a>
+
+                    <a href="setting.html">Settings</a>
+
+                    <button id="logoutButton" type="button">
+                        Log Out
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- STAFF DASHBOARD -->
+    <main id="staffPanel" class="staff-only" hidden>
+
+        <div class="dashboard-header">
+            <div>
+                <p class="section-label">BOTFORGE MANAGEMENT</p>
+                <h1>Staff Dashboard</h1>
+                <p>Manage submissions, reviews and community staff.</p>
+            </div>
+        </div>
+
+        <p id="dashboardStatus" class="form-status" role="status"></p>
+
+        <!-- SUBMISSION QUEUE -->
+        <section class="dashboard-card">
+            <div class="dashboard-card-header">
+                <div>
+                    <h3>Submission Queue</h3>
+                    <p>Review projects submitted by users.</p>
+                </div>
+
+                <button id="refreshStaffQueue"
+                    type="button"
+                    class="staff-refresh-button">
+                    Refresh
+                </button>
+            </div>
+
+            <div id="staffQueue">
+                <p>Loading submissions...</p>
+            </div>
+        </section>
+
+        <!-- REVIEW HISTORY -->
+        <section class="dashboard-card">
+            <div class="dashboard-card-header">
+                <div>
+                    <h3>Review History</h3>
+                    <p>Previously reviewed submissions.</p>
+                </div>
+
+                <button id="refreshStaffHistory"
+                    type="button"
+                    class="staff-refresh-button">
+                    Refresh
+                </button>
+            </div>
+
+            <div id="staffHistory">
+                <p>Loading review history...</p>
+            </div>
+        </section>
+
+        <!-- STAFF MEMBERS -->
+        <section class="dashboard-card">
+            <div class="dashboard-card-header">
+                <div>
+                    <h3>Staff Members</h3>
+                    <p>View and manage staff access.</p>
+                </div>
+
+                <button id="refreshStaffMembers"
+                    type="button"
+                    class="staff-refresh-button">
+                    Refresh
+                </button>
+            </div>
+
+            <div id="staffMembers">
+                <p>Loading staff members...</p>
+            </div>
+        </section>
+
+        <!-- OWNER SETTINGS -->
+        <section class="dashboard-card owner-only">
+            <h3>Community Settings</h3>
+            <p>Manage the public community settings.</p>
+
+            <div id="ownerSettings">
+                <p>Loading community settings...</p>
+            </div>
+
+            <form id="ownerSettingsForm">
+
+                <label for="ownerCommunityName">
+                    Community Name
+                </label>
+
+                <input
+                    id="ownerCommunityName"
+                    type="text"
+                    placeholder="BotForge Community"
+                >
+
+                <div class="maintenance-toggle-row">
+                    <label for="ownerMaintenance">
+                        Maintenance Mode
+                    </label>
+
+                    <input
+                        id="ownerMaintenance"
+                        type="checkbox"
+                    >
+                </div>
+
+                <label for="ownerAnnouncement">
+                    Community Announcement
+                </label>
+
+                <textarea
+                    id="ownerAnnouncement"
+                    rows="4"
+                    placeholder="Write an announcement..."
+                ></textarea>
+
+                <button type="submit">
+                    Save Settings
+                </button>
+
+                <p id="ownerSettingsStatus" role="status"></p>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- SIGNED-OUT VIEW -->
+    <section id="staffDashboardSignedOut" class="community-section">
+        <div class="dashboard-card">
+            <h1>Sign in to BotForge</h1>
+
+            <p>
+                Sign in with Discord to access the Staff Dashboard.
+            </p>
+
+            <button id="discordLoginButton" type="button">
+                Continue with Discord
+            </button>
+        </div>
+    </section>
+
+    <!-- NO ACCESS VIEW -->
+    <section id="staffDashboardNoAccess"
+        class="community-section"
+        hidden>
+
+        <div class="dashboard-card">
+            <h1>Staff Access Required</h1>
+
+            <p>
+                Your account does not have permission to access this page.
+            </p>
+
+            <a href="/dashboard" class="primary">
+                Return to Dashboard
+            </a>
+        </div>
+    </section>
+
+    <!-- TOASTS -->
+    <div id="toastContainer"
+        aria-live="polite"
+        aria-atomic="true">
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+        <p>BotForge — Build, publish and discover Discord bots.</p>
+
+        <p>
+            <a href="index.html">Home</a>
+            ·
+            <a href="/dashboard">Dashboard</a>
+        </p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
