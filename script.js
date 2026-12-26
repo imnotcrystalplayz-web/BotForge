@@ -2324,11 +2324,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!loading || !content) return;
 
-    const parts = window.location.pathname
-        .split("/")
-        .filter(Boolean);
+    const params = new URLSearchParams(window.location.search);
 
-    const slug = parts[1] || "";
+    const parts = window.location.pathname
+      .split("/")
+      .filter(Boolean);
+
+    const slug = params.get("app") || parts[1] || "";
 
     console.log("DETAIL PATH:", window.location.pathname);
     console.log("DETAIL SLUG:", slug);
