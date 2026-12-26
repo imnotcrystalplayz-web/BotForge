@@ -2235,3 +2235,26 @@ footer a:hover {
         width: 100%;
     }
 }
+
+
+/* STAFF DASHBOARD REFRESH BUTTONS */
+.staff-refresh-button {
+    background: #101d38;
+    color: #70baff;
+    border: 1px solid #24518a;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.staff-refresh-button:hover {
+    background: #17315b;
+    border-color: #398cff;
+    color: #ffffff;
+}
+
+.staff-refresh-button:active {
+    transform: scale(0.97);
+}
