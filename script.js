@@ -2340,9 +2340,28 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-        const result = await api(
-            `/api/apps/slug/${encodeURIComponent(slug)}`
-        );
+        const detailApiUrl =
+            `${CONFIG.apiBase}/api/apps/slug/${encodeURIComponent(slug)}`;
+
+        console.log("FORCING APP API REQUEST:", detailApiUrl);
+
+        const response = await fetch(detailApiUrl, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            credentials: "include",
+            cache: "no-store"
+        });
+
+        const result = await response.json();
+
+        console.log("APP API STATUS:", response.status);
+        console.log("APP API RESPONSE:", result);
+
+        if (!response.ok) {
+            throw new Error(result.error || `APP API failed: ${response.status}`);
+        }
 
         const app = result.app;
       currentDetailApp = app;
