@@ -1195,44 +1195,44 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderDirectory(apps, result) {
-  if (!directory) return;
+    if (!directory) return;
 
-  directory.replaceChildren();
+    directory.replaceChildren();
 
-  const empty = $("#appEmptyState");
-  const loading = $("#appLoadingState");
+    const empty = $("#appEmptyState");
+    const loading = $("#appLoadingState");
 
-  show(loading, false);
-  show($("#appErrorState"), false);
+    show(loading, false);
+    show($("#appErrorState"), false);
 
-  if (!apps.length) {
-    show(empty, true);
-  } else {
-    show(empty, false);
+    if (!apps.length) {
+      show(empty, true);
+    } else {
+      show(empty, false);
 
-    apps.forEach((app) => {
-      directory.appendChild(createAppCard(app));
-    });
+      apps.forEach((app) => {
+        directory.appendChild(createAppCard(app));
+      });
+    }
+
+    const total = Number(
+      result.total ??
+      result.pagination?.total ??
+      apps.length
+    );
+
+    const totalPages = Number(
+      result.totalPages ??
+      result.pagination?.totalPages ??
+      Math.max(1, Math.ceil(total / directoryState.limit))
+    );
+
+    directoryState.totalPages = Math.max(1, totalPages);
+
+    setText("#appResultCount", `${formatNumber(total)} APPs found`);
+
+    updateDirectoryPagination();
   }
-
-  const total = Number(
-    result.total ??
-    result.pagination?.total ??
-    apps.length
-  );
-
-  const totalPages = Number(
-    result.totalPages ??
-    result.pagination?.totalPages ??
-    Math.max(1, Math.ceil(total / directoryState.limit))
-  );
-
-  directoryState.totalPages = Math.max(1, totalPages);
-
-  setText("#appResultCount", `${formatNumber(total)} APPs found`);
-
-  updateDirectoryPagination();
-}
 
   async function loadDirectory() {
     if (!directory || directoryState.loading) return;
@@ -1350,6 +1350,32 @@ document.addEventListener("DOMContentLoaded", () => {
   const publishForm = $("#publishForm");
   const publishButton = $("#submitAppButton");
 
+  // APP Usage controls
+  const appUsageSelect = $("#appUsage");
+  const appInviteGroup = $("#appInviteGroup");
+  const appInviteInput = $("#appInvite");
+
+  function updateAppUsageFields() {
+    const isServerBot = appUsageSelect?.value === "server_bot";
+
+    if (appInviteGroup) {
+      appInviteGroup.hidden = !isServerBot;
+    }
+
+    if (appInviteInput) {
+      appInviteInput.required = isServerBot;
+
+      if (!isServerBot) {
+        appInviteInput.value = "";
+      }
+    }
+  }
+
+  appUsageSelect?.addEventListener("change", updateAppUsageFields);
+
+  // Set the correct visibility when the page first loads.
+  updateAppUsageFields();
+
   function setPublishStatus(message, type = "info") {
     const status = $("#publishStatus");
     if (!status) return;
@@ -1369,6 +1395,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const name = $("#appName")?.value.trim() || "";
     const inviteUrl = $("#appInvite")?.value.trim() || "";
+    const appUsage = appUsageSelect?.value || "";
     const description = $("#appDescription")?.value.trim() || "";
     const category = $("#appCategory")?.value || "";
     const costField = $("#appCost");
@@ -1388,14 +1415,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const acknowledgement = $("#publishAcknowledgement");
 
-    if (!name || !inviteUrl || !category || !cost) {
+    if (
+      !name ||
+      !appUsage ||
+      (appUsage === "server_bot" && !inviteUrl) ||
+      !category ||
+      !cost
+    ) {
       setPublishStatus("Please complete all required fields.", "error");
       return;
     }
 
-    if (!validDiscordInvite(inviteUrl)) {
+    if (
+      appUsage === "server_bot" &&
+      !validDiscordInvite(inviteUrl)
+    ) {
       setPublishStatus(
         "Enter a valid Discord OAuth2 bot authorization URL.",
+        "error"
+      );
+      return;
+    }
+
+    if (
+      appUsage === "management_app" &&
+      inviteUrl
+    ) {
+      setPublishStatus(
+        "Management APPs should not include an OAuth Invite URL.",
         "error"
       );
       return;
@@ -1418,6 +1465,7 @@ document.addEventListener("DOMContentLoaded", () => {
         method: "POST",
         body: JSON.stringify({
           name,
+          appUsage,
           inviteUrl,
           description,
           category,
@@ -1427,6 +1475,9 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       publishForm.reset();
+
+      // Restore the default Server Bot fields after submission.
+      updateAppUsageFields();
 
       setPublishStatus(
         "Your APP has been submitted for review!",
@@ -2130,44 +2181,45 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#refreshStaffMembers")?.addEventListener("click", loadStaffMembers);
 
   /* =========================================================
-   COMMUNITY LINKS
-========================================================= */
+     COMMUNITY LINKS
+  ========================================================= */
 
-(async () => {
-  const links = new Set([
-    $("#communityInvite"),
-    ...$$("[data-community-invite]")
-  ].filter(Boolean));
+  (async () => {
+    const links = new Set([
+      $("#communityInvite"),
+      ...$$("[data-community-invite]")
+    ].filter(Boolean));
 
-  try {
-    const response = await fetch(
-      `${CONFIG.apiBase}/api/public/community-invite`
-    );
+    try {
+      const response = await fetch(
+        `${CONFIG.apiBase}/api/public/community-invite`
+      );
 
-    if (!response.ok) {
-      throw new Error("Could not load community invite.");
+      if (!response.ok) {
+        throw new Error("Could not load community invite.");
+      }
+
+      const data = await response.json();
+      const invite = data.communityInvite;
+
+      if (
+        typeof invite !== "string" ||
+        !/^https:\/\/(discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9_-]+\/?$/.test(invite)
+      ) {
+        throw new Error("Community invite is missing or invalid.");
+      }
+
+      links.forEach((link) => {
+        link.href = invite;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      });
+
+    } catch (error) {
+      console.warn("Community invite unavailable:", error);
     }
+  })();
 
-    const data = await response.json();
-    const invite = data.communityInvite;
-
-    if (
-      typeof invite !== "string" ||
-      !/^https:\/\/(discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9_-]+\/?$/.test(invite)
-    ) {
-      throw new Error("Community invite is missing or invalid.");
-    }
-
-    links.forEach((link) => {
-      link.href = invite;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-    });
-
-} catch (error) {
-  console.warn("Community invite unavailable:", error);
-}
-})();
   /* =========================================================
      MOBILE NAVIGATION
   ========================================================= */
