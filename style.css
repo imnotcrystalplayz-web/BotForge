@@ -2471,3 +2471,20 @@ body.settings-page main:not(#dashboard).settings-layout {
 
     text-align: left;
 }
+/* STAFF DASHBOARD — EQUAL WIDTH CARDS */
+#staffPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: min(var(--content-width), 92%);
+    margin: 55px auto 90px;
+    text-align: left;
+}
+
+#staffPanel > .dashboard-card,
+#staffPanel > section,
+#staffPanel > form {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
