@@ -1913,6 +1913,7 @@ async function reviewSubmission(
             timestamp,
             timestamp
         ).run();
+    }
 
     await env.DB.prepare(`
         UPDATE submissions
