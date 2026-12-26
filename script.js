@@ -1753,7 +1753,9 @@ document.addEventListener("DOMContentLoaded", () => {
       notifications.forEach((notification) => {
         const item = create("article", "notification-card");
 
-        if (notification.read) item.classList.add("read");
+        const isRead = Boolean(notification.isRead ?? notification.read);
+
+        if (isRead) item.classList.add("read");
 
         item.append(
           create("h3", "", notification.title || "Notification"),
@@ -1765,7 +1767,7 @@ document.addEventListener("DOMContentLoaded", () => {
           )
         );
 
-        if (!notification.read && notification.id) {
+        if (!isRead && notification.id) {
           const markRead = create("button", "button secondary", "Mark as read");
           markRead.type = "button";
 
