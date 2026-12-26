@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
+
+    <meta name="description" content="Explore Discord applications created by developers across the BotForge community.">
+
+    <title>APP Directory | BotForge</title>
+
+    <link rel="icon" type="image/png" sizes="512x512" href="/assets/botforge-icon.png?v=2">
+    <link rel="apple-touch-icon" sizes="512x512" href="/assets/botforge-icon.png?v=2">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loadingScreen" class="loading-screen">
+        <div id="loadingGears" class="loading-gears"></div>
+        <canvas id="loadingParticles"></canvas>
+
+        <div class="loading-content">
+            <div class="loading-icon-wrap">
+                <img src="/assets/botforge-icon.png" alt="BotForge" class="loading-icon">
+            </div>
+
+            <p class="loading-message">Loading BotForge...</p>
+
+            <div class="loading-track">
+                <div class="loading-progress"></div>
+            </div>
+
+            <p class="loading-subtitle">BUILD. SHARE. INNOVATE.</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header>
+        <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="directory.html" aria-current="page">APP Directory</a>
+            <a href="publish.html">Publish</a>
+            <a href="community.html">Community</a>
+            <a href="setting.html">Settings</a>
+
+            <button id="soundToggle" class="sound-toggle" type="button">
+                Sound: OFF
+            </button>
+
+            <button id="loginButton" class="primary" type="button">
+                Login with Discord
+            </button>
+
+            <div id="accountMenu" class="account-menu" hidden>
+                <img
+                    id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar"
+                >
+
+                <span id="accountDisplayName">Account</span>
+
+                <button
+                    id="accountMenuToggle"
+                    type="button"
+                    aria-label="Account menu"
+                >
+                    ⌄
+                </button>
+
+                <div id="accountDropdown" hidden>
+                    <a href="index.html#dashboard">Dashboard</a>
+                    <a href="setting.html">Settings</a>
+                    <button id="logoutButton" type="button">Logout</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- APP DIRECTORY -->
+        <section class="directory-section" id="explore">
+
+            <div class="section-heading">
+                <p class="section-label">DISCOVER</p>
+                <h2>APP Directory</h2>
+
+                <p>
+                    Explore Discord applications created by developers
+                    across the BotForge community.
+                </p>
+            </div>
+
+            <!-- SEARCH AND SORT -->
+            <div class="directory-toolbar">
+                <div class="search-container">
+                    <input
+                        type="search"
+                        id="appSearch"
+                        placeholder="Search applications..."
+                        autocomplete="off"
+                        aria-label="Search applications"
+                    >
+                </div>
+
+                <select id="appSort" aria-label="Sort applications">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="name">Name (A–Z)</option>
+                </select>
+            </div>
+
+            <!-- CATEGORY FILTERS -->
+            <div class="category-filters" id="categoryFilters">
+
+                <button
+                    class="category-filter active"
+                    data-category="all"
+                    type="button"
+                >
+                    All APPs
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="fun"
+                    type="button"
+                >
+                    Fun
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="economy"
+                    type="button"
+                >
+                    Economy
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="ai"
+                    type="button"
+                >
+                    AI
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="server"
+                    type="button"
+                >
+                    Server
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="management"
+                    type="button"
+                >
+                    Management
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="creative"
+                    type="button"
+                >
+                    Creative
+                </button>
+
+                <button
+                    class="category-filter"
+                    data-category="other"
+                    type="button"
+                >
+                    Other
+                </button>
+
+            </div>
+
+            <!-- RESULTS INFORMATION -->
+            <div class="directory-information">
+                <span id="appResultCount">Loading applications...</span>
+            </div>
+
+            <!-- DIRECTORY RESULTS -->
+            <div id="appDirectory" class="app-grid">
+
+                <!-- Applications will be loaded from the Worker API. -->
+
+                <div id="appLoadingState" class="directory-state">
+                    <div class="state-loader"></div>
+                    <h3>Loading APP Directory</h3>
+                    <p>Fetching published applications...</p>
+                </div>
+
+            </div>
+
+            <!-- EMPTY STATE -->
+            <div id="appEmptyState" class="directory-state" hidden>
+                <h3>No applications found</h3>
+                <p>Try another search or category.</p>
+            </div>
+
+            <!-- ERROR STATE -->
+            <div id="appErrorState" class="directory-state" hidden>
+                <h3>Unable to load applications</h3>
+                <p>Please try again later.</p>
+
+                <button
+                    id="retryDirectory"
+                    class="secondary"
+                    type="button"
+                >
+                    Retry
+                </button>
+            </div>
+
+            <!-- PAGINATION -->
+            <div id="appPagination" class="pagination" hidden>
+                <button id="previousPage" type="button">
+                    Previous
+                </button>
+
+                <span id="currentPage">Page 1</span>
+
+                <button id="nextPage" type="button">
+                    Next
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- NOTIFICATION AREA -->
+    <div
+        id="toastContainer"
+        class="toast-container"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-content">
+            <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+            <p>Build. Share. Innovate.</p>
+
+            <div class="footer-links">
+                <a href="index.html">Home</a>
+                <a href="publish.html">Publish</a>
+                <a href="community.html">Community</a>
+                <a href="setting.html">Settings</a>
+            </div>
+
+            <p class="copyright">
+                BotForge Community © 2026
+            </p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
