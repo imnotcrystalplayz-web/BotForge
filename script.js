@@ -935,6 +935,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateAccountUI();
 
+    await loadAppDetail();
+
     if (currentUser) {
       await loadDashboard();
 
@@ -2401,7 +2403,6 @@ $("#discussionLoginButton")?.addEventListener("click", () => {
 
   updateAccountUI();
   checkAccount();
-  loadAppDetail();
 
   console.log("BotForge experience initialized!");
 });
