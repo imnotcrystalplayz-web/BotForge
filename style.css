@@ -2456,3 +2456,18 @@ body.settings-page main:not(#dashboard).settings-layout {
     justify-self: end;
     accent-color: var(--accent);
 }
+
+/* STAFF DASHBOARD — VERTICAL LAYOUT */
+#staffPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+
+    width: min(var(--content-width), 92%);
+    min-height: 0;
+    margin: 55px auto 90px;
+    padding: 0;
+
+    text-align: left;
+}
