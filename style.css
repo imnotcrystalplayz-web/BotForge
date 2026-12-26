@@ -2303,7 +2303,7 @@ footer a:hover {
    SETTINGS PAGE ALIGNMENT OVERRIDE
 ========================================================= */
 
-.settings-page main.settings-layout {
+body.settings-page main:not(#dashboard).settings-layout {
     width: min(1250px, 92%);
     min-height: 0;
     margin: 55px auto 90px;
@@ -2316,14 +2316,14 @@ footer a:hover {
 }
 
 @media (max-width: 1000px) {
-    .settings-page main.settings-layout {
+    body.settings-page main:not(#dashboard).settings-layout {
         grid-template-columns: 1fr;
         gap: 20px;
     }
 }
 
 @media (max-width: 650px) {
-    .settings-page main.settings-layout {
+    body.settings-page main:not(#dashboard).settings-layout {
         width: 94%;
         margin: 30px auto 60px;
         padding: 0;
