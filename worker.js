@@ -39,8 +39,10 @@ const ALLOWED_CATEGORIES = [
     "ai",
     "server",
     "management",
-    "creative"
+    "creative",
+    "other"
 ];
+
 
 const ALLOWED_ROLES = [
     "ADMIN",
@@ -1135,10 +1137,12 @@ function publicApp(app) {
         name: app.name,
         description: app.description || "",
         category: app.category,
+        optionalCategory: app.optional_category || "",
+        appUsage: app.app_usage || "server_bot",
         cost: app.cost,
         botCost: app.cost,
-        inviteUrl: app.invite_url,
-        invite: app.invite_url,
+        inviteUrl: app.invite_url || "",
+        invite: app.invite_url || "",
         owner: app.owner_name || app.owner_username || "BotForge Developer",
         ownerName: app.owner_name || app.owner_username || "BotForge Developer",
         icon: app.icon || "",
@@ -1193,6 +1197,7 @@ function validDiscordInvite(value) {
     }
 }
 
+
 async function createSubmission(request, env, user) {
     const settings = await readSettings(env);
 
@@ -1211,12 +1216,11 @@ async function createSubmission(request, env, user) {
     }
 
     const name = cleanText(body.name, 80);
-    const inviteUrl = cleanText(
-        body.inviteUrl || body.invite,
-        500
-    );
+    const appUsage = cleanText(body.appUsage, 30).toLowerCase();
+    const inviteUrl = cleanText(body.inviteUrl || body.invite, 500);
     const description = cleanText(body.description, 1500);
     const category = cleanText(body.category, 40).toLowerCase();
+    const optionalCategory = cleanText(body.optionalCategory, 40);
     const cost = cleanText(body.cost, 30);
 
     if (name.length < 2) {
@@ -1225,9 +1229,21 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (!validDiscordInvite(inviteUrl)) {
+    if (!["server_bot", "management_app"].includes(appUsage)) {
+        return json({
+            error: "Please select a valid APP usage."
+        }, 400, request, env);
+    }
+
+    if (appUsage === "server_bot" && !validDiscordInvite(inviteUrl)) {
         return json({
             error: "Please provide a valid Discord bot OAuth invite URL."
+        }, 400, request, env);
+    }
+
+    if (appUsage === "management_app" && inviteUrl) {
+        return json({
+            error: "Management APPs must not include a bot OAuth invite URL."
         }, 400, request, env);
     }
 
@@ -1254,11 +1270,18 @@ async function createSubmission(request, env, user) {
         FROM submissions
         WHERE user_id = ?
         AND status = 'pending'
-        AND invite_url = ?
+        AND app_usage = ?
+        AND (
+            (invite_url != '' AND invite_url = ?)
+            OR
+            (invite_url = '' AND app_name = ?)
+        )
         LIMIT 1
     `).bind(
         user.id,
-        inviteUrl
+        appUsage,
+        inviteUrl,
+        name
     ).first();
 
     if (existing) {
@@ -1279,10 +1302,12 @@ async function createSubmission(request, env, user) {
             description,
             category,
             cost,
+            app_usage,
+            optional_category,
             status,
             created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
     `).bind(
         id,
         user.id,
@@ -1291,6 +1316,8 @@ async function createSubmission(request, env, user) {
         description,
         category,
         cost,
+        appUsage,
+        optionalCategory,
         timestamp
     ).run();
 
@@ -1305,7 +1332,7 @@ async function createSubmission(request, env, user) {
         user.id,
         "SUBMISSION_CREATED",
         id,
-        { name, category }
+        { name, category, appUsage, optionalCategory }
     );
 
     return json({
@@ -1315,6 +1342,8 @@ async function createSubmission(request, env, user) {
             id,
             name,
             category,
+            optionalCategory,
+            appUsage,
             cost,
             status: "pending",
             createdAt: timestamp
@@ -1453,7 +1482,9 @@ async function mySubmissions(request, env, user) {
         status: item.status,
         reviewMessage: item.review_message || "",
         createdAt: item.created_at,
-        reviewedAt: item.reviewed_at
+        reviewedAt: item.reviewed_at,
+        appUsage: item.app_usage || "server_bot",
+        optionalCategory: item.optional_category || "",
     }));
 
     return json({
@@ -1771,7 +1802,10 @@ async function staffSubmissions(request, env, user, role) {
             username: item.username,
             displayName: item.display_name,
             discordId: item.discord_id
-        }
+        },
+        appUsage: item.app_usage || "server_bot",
+        optionalCategory: item.optional_category || "",
+
     }));
 
     return json({
@@ -1851,19 +1885,21 @@ async function reviewSubmission(
 
     if (action === "accept") {
         await env.DB.prepare(`
-            INSERT INTO apps (
-                id,
-                owner_id,
-                name,
-                invite_url,
-                description,
-                category,
-                cost,
-                status,
-                created_at,
-                updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
+        INSERT INTO apps (
+        id,
+        owner_id,
+        name,
+        invite_url,
+        description,
+        category,
+        cost,
+        app_usage,
+        optional_category,
+        status,
+        created_at,
+        updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
         `).bind(
             crypto.randomUUID(),
             submission.user_id,
@@ -1872,10 +1908,11 @@ async function reviewSubmission(
             submission.description,
             submission.category,
             submission.cost,
+            submission.app_usage || "server_bot",
+            submission.optional_category || "",
             timestamp,
             timestamp
         ).run();
-    }
 
     await env.DB.prepare(`
         UPDATE submissions
