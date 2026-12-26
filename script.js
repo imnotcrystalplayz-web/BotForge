@@ -1139,7 +1139,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .trim()
           .replace(/\s+/g, "_");
 
-      window.location.href = `/detail/${encodeURIComponent(slug)}`;
+      window.location.href = `/detail?app=${encodeURIComponent(slug)}`;
     });
     
     actions.appendChild(detailsButton);
