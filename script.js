@@ -969,8 +969,13 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href = "index.html";
   }
 
-  $("#loginButton")?.addEventListener("click", startDiscordLogin);
-  $("#discordLoginButton")?.addEventListener("click", startDiscordLogin);
+  $("#loginButton")?.addEventListener("click", () => {
+    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
+  });
+
+  $("#discordLoginButton")?.addEventListener("click", () => {
+    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
+  });
 
   $("#logoutButton")?.addEventListener("click", logout);
   $("#accountLogout")?.addEventListener("click", logout);
