@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +10,33 @@
     <link rel="stylesheet" href="style.css">
 
     <style>
+        .settings-page main.settings-layout {
+            width: min(1250px, 92%);
+            min-height: 0;
+            margin: 55px auto 90px;
+            padding: 0;
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr);
+            align-items: start;
+            justify-content: stretch;
+            text-align: left;
+        }
+
+        @media (max-width: 1000px) {
+            .settings-page main.settings-layout {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .settings-page main.settings-layout {
+                width: 94%;
+                margin: 30px auto 60px;
+                padding: 0;
+            }
+        }
+
         .settings-change-bar {
             position: fixed;
             z-index: 9999;
@@ -92,11 +120,48 @@
 <body class="settings-page">
     <header>
         <a href="index.html" class="logo">BotForge<span>.</span></a>
-        <nav>
+
+        <button id="menuToggle" type="button"
+            aria-label="Open navigation menu"
+            aria-controls="mainNavigation"
+            aria-expanded="false">
+            ☰
+        </button>
+
+        <nav id="mainNavigation">
             <a href="index.html">Home</a>
-            <a href="index.html#explore">Explore Bots</a>
-            <a href="index.html#community">Community</a>
+            <a href="directory.html">APP Directory</a>
+            <a href="publish.html">Publish</a>
+            <a href="community.html">Community</a>
             <a href="setting.html" class="active-link">Settings</a>
+
+            <button id="soundToggle" class="sound-toggle" type="button">
+                Sound: OFF
+            </button>
+
+            <button id="loginButton" class="primary" type="button">
+                Login with Discord
+            </button>
+
+            <div id="accountMenu" class="account-menu" hidden>
+                <img id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar">
+
+                <span id="accountDisplayName">Account</span>
+
+                <button id="accountMenuToggle" type="button"
+                    aria-label="Profile menu"
+                    aria-expanded="false">
+                    ⌄
+                </button>
+
+                <div id="accountDropdown" hidden>
+                    <a href="index.html#dashboard">Dashboard</a>
+                    <a href="setting.html">Settings</a>
+                    <button id="logoutButton" type="button">Logout</button>
+                </div>
+            </div>
         </nav>
     </header>
 
