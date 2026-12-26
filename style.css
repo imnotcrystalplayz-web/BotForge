@@ -2430,3 +2430,29 @@ body.settings-page main:not(#dashboard).settings-layout {
 #ownerSettingsForm button:active {
     transform: scale(0.97);
 }
+
+/* MAINTENANCE MODE ALIGNMENT */
+
+.maintenance-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 10px 0;
+}
+
+.maintenance-toggle-row label {
+    margin: 0;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.maintenance-toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--accent);
+}
