@@ -1419,6 +1419,7 @@ document.addEventListener("DOMContentLoaded", () => {
           cost,
           acknowledgement: acknowledgement?.checked === true
         })
+      });
 
       publishForm.reset();
 
