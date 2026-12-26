@@ -102,14 +102,6 @@
                 Profile
             </button>
 
-            <button type="button" id="staffTab"
-                class="staff-only"
-                data-dashboard-tab="staff"
-                role="tab" aria-selected="false" hidden>
-                Staff Dashboard
-            </button>
-        </div>
-
         <!-- APP ANALYTICS OVERVIEW -->
         <section class="dashboard-panel"
             data-dashboard-panel="overview">
@@ -272,111 +264,6 @@
                     class="form-status" role="status"></p>
 
             </form>
-        </section>
-
-        <!-- STAFF DASHBOARD -->
-        <section class="dashboard-panel staff-only"
-            data-dashboard-panel="staff" hidden>
-
-            <div class="dashboard-card">
-                <h2>Staff Dashboard</h2>
-                <p>Manage project submissions and community staff.</p>
-            </div>
-
-            <!-- Submission Queue -->
-            <div class="dashboard-card">
-                <div class="dashboard-card-header">
-                    <div>
-                        <h3>Submission Queue</h3>
-                        <p>Review projects submitted by users.</p>
-                    </div>
-                    <button id="refreshStaffQueue" type="button" class="staff-refresh-button">
-                        Refresh
-                    </button>
-                </div>
-                <div id="staffQueue">
-                    <p>Loading submissions...</p>
-                </div>
-            </div>
-
-            <!-- Review History -->
-            <div class="dashboard-card">
-                <div class="dashboard-card-header">
-                    <div>
-                        <h3>Review History</h3>
-                        <p>Previously reviewed submissions.</p>
-                    </div>
-                    <button id="refreshStaffHistory" type="button" class="staff-refresh-button">
-                        Refresh
-                    </button>
-                </div>
-                <div id="staffHistory">
-                    <p>Loading review history...</p>
-                </div>
-            </div>
-
-            <!-- Staff Members -->
-            <div class="dashboard-card">
-                <div class="dashboard-card-header">
-                    <div>
-                        <h3>Staff Members</h3>
-                        <p>View and manage staff access.</p>
-                    </div>
-                    <button id="refreshStaffMembers" type="button" class="staff-refresh-button">
-                        Refresh
-                    </button>
-                </div>
-                <div id="staffMembers">
-                    <p>Loading staff members...</p>
-                </div>
-            </div>
-
-            <!-- Owner Settings -->
-            <div class="dashboard-card owner-only">
-                <h3>Community Settings</h3>
-                <p>Manage the public community settings.</p>
-
-                <div id="ownerSettings">
-                    <p>Loading community settings...</p>
-                </div>
-
-                <form id="ownerSettingsForm">
-                    <label for="ownerCommunityName">
-                        Community Name
-                    </label>
-                    <input
-                        id="ownerCommunityName"
-                        type="text"
-                        placeholder="BotForge Community"
-                    >
-
-                    <div class="maintenance-toggle-row">
-                        <label for="ownerMaintenance">
-                            Maintenance Mode
-                        </label>
-                        
-                        <input
-                            id="ownerMaintenance"
-                            type="checkbox"
-                            >
-                    </div>
-
-                    <label for="ownerAnnouncement">
-                        Community Announcement
-                    </label>
-                    <textarea
-                        id="ownerAnnouncement"
-                        rows="4"
-                        placeholder="Write an announcement..."
-                    ></textarea>
-
-                    <button type="submit">
-                        Save Settings
-                    </button>
-
-                    <p id="ownerSettingsStatus" role="status"></p>
-                </form>
-            </div>
         </section>
     </main>
 
