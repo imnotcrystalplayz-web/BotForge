@@ -788,6 +788,10 @@ document.addEventListener("DOMContentLoaded", () => {
     dashboardPath === "/dashboard" ||
     dashboardPath === "/dashboard.html";
 
+  const isStaffPage =
+    dashboardPath === "/staff" ||
+    dashboardPath === "/staff.html";
+
   function getUserRole(user = currentUser) {
     return String(user?.role || user?.permissions?.role || "USER")
       .toUpperCase();
