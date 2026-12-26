@@ -2449,9 +2449,10 @@ body.settings-page main:not(#dashboard).settings-layout {
 }
 
 .maintenance-toggle-row input[type="checkbox"] {
+    display: block;
     width: 18px;
     height: 18px;
-    margin: 0;
+    margin: 0 0 0 auto;
     flex-shrink: 0;
     cursor: pointer;
     accent-color: var(--accent);
