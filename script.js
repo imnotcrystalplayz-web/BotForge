@@ -808,8 +808,6 @@ document.addEventListener("DOMContentLoaded", () => {
     show($("#discordLoginButton"), !loggedIn);
     show($("#accountMenu"), loggedIn);
 
-    // The dashboard is a separate page now.
-    // Never reveal dashboard content on the homepage.
     if (isDashboardPage) {
       show($("#dashboard"), loggedIn);
       show($("#dashboardSignedOut"), !loggedIn);
@@ -827,7 +825,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const avatar = $("#accountAvatar");
 
-     if (avatar) {const avatarUrl = escapeUrl(currentUser?.avatar || currentUser?.avatarUrl || "");
+    if (avatar) {
+      const avatarUrl = escapeUrl(
+        currentUser?.avatar ||
+        currentUser?.avatarUrl ||
+        ""
+      );
 
       if (avatarUrl) {
         avatar.src = avatarUrl;
@@ -1080,8 +1083,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const actions = create("div", "app-card-actions");
 
     const invite = getAppInvite(app);
+    const isServerBot = (app.appUsage || app.app_usage || "server_bot") === "server_bot";
 
-    if (validDiscordInvite(invite)) {
+    if (isServerBot && validDiscordInvite(invite)) {
       const inviteButton = create("a", "button", "Invite APP");
 
       inviteButton.href =
@@ -1162,19 +1166,18 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     const inviteLink = $("#appDetailsInvite");
-    const inviteUrl = getAppInvite(app);
+    const invite = getAppInvite(app);
+    const isServerBot = (app.appUsage || app.app_usage || "server_bot") === "server_bot";
 
     if (inviteLink) {
-      const invite = getAppInvite(app);
-
-      inviteLink.href = validDiscordInvite(invite)
+      inviteLink.href = isServerBot && validDiscordInvite(invite)
         ? `${CONFIG.apiBase}/api/apps/${encodeURIComponent(app.id)}/invite`
         : "#";
 
       inviteLink.target = "_blank";
       inviteLink.rel = "noopener noreferrer";
 
-      show(inviteLink, validDiscordInvite(invite));
+      show(inviteLink, isServerBot && validDiscordInvite(invite));
     }
 
     modal.hidden = false;
@@ -1355,6 +1358,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const appInviteGroup = $("#appInviteGroup");
   const appInviteInput = $("#appInvite");
 
+  // Optional Category controls
+  const appCategorySelect = $("#appCategory");
+  const optionalCategoryGroup = $("#optionalCategoryGroup");
+  const optionalCategoryInput = $("#optionalCategory");
+
   function updateAppUsageFields() {
     const isServerBot = appUsageSelect?.value === "server_bot";
 
@@ -1371,10 +1379,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function updateOptionalCategoryField() {
+    const isOtherCategory = appCategorySelect?.value === "other";
+
+    if (optionalCategoryGroup) {
+      optionalCategoryGroup.hidden = !isOtherCategory;
+    }
+
+    if (optionalCategoryInput && !isOtherCategory) {
+      optionalCategoryInput.value = "";
+    }
+  }
+
   appUsageSelect?.addEventListener("change", updateAppUsageFields);
+  appCategorySelect?.addEventListener("change", updateOptionalCategoryField);
 
   // Set the correct visibility when the page first loads.
   updateAppUsageFields();
+  updateOptionalCategoryField();
 
   function setPublishStatus(message, type = "info") {
     const status = $("#publishStatus");
@@ -1397,7 +1419,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const inviteUrl = $("#appInvite")?.value.trim() || "";
     const appUsage = appUsageSelect?.value || "";
     const description = $("#appDescription")?.value.trim() || "";
-    const category = $("#appCategory")?.value || "";
+    const category = appCategorySelect?.value || "";
+    const optionalCategory =
+      category === "other"
+        ? optionalCategoryInput?.value.trim() || ""
+        : "";
+
     const costField = $("#appCost");
 
     const rawCost = (
@@ -1417,7 +1444,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (
       !name ||
-      !appUsage ||
+      !["server_bot", "management_app"].includes(appUsage) ||
       (appUsage === "server_bot" && !inviteUrl) ||
       !category ||
       !cost
@@ -1469,6 +1496,7 @@ document.addEventListener("DOMContentLoaded", () => {
           inviteUrl,
           description,
           category,
+          optionalCategory,
           cost,
           acknowledgement: acknowledgement?.checked === true
         })
@@ -1476,8 +1504,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       publishForm.reset();
 
-      // Restore the default Server Bot fields after submission.
+      // Restore the default conditional fields after submission.
       updateAppUsageFields();
+      updateOptionalCategoryField();
 
       setPublishStatus(
         "Your APP has been submitted for review!",
@@ -1525,7 +1554,6 @@ document.addEventListener("DOMContentLoaded", () => {
       openDashboardTab(tab.dataset.dashboardTab);
     });
   });
-
 
   /* =========================================================
      DASHBOARD OVERVIEW + APP ANALYTICS
