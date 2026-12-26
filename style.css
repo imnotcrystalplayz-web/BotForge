@@ -2298,3 +2298,34 @@ footer a:hover {
     color: #e6f1ff;
     padding: 10px;
 }
+
+/* =========================================================
+   SETTINGS PAGE ALIGNMENT OVERRIDE
+========================================================= */
+
+.settings-page main.settings-layout {
+    width: min(1250px, 92%);
+    min-height: 0;
+    margin: 55px auto 90px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    justify-content: stretch;
+    text-align: left;
+}
+
+@media (max-width: 1000px) {
+    .settings-page main.settings-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 650px) {
+    .settings-page main.settings-layout {
+        width: 94%;
+        margin: 30px auto 60px;
+        padding: 0;
+    }
+}
