@@ -1132,8 +1132,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const detailsButton = create("button", "button secondary", "Details");
     detailsButton.type = "button";
-    detailsButton.addEventListener("click", () => showAppDetails(app));
+    detailsButton.addEventListener("click", () => {
+      const slug = (app.name || "unnamed")
+          .trim()
+          .replace(/\s+/g, "_");
 
+      window.location.href = `/details/${encodeURIComponent(slug)}`;
+    });
+    
     actions.appendChild(detailsButton);
 
     card.append(header, description, details, actions);
