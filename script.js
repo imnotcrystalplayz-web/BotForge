@@ -976,15 +976,31 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#accountLogout")?.addEventListener("click", logout);
 
   /* =========================================================
-     DASHBOARD ROUTE NAVIGATION
+     PAGE ROUTE NAVIGATION
   ========================================================= */
 
-  $$('a[href="#dashboard"]').forEach((link) => {
-    link.href = "dashboard.html";
-  });
+  const legacyRouteMap = {
+    "#dashboard": "dashboard.html",
+    "dashboard": "dashboard.html",
+    "index.html#dashboard": "dashboard.html",
 
-  $$('a[href="dashboard"]').forEach((link) => {
-    link.href = "dashboard.html";
+    "#explore": "directory.html",
+    "index.html#explore": "directory.html",
+
+    "#publish": "publish.html",
+    "index.html#publish": "publish.html",
+
+    "#community": "community.html",
+    "index.html#community": "community.html"
+  };
+
+  $$("a[href]").forEach((link) => {
+    const href = link.getAttribute("href");
+    const destination = legacyRouteMap[href];
+
+    if (destination) {
+      link.href = destination;
+    }
   });
 
   const dashboardHomeLink = $("#dashboardHomeLink");
@@ -993,7 +1009,7 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     window.location.href = "index.html";
   });
-
+  
   /* =========================================================
      APP DIRECTORY
   ========================================================= */
