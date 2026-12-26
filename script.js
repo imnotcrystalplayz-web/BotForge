@@ -2478,7 +2478,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const upvotes = Number(comment.upvotes || 0);
             const downvotes = Number(comment.downvotes || 0);
-            const myVote = Number(comment.myVote || 0);
+            const myVote = Number(comment.myVote ?? comment.my_vote ?? 0);
 
             const upvoteButton = create(
                 "button",
