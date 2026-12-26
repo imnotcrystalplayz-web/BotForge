@@ -779,9 +779,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentUser = null;
 
+  const dashboardPath = window.location.pathname
+  .replace(/\/+$/, "")
+  .toLowerCase();
+
   const isDashboardPage =
-    window.location.pathname.toLowerCase().endsWith("/dashboard.html") ||
-    window.location.pathname.toLowerCase() === "/dashboard.html";
+    dashboardPath === "/dashboard" ||
+    dashboardPath === "/dashboard.html";
 
   function getUserRole(user = currentUser) {
     return String(user?.role || user?.permissions?.role || "USER")
