@@ -2311,11 +2311,97 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* =========================================================
+   APP DETAILS PAGE
+========================================================= */
+
+async function loadAppDetail() {
+    const loading = $("#appDetailLoading");
+    const error = $("#appDetailError");
+    const content = $("#appDetailContent");
+
+    if (!loading || !content) return;
+
+    const parts = window.location.pathname
+        .split("/")
+        .filter(Boolean);
+
+    const slug = parts[1] || "";
+
+    if (!slug) {
+        show(loading, false);
+        show(error, true);
+        return;
+    }
+
+    try {
+        const result = await api(
+            `/api/apps/slug/${encodeURIComponent(slug)}`
+        );
+
+        const app = result.app;
+
+        if (!app) throw new Error("APP not found.");
+
+        setText("#detailAppName", app.name || "Unnamed APP");
+        setText("#detailAppCreator", app.ownerName || app.owner || "Unknown");
+        setText("#detailAppDescription", app.description || "No description provided.");
+        setText("#detailAppCategory", app.optionalCategory || app.category || "Other");
+
+        setText(
+            "#detailAppUsage",
+            app.appUsage === "management_app"
+                ? "Management APP"
+                : "Server Bot"
+        );
+
+        setText("#detailAppCost", app.cost || "Not specified");
+        setText("#detailAppDate", formatDate(app.createdAt));
+
+        const icon = $("#detailAppIcon");
+        const iconUrl = escapeUrl(app.icon);
+
+        if (icon && iconUrl) {
+            icon.src = iconUrl;
+        }
+
+        const inviteContainer = $("#detailInviteContainer");
+        const inviteButton = $("#detailInviteButton");
+
+        const isServerBot = app.appUsage !== "management_app";
+
+        if (isServerBot && app.inviteUrl) {
+            inviteButton.href =
+                `${CONFIG.apiBase}/api/apps/${encodeURIComponent(app.id)}/invite`;
+
+            show(inviteContainer, true);
+        } else {
+            show(inviteContainer, false);
+        }
+
+        show(loading, false);
+        show(error, false);
+        show(content, true);
+
+    } catch (err) {
+        console.error("APP details error:", err);
+
+        show(loading, false);
+        show(content, false);
+        show(error, true);
+    }
+}
+
+$("#discussionLoginButton")?.addEventListener("click", () => {
+    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
+});
+
+  /* =========================================================
      INITIALIZATION
   ========================================================= */
 
   updateAccountUI();
   checkAccount();
+  loadAppDetail();
 
   console.log("BotForge experience initialized!");
 });
