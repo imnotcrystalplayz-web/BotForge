@@ -2259,11 +2259,42 @@ footer a:hover {
     transform: scale(0.97);
 }
 
-/* TEMPORARY SCREEN VISIBILITY TEST */
-body {
-    opacity: 1 !important;
+/* BOTFORGE APP ANALYTICS DROPDOWN */
+#analyticsAppSelect {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 13px 16px;
+    margin-top: 10px;
+
+    background: #0c1730;
+    color: #e6f1ff;
+
+    border: 1px solid #24518a;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    outline: none;
+    transition: 0.2s ease;
+    color-scheme: dark;
 }
 
-.loading-screen {
-    display: none !important;
+#analyticsAppSelect:hover {
+    border-color: #398cff;
+    background: #11213f;
+}
+
+#analyticsAppSelect:focus {
+    border-color: #398cff;
+    box-shadow: 0 0 0 3px rgba(57, 140, 255, 0.15);
+}
+
+#analyticsAppSelect option {
+    background: #0c1730;
+    color: #e6f1ff;
+    padding: 10px;
 }
