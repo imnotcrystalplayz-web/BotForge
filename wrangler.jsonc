@@ -1,3 +1,4 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "botforge-api",
@@ -23,7 +24,7 @@
     {
       "binding": "DB",
       "database_name": "botforge",
-      "database_id": "2c8620d1-d0d8-4d44-b2fd-dd9707bc2bbc"
+      "database_id": "be9d05fe-b7b5-4bed-9d9c-6b04e6e87740"
     }
   ],
 
@@ -31,7 +32,8 @@
     "d1_databases": [
       {
         "binding": "DB",
-        "database_id": "2c8620d1-d0d8-4d44-b2fd-dd9707bc2bbc"
+        "database_name": "botforge",
+        "database_id": "be9d05fe-b7b5-4bed-9d9c-6b04e6e87740"
       }
     ]
   }
