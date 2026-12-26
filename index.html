@@ -280,7 +280,20 @@
                         <option value="server">Server</option>
                         <option value="management">Management</option>
                         <option value="creative">Creative</option>
+                        <option value="other">Other</option>
                     </select>
+                </div>
+
+                <!-- OPTIONAL CATEGORY: ONLY SHOWN WHEN OTHER IS SELECTED -->
+                <div class="form-group" id="optionalCategoryGroup" hidden>
+                    <label for="optionalCategory">Optional Category</label>
+                    <input
+                        type="text"
+                        id="optionalCategory"
+                        name="optionalCategory"
+                        maxlength="80"
+                        placeholder="Enter your category..."
+                    >
                 </div>
 
                 <div class="form-group">
