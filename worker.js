@@ -194,6 +194,21 @@ if (
 
 /* Public APP details */
 
+/* Public APP details by slug */
+
+if (
+    url.pathname.startsWith("/api/apps/slug/") &&
+    method === "GET"
+) {
+    const slug = decodeURIComponent(
+        url.pathname.split("/")[4] || ""
+    );
+
+    if (slug) {
+        return getAppBySlug(slug, request, env);
+    }
+}
+            
 if (url.pathname.startsWith("/api/apps/") && method === "GET") {
     const id = url.pathname.split("/")[3];
 
@@ -1128,6 +1143,45 @@ async function getApp(id, request, env) {
 
     return json({
         app: publicApp(app)
+    }, 200, request, env);
+}
+
+async function getAppBySlug(slug, request, env) {
+    const result = await env.DB.prepare(`
+        SELECT
+            apps.*,
+            users.display_name AS owner_name,
+            users.username AS owner_username
+        FROM apps
+        LEFT JOIN users
+            ON users.id = apps.owner_id
+        WHERE apps.status = 'published'
+    `).all();
+
+    const normaliseSlug = (value) =>
+        String(value || "")
+            .trim()
+            .replace(/\s+/g, "_")
+            .toLowerCase();
+
+    const matches = (result.results || []).filter(
+        app => normaliseSlug(app.name) === normaliseSlug(slug)
+    );
+
+    if (matches.length === 0) {
+        return json({
+            error: "APP not found."
+        }, 404, request, env);
+    }
+
+    if (matches.length > 1) {
+        return json({
+            error: "Multiple APPs have this name."
+        }, 409, request, env);
+    }
+
+    return json({
+        app: publicApp(matches[0])
     }, 200, request, env);
 }
 
