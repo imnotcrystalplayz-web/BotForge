@@ -242,6 +242,14 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="appUsage">APP Usage *</label>
+                    <select id="appUsage" name="appUsage" required>
+                        <option value="server_bot">Server Bot</option>
+                        <option value="management_app">Management APP</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="appInviteGroup">
                     <label for="appInvite">OAuth Invite URL *</label>
                     <input
                         type="url"
