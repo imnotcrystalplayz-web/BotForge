@@ -42,25 +42,39 @@
         <a href="index.html" class="logo">BotForge<span>.</span></a>
 
         <nav>
-            <a href="#home">Home</a>
-            <a href="#explore">APP Directory</a>
-            <a href="#publish">Publish</a>
-            <a href="#community">Community</a>
+            <a href="index.html" aria-current="page">Home</a>
+            <a href="directory.html">APP Directory</a>
+            <a href="publish.html">Publish</a>
+            <a href="community.html">Community</a>
             <a href="setting.html">Settings</a>
 
-            <button id="soundToggle" class="sound-toggle">Sound: OFF</button>
+            <button id="soundToggle" class="sound-toggle" type="button">
+                Sound: OFF
+            </button>
 
             <button id="loginButton" class="primary" type="button">
                 Login with Discord
             </button>
 
             <div id="accountMenu" class="account-menu" hidden>
-                <img id="accountAvatar" src="/assets/botforge-icon.png" alt="Account avatar">
+                <img
+                    id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar"
+                >
+
                 <span id="accountDisplayName">Account</span>
-                <button id="accountMenuToggle" type="button" aria-label="Account menu">⌄</button>
+
+                <button
+                    id="accountMenuToggle"
+                    type="button"
+                    aria-label="Account menu"
+                >
+                    ⌄
+                </button>
 
                 <div id="accountDropdown" hidden>
-                    <a href="#dashboard">Dashboard</a>
+                    <a href="index.html#dashboard">Dashboard</a>
                     <a href="setting.html">Settings</a>
                     <button id="logoutButton" type="button">Logout</button>
                 </div>
@@ -85,257 +99,17 @@
             </p>
 
             <div class="buttons">
-                <a href="#explore" class="primary">Explore APPs</a>
-                <a href="#publish" class="secondary">Publish an APP</a>
+                <a href="directory.html" class="primary">
+                    Explore APPs
+                </a>
+
+                <a href="publish.html" class="secondary">
+                    Publish an APP
+                </a>
             </div>
         </section>
 
     </main>
-
-    <!-- APP DIRECTORY -->
-    <section class="directory-section" id="explore">
-
-        <div class="section-heading">
-            <p class="section-label">DISCOVER</p>
-            <h2>APP Directory</h2>
-            <p>
-                Explore Discord applications created by developers
-                across the BotForge community.
-            </p>
-        </div>
-
-        <!-- SEARCH -->
-        <div class="directory-toolbar">
-            <div class="search-container">
-                <input
-                    type="search"
-                    id="appSearch"
-                    placeholder="Search applications..."
-                    autocomplete="off"
-                    aria-label="Search applications"
-                >
-            </div>
-
-            <select id="appSort" aria-label="Sort applications">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="name">Name (A–Z)</option>
-            </select>
-        </div>
-
-        <!-- CATEGORY FILTERS -->
-        <div class="category-filters" id="categoryFilters">
-            <button class="category-filter active" data-category="all" type="button">
-                All APPs
-            </button>
-
-            <button class="category-filter" data-category="fun" type="button">
-                Fun
-            </button>
-
-            <button class="category-filter" data-category="economy" type="button">
-                Economy
-            </button>
-
-            <button class="category-filter" data-category="ai" type="button">
-                AI
-            </button>
-
-            <button class="category-filter" data-category="server" type="button">
-                Server
-            </button>
-
-            <button class="category-filter" data-category="management" type="button">
-                Management
-            </button>
-
-            <button class="category-filter" data-category="creative" type="button">
-                Creative
-            </button>
-        </div>
-
-        <!-- DIRECTORY RESULTS -->
-        <div class="directory-information">
-            <span id="appResultCount">Loading applications...</span>
-        </div>
-
-        <div id="appDirectory" class="app-grid">
-
-            <!-- Applications will be loaded from the Worker API. -->
-
-            <div id="appLoadingState" class="directory-state">
-                <div class="state-loader"></div>
-                <h3>Loading APP Directory</h3>
-                <p>Fetching published applications...</p>
-            </div>
-
-        </div>
-
-        <div id="appEmptyState" class="directory-state" hidden>
-            <h3>No applications found</h3>
-            <p>Try another search or category.</p>
-        </div>
-
-        <div id="appErrorState" class="directory-state" hidden>
-            <h3>Unable to load applications</h3>
-            <p>Please try again later.</p>
-            <button id="retryDirectory" class="secondary" type="button">
-                Retry
-            </button>
-        </div>
-
-        <div id="appPagination" class="pagination" hidden>
-            <button id="previousPage" type="button">Previous</button>
-            <span id="currentPage">Page 1</span>
-            <button id="nextPage" type="button">Next</button>
-        </div>
-
-    </section>
-
-    <!-- PUBLISH AN APP -->
-    <section class="publish-section" id="publish">
-
-        <div class="section-heading">
-            <p class="section-label">FOR DEVELOPERS</p>
-            <h2>Publish Your APP</h2>
-            <p>
-                Have a Discord application you'd like to share?
-                Submit it to BotForge for review.
-            </p>
-        </div>
-
-        <div class="publish-container">
-
-            <div class="publish-information">
-                <h3>Share your creation.</h3>
-
-                <p>
-                    Submit your Discord application and let the
-                    BotForge team review it for publication.
-                </p>
-
-                <ul>
-                    <li>Showcase your application</li>
-                    <li>Reach other Discord communities</li>
-                    <li>Create your developer presence</li>
-                    <li>Track your submission status</li>
-                </ul>
-
-                <p class="publish-note">
-                    Accepted applications have a chance to be
-                    published to the BotForge Community Server.
-                </p>
-            </div>
-
-            <form id="publishForm">
-
-                <div class="form-group">
-                    <label for="appName">APP Name *</label>
-                    <input
-                        type="text"
-                        id="appName"
-                        name="appName"
-                        maxlength="80"
-                        placeholder="Your Discord APP name"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="appUsage">APP Usage *</label>
-                    <select id="appUsage" name="appUsage" required>
-                        <option value="server_bot">Server Bot</option>
-                        <option value="management_app">Management APP</option>
-                    </select>
-                </div>
-
-                <div class="form-group" id="appInviteGroup">
-                    <label for="appInvite">OAuth Invite URL *</label>
-                    <input
-                        type="url"
-                        id="appInvite"
-                        name="appInvite"
-                        placeholder="https://discord.com/oauth2/authorize?..."
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="appDescription">Description</label>
-                    <textarea
-                        id="appDescription"
-                        name="appDescription"
-                        maxlength="500"
-                        rows="4"
-                        placeholder="Tell us what your application does..."
-                    ></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="appCategory">Category</label>
-                    <select id="appCategory" name="appCategory">
-                        <option value="fun">Fun</option>
-                        <option value="economy">Economy</option>
-                        <option value="ai">AI</option>
-                        <option value="server">Server</option>
-                        <option value="management">Management</option>
-                        <option value="creative">Creative</option>
-                        <option value="other">Other</option>
-                    </select>
-                </div>
-
-                <!-- OPTIONAL CATEGORY: ONLY SHOWN WHEN OTHER IS SELECTED -->
-                <div class="form-group" id="optionalCategoryGroup" hidden>
-                    <label for="optionalCategory">Optional Category</label>
-                    <input
-                        type="text"
-                        id="optionalCategory"
-                        name="optionalCategory"
-                        maxlength="80"
-                        placeholder="Enter your category..."
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="appCost">Bot Cost *</label>
-                    <select id="appCost" name="appCost" required>
-                        <option value="Free">Free</option>
-                        <option value="Cost">Cost / Paid</option>
-                    </select>
-                </div>
-
-                <label class="acknowledgement">
-                    <input
-                        type="checkbox"
-                        id="publishAcknowledgement"
-                        required
-                    >
-
-                    <span>
-                        I understand that accepted Discord APPs will have
-                        a chance to be published to the BotForge Community Server.
-                    </span>
-                </label>
-
-                <button
-                    type="submit"
-                    id="submitAppButton"
-                    class="primary"
-                >
-                    Request Publishment
-                </button>
-
-                <p id="publishStatus" class="form-status" role="status"></p>
-
-                <p class="form-footnote">
-                    You must log in with Discord before submitting an APP.
-                </p>
-
-            </form>
-
-        </div>
-
-    </section>
 
     <!-- USER DASHBOARD -->
     <section class="dashboard-section" id="dashboard" hidden>
@@ -413,6 +187,7 @@
 
             <div class="dashboard-panel" id="dashboardSubmissions" hidden>
                 <h3>My Submissions</h3>
+
                 <div id="mySubmissions">
                     <p>Your submitted applications will appear here.</p>
                 </div>
@@ -420,6 +195,7 @@
 
             <div class="dashboard-panel" id="dashboardNotifications" hidden>
                 <h3>Notifications</h3>
+
                 <div id="userNotifications">
                     <p>You have no notifications yet.</p>
                 </div>
@@ -431,6 +207,7 @@
                 <form id="profileForm">
                     <div class="form-group">
                         <label for="displayName">BotForge Display Name</label>
+
                         <input
                             type="text"
                             id="displayName"
@@ -482,6 +259,7 @@
 
                 <div id="staffQueue">
                     <h4>Pending APP Submissions</h4>
+
                     <div id="pendingAppList">
                         <p>Submission queue will appear here.</p>
                     </div>
@@ -507,33 +285,6 @@
 
     </section>
 
-    <!-- COMMUNITY -->
-    <section class="community-section" id="community">
-
-        <div class="section-heading">
-            <p class="section-label">CONNECT</p>
-            <h2>Join the Community</h2>
-
-            <p>
-                Meet developers, share projects and discover
-                new ideas with the BotForge community.
-            </p>
-
-            <div class="buttons">
-                <a
-                    href="#"
-                    id="communityInvite"
-                    class="primary"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Join BotForge Community
-                </a>
-            </div>
-        </div>
-
-    </section>
-
     <!-- NOTIFICATION AREA -->
     <div
         id="toastContainer"
@@ -545,13 +296,14 @@
     <!-- FOOTER -->
     <footer>
         <div class="footer-content">
-            <a href="#home" class="logo">BotForge<span>.</span></a>
+            <a href="index.html" class="logo">BotForge<span>.</span></a>
 
             <p>Build. Share. Innovate.</p>
 
             <div class="footer-links">
-                <a href="#explore">APP Directory</a>
-                <a href="#publish">Publish</a>
+                <a href="directory.html">APP Directory</a>
+                <a href="publish.html">Publish</a>
+                <a href="community.html">Community</a>
                 <a href="setting.html">Settings</a>
             </div>
 
