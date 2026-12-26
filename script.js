@@ -1366,7 +1366,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const inviteUrl = $("#appInvite")?.value.trim() || "";
     const description = $("#appDescription")?.value.trim() || "";
     const category = $("#appCategory")?.value || "";
-    const cost = $("#appCost")?.value || "";
+    const costField = $("#appCost");
+
+    const rawCost = (
+      costField?.value ||
+      costField?.selectedOptions?.[0]?.textContent ||
+      ""
+    ).trim().toLowerCase();
+
+    const cost =
+      rawCost === "free"
+      ? "Free"
+      : ["cost", "paid", "cost / paid"].includes(rawCost)
+      ? "Cost"
+      : "";
 
     const acknowledgement = $("#publishAcknowledgement");
 
@@ -1403,9 +1416,9 @@ document.addEventListener("DOMContentLoaded", () => {
           inviteUrl,
           description,
           category,
-          cost
+          cost,
+          acknowledgement: acknowledgement?.checked === true
         })
-      });
 
       publishForm.reset();
 
