@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
+
+    <meta name="description" content="Join the BotForge community, meet developers, share projects, and discover new ideas.">
+
+    <title>Community | BotForge</title>
+
+    <link rel="icon" type="image/png" sizes="512x512" href="/assets/botforge-icon.png?v=2">
+    <link rel="apple-touch-icon" sizes="512x512" href="/assets/botforge-icon.png?v=2">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loadingScreen" class="loading-screen">
+        <div id="loadingGears" class="loading-gears"></div>
+        <canvas id="loadingParticles"></canvas>
+
+        <div class="loading-content">
+            <div class="loading-icon-wrap">
+                <img src="/assets/botforge-icon.png" alt="BotForge" class="loading-icon">
+            </div>
+
+            <p class="loading-message">Loading BotForge...</p>
+
+            <div class="loading-track">
+                <div class="loading-progress"></div>
+            </div>
+
+            <p class="loading-subtitle">BUILD. SHARE. INNOVATE.</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header>
+        <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="directory.html">APP Directory</a>
+            <a href="publish.html">Publish</a>
+            <a href="community.html" aria-current="page">Community</a>
+            <a href="setting.html">Settings</a>
+
+            <button id="soundToggle" class="sound-toggle" type="button">
+                Sound: OFF
+            </button>
+
+            <button id="loginButton" class="primary" type="button">
+                Login with Discord
+            </button>
+
+            <div id="accountMenu" class="account-menu" hidden>
+                <img
+                    id="accountAvatar"
+                    src="/assets/botforge-icon.png"
+                    alt="Account avatar"
+                >
+
+                <span id="accountDisplayName">Account</span>
+
+                <button
+                    id="accountMenuToggle"
+                    type="button"
+                    aria-label="Account menu"
+                >
+                    ⌄
+                </button>
+
+                <div id="accountDropdown" hidden>
+                    <a href="index.html#dashboard">Dashboard</a>
+                    <a href="setting.html">Settings</a>
+                    <button id="logoutButton" type="button">Logout</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- COMMUNITY -->
+        <section class="community-section" id="community">
+
+            <div class="section-heading">
+                <p class="section-label">CONNECT</p>
+
+                <h2>Join the Community</h2>
+
+                <p>
+                    Meet developers, share projects and discover
+                    new ideas with the BotForge community.
+                </p>
+
+                <div class="buttons">
+                    <a
+                        href="#"
+                        id="communityInvite"
+                        class="primary"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Join BotForge Community
+                    </a>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- NOTIFICATION AREA -->
+    <div
+        id="toastContainer"
+        class="toast-container"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-content">
+            <a href="index.html" class="logo">BotForge<span>.</span></a>
+
+            <p>Build. Share. Innovate.</p>
+
+            <div class="footer-links">
+                <a href="index.html">Home</a>
+                <a href="directory.html">APP Directory</a>
+                <a href="publish.html">Publish</a>
+                <a href="setting.html">Settings</a>
+            </div>
+
+            <p class="copyright">
+                BotForge Community © 2026
+            </p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
