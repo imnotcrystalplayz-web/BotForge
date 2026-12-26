@@ -1139,7 +1139,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .trim()
           .replace(/\s+/g, "_");
 
-      window.location.href = `/detail?app=${encodeURIComponent(slug)}`;
+      window.location.href = `/detail/${encodeURIComponent(slug)}`;
     });
     
     actions.appendChild(detailsButton);
@@ -2340,29 +2340,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-        const detailApiUrl =
-            `${CONFIG.apiBase}/api/apps/slug/${encodeURIComponent(slug)}`;
-
-        console.log("FORCING APP API REQUEST:", detailApiUrl);
-
-        const response = await fetch(detailApiUrl, {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            },
-            credentials: "include",
-            cache: "no-store"
-        });
-
-        const result = await response.json();
-
-        console.log("APP API STATUS:", response.status);
-        console.log("APP API RESPONSE:", result);
-
-        if (!response.ok) {
-            throw new Error(result.error || `APP API failed: ${response.status}`);
-        }
-
+      const result = await api(
+        `/api/apps/slug/${encodeURIComponent(slug)}`
+      );
         const app = result.app;
       currentDetailApp = app;
 
