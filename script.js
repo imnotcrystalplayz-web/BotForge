@@ -1,4 +1,5 @@
 
+document.body.classList.add("loaded");
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
