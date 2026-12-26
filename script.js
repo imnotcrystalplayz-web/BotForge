@@ -817,6 +817,15 @@ document.addEventListener("DOMContentLoaded", () => {
       show($("#dashboardSignedOut"), !loggedIn);
     }
 
+    if (isStaffPage) {
+      show($("#staffPanel"), loggedIn && isStaff());
+      show($("#staffDashboardSignedOut"), !loggedIn);
+      show(
+        $("#staffDashboardNoAccess"),
+        loggedIn && !isStaff()
+      );
+    }
+
     const accountName = $("#accountDisplayName");
 
     if (accountName) {
@@ -928,12 +937,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (currentUser) {
       await loadDashboard();
-    }
-  }
 
-  function startDiscordLogin() {
-    window.location.href =
-      `${CONFIG.apiBase}/api/auth/discord`;
+      if (isStaffPage && isStaff()) {
+        await loadStaffPanel();
+      }
+    }
   }
 
   async function logout() {
