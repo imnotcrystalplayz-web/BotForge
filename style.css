@@ -2486,3 +2486,17 @@ body.settings-page main:not(#dashboard).settings-layout {
     max-width: none;
     box-sizing: border-box;
 }
+/* Keep dashboard content full-width */
+#dashboard .dashboard-panel,
+#dashboard [data-dashboard-panel] {
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* Keep the tab row separate from content sizing */
+#dashboard .dashboard-tabs {
+    width: 100%;
+    box-sizing: border-box;
+}
