@@ -2558,6 +2558,10 @@ body.settings-page main:not(#dashboard).settings-layout {
     margin-bottom: 24px;
 }
 
+#discussionComposer[hidden] {
+    display: none;
+}
+
 #discussionComposer textarea,
 .discussion-reply-form textarea,
 .discussion-edit-form textarea {
