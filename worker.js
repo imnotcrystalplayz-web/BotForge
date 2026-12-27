@@ -1359,7 +1359,7 @@ async function listApps(request, env) {
     if (
         category &&
         category !== "all" &&
-        ALLOWED_CATEGORIES.includes(category)
+        /^[a-z0-9_-]{1,40}$/.test(category)
     ) {
         conditions.push(`(
             category = ?
@@ -2291,10 +2291,7 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (
-        !ALLOWED_CATEGORIES.includes(category) ||
-        !/^[a-z0-9_-]{1,40}$/.test(category)
-    ) {
+    if (!/^[a-z0-9_-]{1,40}$/.test(category)) {
         return json({
             error: "Please select a valid APP category."
         }, 400, request, env);
