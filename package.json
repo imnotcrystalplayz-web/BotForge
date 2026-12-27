@@ -1,0 +1,6 @@
+{
+  "name": "botforge",
+  "private": true,
+  "type": "module",
+  "description": "BotForge community platform and Cloudflare Worker"
+}

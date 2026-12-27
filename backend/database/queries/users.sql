@@ -1,0 +1,2 @@
+-- backend/database/queries/users.sql
+-- Migration scaffold. Move verified SQL into this file when the database layer is modularized.
