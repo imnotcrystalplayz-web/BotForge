@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         showMessage(menuStatus, result.configured
           ? "Discord authorization is required before the Developer Menu can be used."
           : "Developer access is active. The separate BotForge Developer Role Discord application still needs to be configured.");
-        authorization.hidden = false;
+        authorization.hidden = !result.configured;
       } else {
         showMessage(menuStatus, "Developer access verified.");
         menuActions.hidden = false;
