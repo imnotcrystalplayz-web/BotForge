@@ -2,13 +2,6 @@ document.body.classList.add("loaded");
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
-  const loginFragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const returnedSession = loginFragment.get("session");
-  if (returnedSession) {
-    localStorage.setItem("botforge_session_token", returnedSession);
-    history.replaceState(null, document.title, window.location.pathname + window.location.search);
-  }
-
   /* =========================================================
      BOTFORGE CONFIGURATION
   ========================================================= */
@@ -26,11 +19,616 @@ document.addEventListener("DOMContentLoaded", () => {
     getArray
   } = window.BotForgeCore;
 
-  const toast = window.BotForgeModules.toast;
+  /* =========================================================
+     GENERAL PAGE SETUP
+  ========================================================= */
 
-  window.BotForgeModules.initializePageEffects({ $, $$, create, toast });
+  document.body.classList.add("loaded");
 
-  window.BotForgeModules.initializeSettings({ CONFIG, $, create, setText, toast });
+  const footerYear = $("#footerYear");
+
+  if (footerYear) {
+    footerYear.textContent = new Date().getFullYear();
+  } else {
+    const footer = $("footer");
+    if (footer) {
+      let yearElement = $(".botforge-footer-year", footer);
+
+      if (!yearElement) {
+        yearElement = create("span", "botforge-footer-year");
+        footer.appendChild(yearElement);
+      }
+
+      yearElement.textContent = ` ${new Date().getFullYear()}`;
+    }
+  }
+
+  /* =========================================================
+     TOAST NOTIFICATIONS
+  ========================================================= */
+
+  let toastTimer;
+
+  function toast(message, type = "info", duration = 3500) {
+    let container = $("#toastContainer");
+
+    if (!container) {
+      container = create("div");
+      container.id = "toastContainer";
+      container.className = "toast-container";
+      document.body.appendChild(container);
+    }
+
+    const item = create("div", `toast toast-${type}`);
+    item.setAttribute("role", "status");
+    item.textContent = String(message);
+
+    container.appendChild(item);
+
+    requestAnimationFrame(() => item.classList.add("show"));
+
+    window.setTimeout(() => {
+      item.classList.remove("show");
+      window.setTimeout(() => item.remove(), 300);
+    }, duration);
+
+    clearTimeout(toastTimer);
+  }
+
+  /* =========================================================
+     LOADING SCREEN
+  ========================================================= */
+
+  const loadingScreen = $("#loadingScreen");
+  const loadingProgress = $(".loading-progress");
+  const loadingGears = $("#loadingGears");
+  const particleCanvas = $("#loadingParticles");
+
+  let particleAnimation = null;
+  let particleRunning = false;
+  let particles = [];
+  let lastParticleTime = 0;
+  let particleSpawnTimer = 0;
+
+  const loadingDuration = 3000 + Math.random() * 2000;
+
+  if (loadingProgress) {
+    loadingProgress.style.animation =
+      `loadingProgress ${loadingDuration}ms linear forwards`;
+  }
+
+  if (loadingGears) {
+    loadingGears.replaceChildren();
+
+    for (let i = 0; i < 8; i++) {
+      const gear = create("span", "loading-gear", "⚙︎");
+
+      const size = 28 + Math.random() * 45;
+      const duration = 4 + Math.random() * 12;
+      const direction = Math.random() > 0.5 ? "normal" : "reverse";
+
+      gear.style.left = `${Math.random() * 100}%`;
+      gear.style.top = `${Math.random() * 100}%`;
+      gear.style.fontSize = `${size}px`;
+      gear.style.opacity = `${0.04 + Math.random() * 0.08}`;
+      gear.style.animationDuration = `${duration}s`;
+      gear.style.animationDirection = direction;
+      gear.style.transform = `rotate(${Math.random() * 360}deg)`;
+
+      loadingGears.appendChild(gear);
+    }
+  }
+
+  if (particleCanvas) {
+    const ctx = particleCanvas.getContext("2d");
+
+    if (ctx) {
+      let canvasWidth = 0;
+      let canvasHeight = 0;
+      let pixelRatio = 1;
+
+      const resizeCanvas = () => {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
+
+        particleCanvas.width = canvasWidth * pixelRatio;
+        particleCanvas.height = canvasHeight * pixelRatio;
+        particleCanvas.style.width = `${canvasWidth}px`;
+        particleCanvas.style.height = `${canvasHeight}px`;
+
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      };
+
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      const spawnParticle = () => {
+        if (particles.length >= 60) return;
+
+        const colors = [
+          "255,255,255",
+          "0,157,255",
+          "128,85,255"
+        ];
+
+        particles.push({
+          x: Math.random() * canvasWidth,
+          y: canvasHeight + 10,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -(0.3 + Math.random() * 1.1),
+          size: 1 + Math.random() * 3,
+          alpha: 0.25 + Math.random() * 0.65,
+          fade: 0.001 + Math.random() * 0.003,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      };
+
+      const drawParticles = (timestamp) => {
+        if (!particleRunning) return;
+
+        const delta = Math.min(timestamp - lastParticleTime, 40);
+        lastParticleTime = timestamp;
+
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        particleSpawnTimer += delta;
+
+        if (particleSpawnTimer >= 100) {
+          spawnParticle();
+          particleSpawnTimer = 0;
+        }
+
+        particles = particles.filter((particle) => {
+          particle.x += particle.vx * (delta / 16);
+          particle.y += particle.vy * (delta / 16);
+          particle.alpha -= particle.fade * (delta / 16);
+          particle.size *= 0.999;
+
+          if (particle.alpha <= 0 || particle.y < -20) return false;
+
+          ctx.beginPath();
+          ctx.arc(
+            particle.x,
+            particle.y,
+            particle.size,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle =
+            `rgba(${particle.color},${particle.alpha})`;
+
+          ctx.fill();
+          return true;
+        });
+
+        particleAnimation = requestAnimationFrame(drawParticles);
+      };
+
+      const startParticles = () => {
+        if (particleRunning || document.hidden) return;
+
+        particleRunning = true;
+        lastParticleTime = performance.now();
+        particleAnimation = requestAnimationFrame(drawParticles);
+      };
+
+      const stopParticles = () => {
+        particleRunning = false;
+
+        if (particleAnimation) {
+          cancelAnimationFrame(particleAnimation);
+          particleAnimation = null;
+        }
+
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopParticles();
+        } else if (loadingScreen && !loadingScreen.classList.contains("hidden")) {
+          startParticles();
+        }
+      });
+
+      startParticles();
+
+      window.addEventListener("beforeunload", stopParticles);
+    }
+  }
+
+  window.setTimeout(() => {
+    if (!loadingScreen) return;
+
+    loadingScreen.classList.add("hidden");
+    particleRunning = false;
+
+    if (particleAnimation) {
+      cancelAnimationFrame(particleAnimation);
+      particleAnimation = null;
+    }
+
+    if (particleCanvas) {
+      const ctx = particleCanvas.getContext("2d");
+      ctx?.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+    }
+
+    particles = [];
+
+    if (loadingGears) loadingGears.replaceChildren();
+
+    window.setTimeout(() => loadingScreen.remove(), 850);
+  }, loadingDuration);
+
+  /* =========================================================
+     SMOOTH SCROLLING
+  ========================================================= */
+
+  $$('a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const targetId = link.getAttribute("href");
+      if (!targetId || targetId === "#") return;
+
+      const target = $(targetId);
+      if (!target) return;
+
+      event.preventDefault();
+
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  });
+
+  $$(".buttons a").forEach((button) => {
+    button.addEventListener("click", () => {
+      button.classList.add("button-clicked");
+
+      window.setTimeout(() => {
+        button.classList.remove("button-clicked");
+      }, 250);
+    });
+  });
+
+  /* =========================================================
+     BACKGROUND MUSIC
+  ========================================================= */
+
+  let soundEnabled = false;
+
+  const backgroundMusic = new Audio("assets/sounds/intro-loop.mp3");
+  backgroundMusic.loop = true;
+  backgroundMusic.volume = 1;
+
+  const soundToggle = $("#soundToggle");
+
+  function updateSoundUI() {
+    if (soundToggle) {
+      soundToggle.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+      soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+
+    if (soundEnabled) {
+      backgroundMusic.play().catch(() => {
+        toast("Tap the sound button again to start music.", "info");
+      });
+    } else {
+      backgroundMusic.pause();
+    }
+
+    updateSoundUI();
+  }
+
+  soundToggle?.addEventListener("click", toggleSound);
+  updateSoundUI();
+
+  /* =========================================================
+     SETTINGS
+  ========================================================= */
+
+  const defaultSettings = {
+    displayName: "",
+    accentColor: "#009dff",
+    backgroundColor: "#080b16",
+    mistEnabled: true,
+    mistSpeed: 50,
+    mistIntensity: 50,
+    fontSize: 100,
+    reduceMotion: false,
+
+    notifications: {
+      announcements: true,
+      submissionUpdates: true,
+      communityUpdates: true
+    },
+
+    visibility: {
+      online: true,
+      joined: true,
+      published: true
+    },
+
+    profileVisibility: "public",
+    landingPage: "home",
+    language: "en",
+    timezone: "Asia/Kuala_Lumpur",
+    directorySort: "newest",
+    confirmActions: true,
+    defaultCategory: "fun",
+    defaultVisibility: "public",
+    codeTheme: "dark",
+    dashboardLayout: "comfortable"
+  };
+
+  const allowedAccents = [
+    "#009dff",
+    "#8055ff",
+    "#e044a7",
+    "#ff4d6d",
+    "#13b8a6",
+    "#f59e0b"
+  ];
+
+  const allowedBackgrounds = [
+    "#080b16",
+    "#0d1020",
+    "#101020",
+    "#120b1b",
+    "#08131b",
+    "#16101b"
+  ];
+
+  function cloneDefaults() {
+    return JSON.parse(JSON.stringify(defaultSettings));
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG.settingsKey));
+
+      if (!saved || typeof saved !== "object") {
+        return cloneDefaults();
+      }
+
+      const settings = {
+        ...cloneDefaults(),
+        ...saved,
+        notifications: {
+          ...defaultSettings.notifications,
+          ...(saved.notifications || {})
+        },
+        visibility: {
+          ...defaultSettings.visibility,
+          ...(saved.visibility || {})
+        }
+      };
+
+      if (!allowedAccents.includes(settings.accentColor)) {
+        settings.accentColor = defaultSettings.accentColor;
+      }
+
+      if (!allowedBackgrounds.includes(settings.backgroundColor)) {
+        settings.backgroundColor = defaultSettings.backgroundColor;
+      }
+
+      settings.codeTheme = "dark";
+
+      return settings;
+    } catch {
+      return cloneDefaults();
+    }
+  }
+
+  let settings = loadSettings();
+
+  function saveSettings(showMessage = true) {
+    try {
+      settings.codeTheme = "dark";
+
+      localStorage.setItem(
+        CONFIG.settingsKey,
+        JSON.stringify(settings)
+      );
+
+      if (showMessage) {
+        setText("#saveStatus", "Settings saved!");
+        toast("Settings saved.", "success");
+      }
+
+      return true;
+    } catch {
+      if (showMessage) toast("Could not save settings.", "error");
+      return false;
+    }
+  }
+
+  
+  function applyAppearance() {
+    document.body.classList.remove("bright-mode");
+
+    document.body.classList.toggle(
+      "mist-disabled",
+      !settings.mistEnabled
+    );
+
+    document.body.classList.toggle(
+      "reduce-motion",
+      Boolean(settings.reduceMotion)
+    );
+
+    const root = document.documentElement;
+
+    root.style.setProperty("--accent", settings.accentColor);
+    root.style.setProperty("--background", settings.backgroundColor);
+    root.style.setProperty("--flow-secondary", settings.accentColor);
+    root.style.setProperty("--flow-tertiary", settings.backgroundColor);
+
+    root.style.setProperty(
+      "--mist-opacity",
+      String(Math.max(0, Math.min(100, settings.mistIntensity)) / 100)
+    );
+
+    root.style.setProperty(
+      "--mist-speed",
+      `${Math.max(1, 101 - Number(settings.mistSpeed || 50))}s`
+    );
+
+    root.style.setProperty(
+      "--font-scale",
+      `${Math.max(80, Math.min(120, settings.fontSize)) / 100}`
+    );
+  }
+
+  function getSettingValue(path) {
+    return path.split(".").reduce((value, key) => value?.[key], settings);
+  }
+
+  function setSettingValue(path, value) {
+    const keys = path.split(".");
+    const lastKey = keys.pop();
+
+    const parent = keys.reduce((object, key) => {
+      if (!object[key] || typeof object[key] !== "object") {
+        object[key] = {};
+      }
+
+      return object[key];
+    }, settings);
+
+    parent[lastKey] = value;
+  }
+
+  const settingFields = {
+    displayName: "displayName",
+    accentColor: "accentColor",
+    backgroundColor: "backgroundColor",
+    mistEnabled: "mistEnabled",
+    mistSpeed: "mistSpeed",
+    mistIntensity: "mistIntensity",
+    fontSize: "fontSize",
+    reduceMotion: "reduceMotion",
+
+    announcements: "notifications.announcements",
+    submissionUpdates: "notifications.submissionUpdates",
+    communityUpdates: "notifications.communityUpdates",
+
+    showOnline: "visibility.online",
+    showJoined: "visibility.joined",
+    showPublished: "visibility.published",
+
+    profileVisibility: "profileVisibility",
+    landingPage: "landingPage",
+    language: "language",
+    timezone: "timezone",
+    directorySort: "directorySort",
+    confirmActions: "confirmActions",
+    defaultCategory: "defaultCategory",
+    defaultVisibility: "defaultVisibility",
+    dashboardLayout: "dashboardLayout"
+  };
+
+  function populateSettings() {
+    Object.entries(settingFields).forEach(([id, path]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+
+      const value = getSettingValue(path);
+
+      if (input.type === "checkbox") {
+        input.checked = Boolean(value);
+      } else if (value !== undefined && value !== null) {
+        input.value = value;
+      }
+    });
+
+    const codeTheme = $("#codeTheme");
+
+    if (codeTheme) {
+      codeTheme.value = "dark";
+      codeTheme.disabled = true;
+    }
+  }
+
+  function connectSettingsInputs() {
+    Object.entries(settingFields).forEach(([id, path]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+
+      const update = () => {
+        const value = input.type === "checkbox"
+          ? input.checked
+          : input.value;
+
+        setSettingValue(path, value);
+
+        if (
+          [
+            "accentColor",
+            "backgroundColor",
+            "mistEnabled",
+            "mistSpeed",
+            "mistIntensity",
+            "fontSize",
+            "reduceMotion"
+          ].includes(path)
+        ) {
+          applyAppearance();
+        }
+
+        saveSettings(false);
+      };
+
+      input.addEventListener("input", update);
+      input.addEventListener("change", update);
+    });
+  }
+
+  function resetAppearance() {
+    settings.accentColor = defaultSettings.accentColor;
+    settings.backgroundColor = defaultSettings.backgroundColor;
+    settings.mistEnabled = defaultSettings.mistEnabled;
+    settings.mistSpeed = defaultSettings.mistSpeed;
+    settings.mistIntensity = defaultSettings.mistIntensity;
+    settings.fontSize = defaultSettings.fontSize;
+    settings.reduceMotion = defaultSettings.reduceMotion;
+
+    populateSettings();
+    applyAppearance();
+    saveSettings();
+
+    toast("Appearance settings reset.", "success");
+  }
+
+  function resetAllSettings() {
+    if (
+      settings.confirmActions &&
+      !window.confirm("Reset all BotForge settings?")
+    ) {
+      return;
+    }
+
+    settings = cloneDefaults();
+
+    populateSettings();
+    applyAppearance();
+    saveSettings();
+
+    toast("All settings have been reset.", "success");
+  }
+
+  $("#resetAppearance")?.addEventListener("click", resetAppearance);
+  $("#resetAllSettings")?.addEventListener("click", resetAllSettings);
+
+  populateSettings();
+  connectSettingsInputs();
+  applyAppearance();
 
   /* =========================================================
      SETTINGS NAVIGATION
@@ -61,7 +659,66 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const api = window.BotForgeModules.api;
+  /* =========================================================
+     API HELPER
+  ========================================================= */
+
+  async function api(path, options = {}) {
+    const controller = new AbortController();
+
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      CONFIG.requestTimeout
+    );
+
+    const headers = new Headers(options.headers || {});
+
+    if (options.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    headers.set("Accept", "application/json");
+
+    try {
+      const response = await fetch(
+        `${CONFIG.apiBase}${path}`,
+        {
+          ...options,
+          headers,
+          credentials: "include",
+          signal: controller.signal
+        }
+      );
+
+      const contentType = response.headers.get("content-type") || "";
+      let result = {};
+
+      if (contentType.includes("application/json")) {
+        result = await response.json();
+      } else {
+        const responseText = await response.text();
+        result = { message: responseText };
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.message ||
+          result.error ||
+          `Request failed (${response.status})`
+        );
+      }
+
+      return result;
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("The request timed out. Please try again.");
+      }
+
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
   /* =========================================================
      ACCOUNT AND DISCORD LOGIN
@@ -88,31 +745,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function isStaff(user = currentUser) {
     return ["OWNER", "MOD", "ADMIN"].includes(getUserRole(user));
-  }
-
-  function getRoleDisplay(user = currentUser) {
-    const role = getUserRole(user);
-    if (role === "OWNER") return "OWNER · FORGER";
-    if (role === "ADMIN") return "ADMIN · FORGER";
-    if (role === "MOD") return "MODERATOR · FORGER";
-    if (role === "DEVELOPER") return "DEVELOPER";
-    return "USER";
-  }
-
-  function updatePublishNavigation() {
-    const isDeveloperOrHigher = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
-    const navigation = $("#mainNavigation");
-    navigation?.querySelectorAll("a").forEach((link) => {
-      if (!link.href.includes("publish.html")) return;
-      link.replaceChildren();
-      link.append(create("span", "", isDeveloperOrHigher ? "Developer" : "Development"));
-      link.append(create("span", "", isDeveloperOrHigher ? "Menu" : "Request"));
-      link.style.display = "inline-grid";
-      link.style.lineHeight = "1.05";
-      link.style.textAlign = "center";
-    });
-    const dashboard = $("#dashboard");
-    if (dashboard) dashboard.querySelectorAll(".dashboard-action-button").forEach((button) => show(button, isDeveloperOrHigher));
   }
 
   function isOwner(user = currentUser) {
@@ -171,11 +803,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const roleLabel = $("#accountRole");
 
     if (roleLabel) {
-      roleLabel.textContent = getRoleDisplay();
+      roleLabel.textContent = getUserRole();
     }
 
     show($("#staffTab"), isStaff());
-    updatePublishNavigation();
     show($("#staffPanel"), isStaff());
 
     const staffOnlyElements = $$(".staff-only");
@@ -258,9 +889,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (isStaffPage && isStaff()) {
         await loadStaffPanel();
       }
-      if (dashboardPath === "/publish" || dashboardPath === "/publish.html") {
-        await loadDeveloperAccess();
-      }
     }
   }
 
@@ -283,7 +911,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     currentUser = null;
-    localStorage.removeItem("botforge_session_token");
     updateAccountUI();
     closeAccountDropdown();
 
@@ -889,114 +1516,11 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Choose a valid Showcasing image source.");
   }
 
-  const developerRequestPanel = $("#developerRequestPanel");
-  const developerRequestForm = $("#developerRequestForm");
-  const developerRequestStatus = $("#developerRequestStatus");
-  const developerAuthorizationPanel = $("#developerRoleAuthorization");
-
-  function setDeveloperRequestStatus(message, type = "info") {
-    if (!developerRequestStatus) return;
-    developerRequestStatus.textContent = message;
-    developerRequestStatus.dataset.type = type;
-    show(developerRequestStatus, Boolean(message));
-  }
-
-  async function loadDeveloperAccess() {
-    if (!developerRequestPanel) return;
-    show(developerRequestPanel, true);
-    show(publishForm, false);
-    if (!currentUser) {
-      show(developerRequestForm, false);
-      setDeveloperRequestStatus("Sign in with Discord to submit a Development Request.");
-      return;
-    }
-    try {
-      const result = await api("/api/me/developer-request");
-      const role = String(result.role || getUserRole()).toUpperCase();
-      const isDeveloper = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(role);
-      const request = result.request;
-      if (!isDeveloper) {
-        show(developerRequestForm, !request || request.status === "declined");
-        show(developerAuthorizationPanel, false);
-        if (request?.status === "pending") {
-          setDeveloperRequestStatus("Your Development Request is awaiting review by the CS Team.");
-        } else if (request?.status === "declined") {
-          setDeveloperRequestStatus(request.reviewMessage || "Your previous request was declined. You may submit another one.");
-        } else {
-          setDeveloperRequestStatus(result.blocked
-            ? "You may prepare a request, but submission is currently blocked by the CS Team."
-            : "Complete the form below to apply for the Developer role.");
-        }
-        return;
-      }
-      show(developerRequestForm, false);
-      if (role === "DEVELOPER" && !result.developerRoleAuthorized) {
-        show(developerAuthorizationPanel, true);
-        setDeveloperRequestStatus("Your Developer Request was accepted. Authorize BotForge Developer Role to unlock Developer Menu.", "success");
-        setText("#developerAuthorizationStatus", result.authorizationConfigured
-          ? "Authorization is required before accessing Developer Menu."
-          : "The CS Team still needs to configure the BotForge Developer Role Discord OAuth application.");
-        return;
-      }
-      show(developerAuthorizationPanel, false);
-      show(publishForm, true);
-      setDeveloperRequestStatus("Developer access confirmed. You can publish and manage your apps below.", "success");
-    } catch (error) {
-      setDeveloperRequestStatus(error.message, "error");
-    }
-  }
-
-  developerRequestForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!currentUser) {
-      setDeveloperRequestStatus("Sign in with Discord before submitting a Development Request.", "error");
-      return;
-    }
-    const submitButton = $("#submitDeveloperRequest");
-    const payload = {
-      fullName: $("#developerFullName")?.value.trim() || "",
-      reason: $("#developerReason")?.value.trim() || "",
-      skills: $("#developerSkills")?.value.trim() || ""
-    };
-    if (submitButton) submitButton.disabled = true;
-    setDeveloperRequestStatus("Submitting your Development Request...");
-    try {
-      await api("/api/me/developer-request", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      developerRequestForm.reset();
-      setDeveloperRequestStatus("Your Development Request has been submitted to the CS Team.", "success");
-      await loadDeveloperAccess();
-    } catch (error) {
-      setDeveloperRequestStatus(error.message, "error");
-    } finally {
-      if (submitButton) submitButton.disabled = false;
-    }
-  });
-
-  $("#authorizeDeveloperRole")?.addEventListener("click", async () => {
-    const button = $("#authorizeDeveloperRole");
-    if (button) button.disabled = true;
-    try {
-      const result = await api("/api/me/developer-role/authorize", { method: "POST" });
-      if (!result.authorizationUrl) throw new Error("Authorization URL was not returned.");
-      window.location.href = result.authorizationUrl;
-    } catch (error) {
-      setText("#developerAuthorizationStatus", error.message);
-      if (button) button.disabled = false;
-    }
-  });
-
   publishForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!currentUser) {
       toast("Log in with Discord before publishing an APP.", "error");
-      return;
-    }
-    if (!["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
-      setPublishStatus("You must be a Developer to publish apps. Submit a Development Request first.", "error");
       return;
     }
 
@@ -1239,7 +1763,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentUser.displayName || currentUser.username
       );
 
-      setText("#dashboardRole", getRoleDisplay());
+      setText("#dashboardRole", getUserRole());
 
       const avatar = $("#dashboardAvatar");
       const avatarUrl = escapeUrl(
@@ -1751,145 +2275,13 @@ document.addEventListener("DOMContentLoaded", () => {
      STAFF PANEL
   ========================================================= */
 
-  async function loadDeveloperRequests() {
-    const container = $("#developerRequests");
-    if (!container || !isStaff()) return;
-    container.replaceChildren(create("p", "", "Loading developer requests..."));
-    try {
-      const result = await api("/api/admin/developer-requests?status=pending");
-      const requests = getArray(result, ["requests", "items"]);
-      container.replaceChildren();
-      if (!requests.length) {
-        container.appendChild(create("p", "empty-state", "No pending Developer Requests."));
-        return;
-      }
-      requests.forEach((request) => {
-        const card = create("article", "staff-submission-card");
-        card.append(
-          create("h3", "", request.fullName || "Unnamed applicant"),
-          create("p", "", "Discord: " + (request.user?.displayName || request.user?.username || "Unknown") + " (" + (request.user?.discordId || "ID unavailable") + ")"),
-          create("p", "", "Why they want to become a Developer: " + request.reason),
-          create("p", "", "What they can do: " + request.skills),
-          create("small", "", "Submitted: " + formatDate(request.createdAt))
-        );
-        const message = create("textarea", "review-message-input");
-        message.placeholder = "Optional message for the applicant...";
-        const actions = create("div", "staff-review-actions");
-        const accept = create("button", "button", "Accept");
-        const decline = create("button", "button danger", "Decline");
-        const block = create("button", "button secondary", "Block Spam");
-        [accept, decline, block].forEach(button => { button.type = "button"; });
-        accept.addEventListener("click", () => reviewDeveloper(request.id, "accept", message.value, [accept, decline, block]));
-        decline.addEventListener("click", () => reviewDeveloper(request.id, "decline", message.value, [accept, decline, block]));
-        block.addEventListener("click", async () => {
-          if (!window.confirm("Block this user from submitting Development Requests for 7 days and clear all their existing requests?")) return;
-          block.disabled = true;
-          try {
-            await api("/api/admin/developer-requests/" + encodeURIComponent(request.id) + "/block-spam", { method: "POST" });
-            toast("Developer Request spam block applied for 7 days.", "success");
-            await loadDeveloperRequests();
-            await loadDeveloperBlocks();
-          } catch (error) {
-            toast(error.message, "error");
-            block.disabled = false;
-          }
-        });
-        actions.append(accept, decline, block);
-        card.append(message, actions);
-        container.appendChild(card);
-      });
-    } catch (error) {
-      container.replaceChildren(create("p", "error-message", error.message));
-    }
-  }
-
-  async function reviewDeveloper(id, action, message, buttons) {
-    buttons.forEach(button => { button.disabled = true; });
-    try {
-      await api("/api/admin/developer-requests/" + encodeURIComponent(id) + "/review", {
-        method: "POST", body: JSON.stringify({ action, message })
-      });
-      toast(action === "accept" ? "Developer role granted." : "Developer Request declined.", "success");
-      await loadDeveloperRequests();
-    } catch (error) {
-      toast(error.message, "error");
-      buttons.forEach(button => { button.disabled = false; });
-    }
-  }
-
-  async function loadDeveloperBlocks() {
-    const container = $("#developerBlocks");
-    if (!container || !isStaff()) return;
-    const query = $("#developerBlockSearch")?.value.trim() || "";
-    container.replaceChildren(create("p", "", "Searching active blocks..."));
-    try {
-      const result = await api("/api/admin/developer-blocks?search=" + encodeURIComponent(query));
-      const blocks = getArray(result, ["blocks", "items"]);
-      container.replaceChildren();
-      if (!blocks.length) {
-        container.appendChild(create("p", "empty-state", "No matching active blocks."));
-        return;
-      }
-      blocks.forEach((entry) => {
-        const card = create("article", "staff-member-card");
-        card.append(
-          create("strong", "", entry.displayName || entry.username),
-          create("p", "", "Discord ID: " + entry.discordId),
-          create("small", "", "Expires: " + new Date(entry.expiresAt * 1000).toLocaleString())
-        );
-        const unblock = create("button", "button secondary", "Unblock");
-        unblock.type = "button";
-        unblock.addEventListener("click", async () => {
-          unblock.disabled = true;
-          try {
-            await api("/api/admin/developer-blocks/" + encodeURIComponent(entry.userId), { method: "DELETE" });
-            toast("Developer Request block removed.", "success");
-            await loadDeveloperBlocks();
-          } catch (error) {
-            toast(error.message, "error");
-            unblock.disabled = false;
-          }
-        });
-        card.appendChild(unblock);
-        container.appendChild(card);
-      });
-    } catch (error) {
-      container.replaceChildren(create("p", "error-message", error.message));
-    }
-  }
-
-  $("[data-developer-staff-tab]").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.developerStaffTab;
-      $("[data-developer-staff-tab]").forEach((item) => {
-        const active = item === tab;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-selected", String(active));
-      });
-      show($("#developerRequestsSection"), target === "requests");
-      show($("#developerBlocksSection"), target === "blocks");
-      if (target === "blocks") loadDeveloperBlocks();
-      else loadDeveloperRequests();
-    });
-  });
-
-  $("#refreshDeveloperRequests")?.addEventListener("click", loadDeveloperRequests);
-  $("#refreshDeveloperBlocks")?.addEventListener("click", loadDeveloperBlocks);
-  let developerBlockSearchTimer = null;
-  $("#developerBlockSearch")?.addEventListener("input", () => {
-    clearTimeout(developerBlockSearchTimer);
-    developerBlockSearchTimer = setTimeout(loadDeveloperBlocks, 250);
-  });
-
   async function loadStaffPanel() {
     if (!isStaff()) return;
 
     await Promise.all([
       loadStaffQueue(),
       loadStaffHistory(),
-      loadStaffMembers(),
-      loadDeveloperRequests(),
-      loadDeveloperBlocks()
+      loadStaffMembers()
     ]);
 
     if (isOwner()) {
