@@ -1132,8 +1132,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const header = create("div", "app-card-header");
     const icon = create("img", "app-icon");
 
-    const iconUrl = escapeUrl(app.iconUrl || app.icon || "");
-
+    const iconUrl = escapeUrl(
+      app.iconUrl
+          ? `${CONFIG.apiBase}${app.iconUrl}`
+          : app.icon || ""
+    );
     if (iconUrl) {
       icon.src = iconUrl;
       icon.alt = `${app.name || "APP"} icon`;
@@ -2556,7 +2559,11 @@ document.addEventListener("DOMContentLoaded", () => {
         setText("#detailAppDate", formatDate(app.createdAt));
 
         const icon = $("#detailAppIcon");
-        const iconUrl = escapeUrl(app.icon);
+        const iconUrl = escapeUrl(
+            app.iconUrl
+                ? `${CONFIG.apiBase}${app.iconUrl}`
+                : app.icon || ""
+        );
 
         if (icon && iconUrl) {
                       icon.src = iconUrl;
