@@ -2677,3 +2677,13 @@ body.settings-page main:not(#dashboard).settings-layout {
         padding-left: 10px;
     }
 }
+
+
+/* Center the stacked Developer navigation labels. */
+.developer-nav-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+}
