@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080b16">
-
     <meta name="description" content="Publish your Discord application on BotForge and share your creation with the community.">
 
     <title>Publish an APP | BotForge</title>
@@ -15,8 +14,6 @@
     <link rel="stylesheet" href="style.css">
 
     <style>
-        /* PUBLISH PAGE ADDITIONS */
-
         .publish-form-section {
             margin-bottom: 26px;
         }
@@ -32,50 +29,107 @@
             margin-bottom: 15px;
         }
 
+        .form-divider {
+            border: 0;
+            border-top: 1px solid rgba(130,150,190,.15);
+            margin: 25px 0;
+        }
+
+        /* CATEGORY PANEL */
+
+        .category-browser {
+            border: 1px solid rgba(130,150,190,.2);
+            border-radius: 12px;
+            padding: 15px;
+            background: rgba(255,255,255,.025);
+        }
+
+        .category-browser-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            opacity: .85;
+        }
+
         .category-selector {
-            display: flex;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
             gap: 9px;
-            margin-top: 12px;
         }
 
         .category-chip {
-            border: 1px solid rgba(130, 150, 190, 0.25);
-            background: rgba(255, 255, 255, 0.035);
+            width: 100%;
+            text-align: left;
+            border: 1px solid rgba(130,150,190,.25);
+            background: rgba(255,255,255,.035);
             color: #cbd5e8;
-            padding: 9px 14px;
-            border-radius: 20px;
+            padding: 11px 13px;
+            border-radius: 9px;
             cursor: pointer;
             font-size: 13px;
-            transition: 0.2s;
+            transition: .2s;
         }
 
         .category-chip:hover {
             border-color: #438dff;
-            background: rgba(67, 141, 255, 0.1);
+            background: rgba(67,141,255,.1);
         }
 
         .category-chip.selected {
             color: #fff;
-            background: rgba(45, 125, 255, 0.2);
+            background: rgba(45,125,255,.2);
             border-color: #438dff;
-            box-shadow: 0 0 12px rgba(45, 125, 255, 0.12);
+            box-shadow: 0 0 12px rgba(45,125,255,.12);
+        }
+
+        .category-chip .category-check {
+            float: right;
+            opacity: 0;
+        }
+
+        .category-chip.selected .category-check {
+            opacity: 1;
+        }
+
+        .selected-category-heading {
+            margin-top: 17px;
+            font-size: 12px;
+            font-weight: 700;
+            opacity: .7;
         }
 
         .selected-categories {
             display: flex;
             flex-wrap: wrap;
             gap: 7px;
-            margin-top: 14px;
+            margin-top: 10px;
+            min-height: 25px;
         }
 
         .selected-category {
-            background: rgba(45, 125, 255, 0.13);
-            border: 1px solid rgba(67, 141, 255, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(45,125,255,.13);
+            border: 1px solid rgba(67,141,255,.4);
             border-radius: 15px;
-            padding: 6px 11px;
+            padding: 6px 10px;
             font-size: 12px;
             color: #a9ceff;
+        }
+
+        .selected-category button {
+            border: 0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0;
+        }
+
+        .category-empty {
+            font-size: 12px;
+            opacity: .5;
         }
 
         .custom-category-row {
@@ -90,8 +144,8 @@
         }
 
         .small-action-button {
-            border: 1px solid rgba(67, 141, 255, 0.5);
-            background: rgba(45, 125, 255, 0.13);
+            border: 1px solid rgba(67,141,255,.5);
+            background: rgba(45,125,255,.13);
             color: #b8d5ff;
             padding: 0 17px;
             border-radius: 8px;
@@ -99,7 +153,46 @@
         }
 
         .small-action-button:hover {
-            background: rgba(45, 125, 255, 0.25);
+            background: rgba(45,125,255,.25);
+        }
+
+        /* IMAGE SYSTEMS */
+
+        .image-system {
+            border: 1px solid rgba(130,150,190,.2);
+            border-radius: 12px;
+            padding: 17px;
+            margin-top: 17px;
+            background: rgba(255,255,255,.025);
+        }
+
+        .image-system-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .image-system-header h4 {
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .image-system-description {
+            font-size: 12px;
+            opacity: .65;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .image-system-label {
+            font-size: 10px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            background: rgba(67,141,255,.13);
+            color: #a9ceff;
+            white-space: nowrap;
         }
 
         .image-source-tabs {
@@ -112,31 +205,32 @@
             flex: 1;
             padding: 11px;
             border-radius: 9px;
-            border: 1px solid rgba(130, 150, 190, 0.25);
-            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(130,150,190,.25);
+            background: rgba(255,255,255,.035);
             color: #cbd5e8;
             cursor: pointer;
         }
 
         .image-source-tab.active {
             border-color: #438dff;
-            background: rgba(45, 125, 255, 0.16);
+            background: rgba(45,125,255,.16);
             color: #fff;
         }
 
         .image-upload-area {
-            border: 1px dashed rgba(100, 150, 220, 0.5);
-            background: rgba(255, 255, 255, 0.025);
+            display: block;
+            border: 1px dashed rgba(100,150,220,.5);
+            background: rgba(255,255,255,.025);
             border-radius: 12px;
             padding: 25px 16px;
             text-align: center;
             cursor: pointer;
-            transition: 0.2s;
+            transition: .2s;
         }
 
         .image-upload-area:hover {
             border-color: #438dff;
-            background: rgba(45, 125, 255, 0.07);
+            background: rgba(45,125,255,.07);
         }
 
         .image-upload-icon {
@@ -151,16 +245,16 @@
 
         .image-upload-area p {
             font-size: 12px;
-            opacity: 0.65;
+            opacity: .65;
         }
 
         .image-preview-container {
             display: none;
             margin-top: 16px;
             padding: 15px;
-            border: 1px solid rgba(130, 150, 190, 0.2);
+            border: 1px solid rgba(130,150,190,.2);
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.025);
+            background: rgba(255,255,255,.025);
         }
 
         .image-preview-container.visible {
@@ -174,13 +268,13 @@
             object-fit: contain;
             margin: 0 auto 12px;
             border-radius: 12px;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0,0,0,.3);
         }
 
         .image-preview-info {
             text-align: center;
             font-size: 12px;
-            opacity: 0.7;
+            opacity: .7;
             overflow-wrap: anywhere;
         }
 
@@ -188,7 +282,7 @@
             display: block;
             margin: 12px auto 0;
             background: transparent;
-            border: 1px solid rgba(255, 100, 100, 0.4);
+            border: 1px solid rgba(255,100,100,.4);
             color: #ff9999;
             padding: 7px 13px;
             border-radius: 7px;
@@ -206,9 +300,9 @@
 
         .bps-information {
             padding: 14px;
-            border: 1px solid rgba(67, 141, 255, 0.2);
+            border: 1px solid rgba(67,141,255,.2);
             border-radius: 10px;
-            background: rgba(45, 125, 255, 0.045);
+            background: rgba(45,125,255,.045);
             margin-top: 16px;
         }
 
@@ -220,28 +314,22 @@
 
         .bps-information p {
             font-size: 12px;
-            opacity: 0.7;
+            opacity: .7;
             line-height: 1.6;
         }
 
         .image-default-notice {
             margin-top: 12px;
             font-size: 12px;
-            opacity: 0.65;
+            opacity: .65;
             line-height: 1.6;
-        }
-
-        .form-divider {
-            border: 0;
-            border-top: 1px solid rgba(130, 150, 190, 0.15);
-            margin: 25px 0;
         }
 
         .character-counter {
             display: block;
             text-align: right;
             font-size: 11px;
-            opacity: 0.55;
+            opacity: .55;
             margin-top: 5px;
         }
 
@@ -261,6 +349,11 @@
             .image-preview {
                 width: 140px;
                 height: 140px;
+            }
+
+            .image-system-header {
+                align-items: flex-start;
+                flex-direction: column;
             }
         }
     </style>
@@ -312,26 +405,15 @@
             </button>
 
             <div id="accountMenu" class="account-menu" hidden>
-                <img
-                    id="accountAvatar"
-                    src="/assets/botforge-icon.png"
-                    alt="Account avatar"
-                >
-
+                <img id="accountAvatar" src="/assets/botforge-icon.png" alt="Account avatar">
                 <span id="accountDisplayName">Account</span>
 
-                <button
-                    id="accountMenuToggle"
-                    type="button"
-                    aria-label="Account menu"
-                >
+                <button id="accountMenuToggle" type="button" aria-label="Account menu">
                     ⌄
                 </button>
 
                 <div id="accountDropdown" hidden>
-                    <a href="staff.html" class="staff-only" hidden>
-                        Staff Dashboard
-                    </a>
+                    <a href="staff.html" class="staff-only" hidden>Staff Dashboard</a>
                     <a href="/dashboard">Dashboard</a>
                     <a href="setting.html">Settings</a>
                     <button id="logoutButton" type="button">Logout</button>
@@ -341,13 +423,11 @@
     </header>
 
     <main>
-
         <section class="publish-section" id="publish">
 
             <div class="section-heading">
                 <p class="section-label">FOR DEVELOPERS</p>
                 <h2>Publish Your APP</h2>
-
                 <p>
                     Have a Discord application you'd like to share?
                     Submit it to BotForge for review.
@@ -381,10 +461,8 @@
                 <!-- PUBLISH FORM -->
                 <form id="publishForm">
 
-                    <!-- APP NAME -->
                     <div class="form-group">
                         <label for="appName">APP Name *</label>
-
                         <input
                             type="text"
                             id="appName"
@@ -395,20 +473,16 @@
                         >
                     </div>
 
-                    <!-- APP USAGE -->
                     <div class="form-group">
                         <label for="appUsage">APP Usage *</label>
-
                         <select id="appUsage" name="appUsage" required>
                             <option value="server_bot">Server Bot</option>
                             <option value="management_app">Management APP</option>
                         </select>
                     </div>
 
-                    <!-- INVITE URL -->
                     <div class="form-group" id="appInviteGroup">
                         <label for="appInvite">OAuth Invite URL *</label>
-
                         <input
                             type="url"
                             id="appInvite"
@@ -418,10 +492,8 @@
                         >
                     </div>
 
-                    <!-- DESCRIPTION -->
                     <div class="form-group">
                         <label for="appDescription">Description</label>
-
                         <textarea
                             id="appDescription"
                             name="appDescription"
@@ -441,49 +513,62 @@
                     <div class="publish-form-section">
 
                         <h3>Categories</h3>
-
                         <p>
-                            Select every category that describes your application.
-                            You can select multiple categories.
+                            Browse the available categories and select
+                            every category that describes your application.
                         </p>
 
-                        <div class="category-selector" id="categorySelector">
+                        <div class="category-browser">
 
-                            <button type="button" class="category-chip" data-category="fun">
-                                #fun
-                            </button>
+                            <div class="category-browser-title">
+                                AVAILABLE CATEGORIES
+                            </div>
 
-                            <button type="button" class="category-chip" data-category="economy">
-                                #economy
-                            </button>
+                            <div class="category-selector" id="categorySelector">
 
-                            <button type="button" class="category-chip" data-category="ai">
-                                #ai
-                            </button>
+                                <button type="button" class="category-chip" data-category="fun">
+                                    #fun <span class="category-check">✓</span>
+                                </button>
 
-                            <button type="button" class="category-chip" data-category="server">
-                                #server
-                            </button>
+                                <button type="button" class="category-chip" data-category="economy">
+                                    #economy <span class="category-check">✓</span>
+                                </button>
 
-                            <button type="button" class="category-chip" data-category="management">
-                                #management
-                            </button>
+                                <button type="button" class="category-chip" data-category="ai">
+                                    #ai <span class="category-check">✓</span>
+                                </button>
 
-                            <button type="button" class="category-chip" data-category="creative">
-                                #creative
-                            </button>
+                                <button type="button" class="category-chip" data-category="server">
+                                    #server <span class="category-check">✓</span>
+                                </button>
 
-                            <button type="button" class="category-chip" data-category="other">
-                                #other
-                            </button>
+                                <button type="button" class="category-chip" data-category="management">
+                                    #management <span class="category-check">✓</span>
+                                </button>
+
+                                <button type="button" class="category-chip" data-category="creative">
+                                    #creative <span class="category-check">✓</span>
+                                </button>
+
+                                <button type="button" class="category-chip" data-category="other">
+                                    #other <span class="category-check">✓</span>
+                                </button>
+
+                            </div>
+
+                            <div class="selected-category-heading">
+                                SELECTED CATEGORIES
+                            </div>
+
+                            <div
+                                class="selected-categories"
+                                id="selectedCategories"
+                                aria-live="polite"
+                            >
+                                <span class="category-empty">No categories selected yet.</span>
+                            </div>
 
                         </div>
-
-                        <div
-                            class="selected-categories"
-                            id="selectedCategories"
-                            aria-live="polite"
-                        ></div>
 
                         <div class="custom-category-row">
                             <input
@@ -503,12 +588,11 @@
                         </div>
 
                         <p class="image-default-notice">
-                            All selected categories are equally important.
-                            Category tags on published apps will link to their
-                            corresponding category tabs.
+                            All categories are equally important.
+                            Category tags on published apps will link to
+                            their corresponding category tabs.
                         </p>
 
-                        <!-- Compatibility fields for existing API -->
                         <select id="appCategory" name="appCategory" hidden>
                             <option value="fun">Fun</option>
                             <option value="economy">Economy</option>
@@ -537,159 +621,211 @@
 
                     <hr class="form-divider">
 
-                    <!-- APP IMAGE -->
+                    <!-- BOTCON IMAGES -->
                     <div class="publish-form-section">
 
-                        <h3>APP Image</h3>
-
+                        <h3>BotCon Images</h3>
                         <p>
-                            Give your application its own identity.
-                            Upload an image or embed an image URL.
+                            BotCon images use their own independent image
+                            storage and indexing system.
                         </p>
 
-                        <div class="image-source-tabs">
+                        <div class="image-system">
 
-                            <button
-                                type="button"
-                                class="image-source-tab active"
-                                id="uploadTab"
-                            >
-                                Upload Image
-                            </button>
+                            <div class="image-system-header">
+                                <h4>BotCon Image Storage</h4>
+                                <span class="image-system-label">SEPARATE SYSTEM</span>
+                            </div>
 
-                            <button
-                                type="button"
-                                class="image-source-tab"
-                                id="urlTab"
-                            >
-                                Image URL
-                            </button>
-
-                        </div>
-
-                        <!-- FILE UPLOAD -->
-                        <div id="uploadPanel">
-
-                            <label
-                                class="image-upload-area"
-                                for="appImageFile"
-                                id="imageUploadArea"
-                            >
-                                <div class="image-upload-icon">＋</div>
-
-                                <strong>Select an image</strong>
-
-                                <p>
-                                    Choose an image from your device.
-                                </p>
-
-                                <p>
-                                    PNG, JPG, JPEG, WebP or GIF
-                                </p>
-                            </label>
-
-                            <input
-                                type="file"
-                                id="appImageFile"
-                                name="appImageFile"
-                                accept="image/png,image/jpeg,image/webp,image/gif"
-                                hidden
-                            >
-
-                        </div>
-
-                        <!-- IMAGE URL -->
-                        <div id="urlPanel" hidden>
+                            <p class="image-system-description">
+                                Images registered for BotCon will be stored
+                                independently from app showcasing images.
+                                Their atlas positions and records will not
+                                share the showcasing image index.
+                            </p>
 
                             <div class="form-group">
-                                <label for="appImageUrl">Image URL</label>
+                                <label for="botconImageResolution">
+                                    BotCon Image Resolution
+                                </label>
+
+                                <select
+                                    id="botconImageResolution"
+                                    name="botconImageResolution"
+                                >
+                                    <option value="64">64 × 64</option>
+                                    <option value="128">128 × 128</option>
+                                    <option value="256">256 × 256</option>
+                                    <option value="512" selected>512 × 512</option>
+                                </select>
+                            </div>
+
+                            <div class="bps-information">
+                                <strong>BotCon Pixel Storage</strong>
+                                <p>
+                                    BotCon image records will use their own
+                                    storage namespace and atlas indexing.
+                                    This is a separate system from showcasing.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <input
+                            type="hidden"
+                            id="botconImageSourceType"
+                            name="botconImageSourceType"
+                            value="default"
+                        >
+
+                    </div>
+
+                    <hr class="form-divider">
+
+                    <!-- SHOWCASING IMAGES -->
+                    <div class="publish-form-section">
+
+                        <h3>Showcasing Images</h3>
+                        <p>
+                            Add an image to represent your application
+                            in the BotForge directory and detail page.
+                        </p>
+
+                        <div class="image-system">
+
+                            <div class="image-system-header">
+                                <h4>APP Showcase Image</h4>
+                                <span class="image-system-label">SEPARATE SYSTEM</span>
+                            </div>
+
+                            <p class="image-system-description">
+                                These images use a separate storage system
+                                from BotCon Images.
+                            </p>
+
+                            <div class="image-source-tabs">
+
+                                <button
+                                    type="button"
+                                    class="image-source-tab active"
+                                    id="uploadTab"
+                                >
+                                    Upload Image
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="image-source-tab"
+                                    id="urlTab"
+                                >
+                                    Image URL
+                                </button>
+
+                            </div>
+
+                            <div id="uploadPanel">
+
+                                <label
+                                    class="image-upload-area"
+                                    for="appImageFile"
+                                    id="imageUploadArea"
+                                >
+                                    <div class="image-upload-icon">＋</div>
+                                    <strong>Select an image</strong>
+                                    <p>Choose an image from your device.</p>
+                                    <p>PNG, JPG, JPEG, WebP or GIF</p>
+                                </label>
 
                                 <input
-                                    type="url"
-                                    id="appImageUrl"
-                                    name="appImageUrl"
-                                    placeholder="https://example.com/image.png"
+                                    type="file"
+                                    id="appImageFile"
+                                    name="appImageFile"
+                                    accept="image/png,image/jpeg,image/webp,image/gif"
+                                    hidden
                                 >
+
+                            </div>
+
+                            <div id="urlPanel" hidden>
+                                <div class="form-group">
+                                    <label for="appImageUrl">Image URL</label>
+                                    <input
+                                        type="url"
+                                        id="appImageUrl"
+                                        name="appImageUrl"
+                                        placeholder="https://example.com/image.png"
+                                    >
+                                </div>
+
+                                <p class="image-default-notice">
+                                    Paste a direct image link.
+                                    It will be previewed before publishing.
+                                </p>
+                            </div>
+
+                            <div
+                                class="image-preview-container"
+                                id="imagePreviewContainer"
+                            >
+                                <img
+                                    id="imagePreview"
+                                    class="image-preview"
+                                    alt="APP showcase preview"
+                                >
+
+                                <p
+                                    class="image-preview-info"
+                                    id="imagePreviewInfo"
+                                >
+                                    Image preview
+                                </p>
+
+                                <button
+                                    type="button"
+                                    class="image-remove-button"
+                                    id="removeImageButton"
+                                >
+                                    Remove Image
+                                </button>
+                            </div>
+
+                            <div class="image-resolution-row form-group">
+                                <label for="imageResolution">
+                                    Showcasing Image Resolution
+                                </label>
+
+                                <select id="imageResolution" name="imageResolution">
+                                    <option value="64">64 × 64</option>
+                                    <option value="128">128 × 128</option>
+                                    <option value="256">256 × 256</option>
+                                    <option value="512" selected>512 × 512</option>
+                                </select>
+                            </div>
+
+                            <div class="bps-information">
+                                <strong>Showcasing Pixel Storage (BPS)</strong>
+                                <p>
+                                    Showcasing images will use their own
+                                    encoding, optimization, storage and
+                                    reconstruction records, independently
+                                    from BotCon Images.
+                                </p>
                             </div>
 
                             <p class="image-default-notice">
-                                Paste a direct link to an image. The image
-                                will be loaded and previewed before publishing.
+                                No custom image? Your Discord profile picture
+                                will automatically be used as the default
+                                APP showcasing image.
                             </p>
 
-                        </div>
-
-                        <!-- IMAGE PREVIEW -->
-                        <div
-                            class="image-preview-container"
-                            id="imagePreviewContainer"
-                        >
-
-                            <img
-                                id="imagePreview"
-                                class="image-preview"
-                                alt="APP image preview"
+                            <input
+                                type="hidden"
+                                id="imageSourceType"
+                                name="imageSourceType"
+                                value="default"
                             >
 
-                            <p
-                                class="image-preview-info"
-                                id="imagePreviewInfo"
-                            >
-                                Image preview
-                            </p>
-
-                            <button
-                                type="button"
-                                class="image-remove-button"
-                                id="removeImageButton"
-                            >
-                                Remove Image
-                            </button>
-
                         </div>
-
-                        <!-- RESOLUTION -->
-                        <div class="image-resolution-row form-group">
-
-                            <label for="imageResolution">
-                                Image Resolution
-                            </label>
-
-                            <select id="imageResolution" name="imageResolution">
-                                <option value="256">256 × 256</option>
-                                <option value="512" selected>512 × 512</option>
-                                <option value="1024">1024 × 1024</option>
-                                <option value="2048">2048 × 2048</option>
-                            </select>
-
-                        </div>
-
-                        <!-- BPS INFORMATION -->
-                        <div class="bps-information">
-
-                            <strong>BotForge Pixel Storage (BPS)</strong>
-
-                            <p>
-                                Uploaded images and image URLs are intended
-                                to use the same image-processing system.
-                                BPS will handle encoding, optimization,
-                                storage and reconstruction.
-                            </p>
-
-                        </div>
-
-                        <p class="image-default-notice">
-                            No custom image? Your Discord profile picture
-                            will automatically be used as the default APP image.
-                        </p>
-
-                        <!-- Future backend integration fields -->
-                        <input
-                            type="hidden"
-                            id="imageSourceType"
-                            name="imageSourceType"
-                            value="default"
-                        >
 
                     </div>
 
@@ -707,7 +843,6 @@
 
                     <!-- ACKNOWLEDGEMENT -->
                     <label class="acknowledgement">
-
                         <input
                             type="checkbox"
                             id="publishAcknowledgement"
@@ -718,10 +853,8 @@
                             I understand that accepted Discord APPs will have
                             a chance to be published to the BotForge Community Server.
                         </span>
-
                     </label>
 
-                    <!-- SUBMIT -->
                     <button
                         type="submit"
                         id="submitAppButton"
@@ -745,7 +878,6 @@
             </div>
 
         </section>
-
     </main>
 
     <!-- NOTIFICATION AREA -->
@@ -759,7 +891,6 @@
     <!-- FOOTER -->
     <footer>
         <div class="footer-content">
-
             <a href="index.html" class="logo">BotForge<span>.</span></a>
 
             <p>Build. Share. Innovate.</p>
@@ -774,7 +905,6 @@
             <p class="copyright">
                 BotForge Community © 2026
             </p>
-
         </div>
     </footer>
 
@@ -784,64 +914,43 @@
 
         const categories = new Set();
 
-        const categorySelector =
-            document.getElementById("categorySelector");
+        const categorySelector = document.getElementById("categorySelector");
+        const selectedCategories = document.getElementById("selectedCategories");
+        const appCategories = document.getElementById("appCategories");
+        const appCategory = document.getElementById("appCategory");
+        const optionalCategory = document.getElementById("optionalCategory");
+        const customCategoryInput = document.getElementById("customCategoryInput");
 
-        const selectedCategories =
-            document.getElementById("selectedCategories");
+        const description = document.getElementById("appDescription");
+        const descriptionCount = document.getElementById("descriptionCount");
 
-        const appCategories =
-            document.getElementById("appCategories");
+        const uploadTab = document.getElementById("uploadTab");
+        const urlTab = document.getElementById("urlTab");
+        const uploadPanel = document.getElementById("uploadPanel");
+        const urlPanel = document.getElementById("urlPanel");
 
-        const appCategory =
-            document.getElementById("appCategory");
+        const imageFile = document.getElementById("appImageFile");
+        const imageUrl = document.getElementById("appImageUrl");
 
-        const optionalCategory =
-            document.getElementById("optionalCategory");
-
-        const customCategoryInput =
-            document.getElementById("customCategoryInput");
-
-        const description =
-            document.getElementById("appDescription");
-
-        const descriptionCount =
-            document.getElementById("descriptionCount");
-
-        const uploadTab =
-            document.getElementById("uploadTab");
-
-        const urlTab =
-            document.getElementById("urlTab");
-
-        const uploadPanel =
-            document.getElementById("uploadPanel");
-
-        const urlPanel =
-            document.getElementById("urlPanel");
-
-        const imageFile =
-            document.getElementById("appImageFile");
-
-        const imageUrl =
-            document.getElementById("appImageUrl");
-
-        const imagePreview =
-            document.getElementById("imagePreview");
-
-        const imagePreviewContainer =
-            document.getElementById("imagePreviewContainer");
-
-        const imagePreviewInfo =
-            document.getElementById("imagePreviewInfo");
-
-        const imageSourceType =
-            document.getElementById("imageSourceType");
+        const imagePreview = document.getElementById("imagePreview");
+        const imagePreviewContainer = document.getElementById("imagePreviewContainer");
+        const imagePreviewInfo = document.getElementById("imagePreviewInfo");
+        const imageSourceType = document.getElementById("imageSourceType");
 
         let currentImageObjectURL = null;
         let currentImageSource = "default";
 
         // CATEGORY SYSTEM
+
+        const standardCategories = [
+            "fun",
+            "economy",
+            "ai",
+            "server",
+            "management",
+            "creative",
+            "other"
+        ];
 
         function normalizeCategory(value) {
             return value
@@ -855,40 +964,46 @@
 
             selectedCategories.innerHTML = "";
 
+            if (categories.size === 0) {
+                const empty = document.createElement("span");
+                empty.className = "category-empty";
+                empty.textContent = "No categories selected yet.";
+                selectedCategories.appendChild(empty);
+            }
+
             for (const category of categories) {
 
                 const tag = document.createElement("span");
-
                 tag.className = "selected-category";
-                tag.textContent = "#" + category;
 
+                const text = document.createElement("span");
+                text.textContent = "#" + category;
+
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.textContent = "×";
+                remove.setAttribute("aria-label", "Remove category " + category);
+
+                remove.addEventListener("click", () => {
+                    removeCategory(category);
+                });
+
+                tag.append(text, remove);
                 selectedCategories.appendChild(tag);
             }
 
-            appCategories.value =
-                JSON.stringify([...categories]);
+            appCategories.value = JSON.stringify([...categories]);
 
-            // Compatibility with the existing single-category API.
-            // The full multi-category list is kept separately.
             const firstCategory = [...categories][0] || "fun";
-
-            appCategory.value = firstCategory;
+            appCategory.value = standardCategories.includes(firstCategory)
+                ? firstCategory
+                : "other";
 
             const customCategories = [...categories].filter(category => {
-                return ![
-                    "fun",
-                    "economy",
-                    "ai",
-                    "server",
-                    "management",
-                    "creative",
-                    "other"
-                ].includes(category);
+                return !standardCategories.includes(category);
             });
 
-            optionalCategory.value =
-                customCategories.join(", ");
-
+            optionalCategory.value = customCategories.join(", ");
         }
 
         function addCategory(value) {
@@ -906,25 +1021,29 @@
 
             categories.add(category);
 
-            const existingButton = [
+            let button = [
                 ...categorySelector.querySelectorAll("[data-category]")
-            ].find(button => {
-                return button.dataset.category === category;
-            });
+            ].find(item => item.dataset.category === category);
 
-            if (existingButton) {
-                existingButton.classList.add("selected");
-            } else {
+            if (!button) {
 
-                const button = document.createElement("button");
-
+                button = document.createElement("button");
                 button.type = "button";
-                button.className = "category-chip selected";
+                button.className = "category-chip";
                 button.dataset.category = category;
-                button.textContent = "#" + category;
 
+                const label = document.createElement("span");
+                label.textContent = "#" + category;
+
+                const check = document.createElement("span");
+                check.className = "category-check";
+                check.textContent = "✓";
+
+                button.append(label, check);
                 categorySelector.appendChild(button);
             }
+
+            button.classList.add("selected");
 
             updateCategories();
         }
@@ -935,9 +1054,7 @@
 
             const button = [
                 ...categorySelector.querySelectorAll("[data-category]")
-            ].find(item => {
-                return item.dataset.category === category;
-            });
+            ].find(item => item.dataset.category === category);
 
             if (button) {
                 button.classList.remove("selected");
@@ -959,7 +1076,6 @@
             } else {
                 addCategory(category);
             }
-
         });
 
         document.getElementById("addCustomCategory")
@@ -970,31 +1086,24 @@
                 if (!value.trim()) return;
 
                 addCategory(value);
-
                 customCategoryInput.value = "";
-
             });
 
         customCategoryInput.addEventListener("keydown", event => {
 
             if (event.key === "Enter") {
                 event.preventDefault();
-
                 document.getElementById("addCustomCategory").click();
             }
-
         });
 
         // DESCRIPTION COUNTER
 
         description.addEventListener("input", () => {
-
-            descriptionCount.textContent =
-                description.value.length;
-
+            descriptionCount.textContent = description.value.length;
         });
 
-        // IMAGE SOURCE TABS
+        // SHOWCASING IMAGE SOURCE TABS
 
         function setImageTab(type) {
 
@@ -1007,62 +1116,45 @@
             urlPanel.hidden = isUpload;
 
             if (isUpload) {
-
                 imageUrl.value = "";
 
                 if (currentImageSource === "url") {
                     clearImagePreview();
                 }
-
             } else {
-
                 imageFile.value = "";
 
                 if (currentImageSource === "file") {
                     clearImagePreview();
                 }
-
             }
 
             currentImageSource = "default";
             imageSourceType.value = "default";
-
         }
 
-        uploadTab.addEventListener("click", () => {
-            setImageTab("upload");
-        });
+        uploadTab.addEventListener("click", () => setImageTab("upload"));
+        urlTab.addEventListener("click", () => setImageTab("url"));
 
-        urlTab.addEventListener("click", () => {
-            setImageTab("url");
-        });
-
-        // IMAGE PREVIEW
+        // SHOWCASING IMAGE PREVIEW
 
         function clearImagePreview() {
 
             imagePreviewContainer.classList.remove("visible");
-
             imagePreview.removeAttribute("src");
-
             imagePreviewInfo.textContent = "";
 
             if (currentImageObjectURL) {
-
                 URL.revokeObjectURL(currentImageObjectURL);
-
                 currentImageObjectURL = null;
-
             }
 
             imageSourceType.value = "default";
-
         }
 
         function showImagePreview(source, description, type) {
 
             imagePreview.onload = () => {
-
                 imagePreviewContainer.classList.add("visible");
 
                 imagePreviewInfo.textContent =
@@ -1071,21 +1163,15 @@
                     imagePreview.naturalWidth +
                     " × " +
                     imagePreview.naturalHeight;
-
             };
 
             imagePreview.onerror = () => {
-
                 clearImagePreview();
-
                 alert("Unable to load this image. Please check the image or URL.");
-
             };
 
             imagePreview.src = source;
-
             imageSourceType.value = type;
-
         }
 
         // LOCAL FILE UPLOAD
@@ -1096,39 +1182,35 @@
 
             if (!file) return;
 
-            if (!file.type.startsWith("image/")) {
+            const allowedTypes = [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+            ];
 
-                alert("Please select a valid image.");
-
+            if (!allowedTypes.includes(file.type)) {
+                alert("Please select a PNG, JPG, WebP or GIF image.");
                 imageFile.value = "";
-
                 return;
-
             }
 
             if (file.size > 15 * 1024 * 1024) {
-
                 alert("The selected image exceeds the 15 MB upload limit.");
-
                 imageFile.value = "";
-
                 return;
-
             }
 
             clearImagePreview();
 
             currentImageSource = "file";
-
-            currentImageObjectURL =
-                URL.createObjectURL(file);
+            currentImageObjectURL = URL.createObjectURL(file);
 
             showImagePreview(
                 currentImageObjectURL,
                 file.name,
                 "file"
             );
-
         });
 
         // IMAGE URL
@@ -1138,17 +1220,12 @@
             const value = imageUrl.value.trim();
 
             if (!value) {
-
                 clearImagePreview();
-
                 currentImageSource = "default";
-
                 return;
-
             }
 
             try {
-
                 const parsed = new URL(value);
 
                 if (
@@ -1157,15 +1234,10 @@
                 ) {
                     throw new Error("Invalid protocol");
                 }
-
             } catch {
-
                 alert("Please enter a valid HTTP or HTTPS image URL.");
-
                 imageUrl.value = "";
-
                 return;
-
             }
 
             clearImagePreview();
@@ -1177,10 +1249,9 @@
                 "Embedded image URL",
                 "url"
             );
-
         });
 
-        // REMOVE IMAGE
+        // REMOVE SHOWCASING IMAGE
 
         document.getElementById("removeImageButton")
             .addEventListener("click", () => {
@@ -1191,10 +1262,9 @@
                 imageUrl.value = "";
 
                 currentImageSource = "default";
-
             });
 
-        // INITIAL CATEGORY STATE
+        // INITIAL STATE
 
         updateCategories();
 
