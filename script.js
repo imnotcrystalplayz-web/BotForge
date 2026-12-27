@@ -1999,38 +1999,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (showOnline) {
         showOnline.checked = profile.showOnline !== false;
       }
-
-  $("#profileForm")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const displayName = $("#profileDisplayName")?.value.trim() || "";
-    const visibility = $("#profileVisibility")?.value || "public";
-    const showOnline = $("#profileShowOnline")?.checked ?? true;
-
-    try {
-      await api("/api/me/profile", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName,
-          visibility,
-          showOnline
-        })
-      });
-
-      currentUser.displayName = displayName;
-      settings.profileVisibility = visibility;
-      settings.visibility.online = showOnline;
-
-      saveSettings(false);
-      updateAccountUI();
-
-      setText("#profileStatus", "Profile updated!");
-      toast("Profile updated.", "success");
     } catch (error) {
       setText("#profileStatus", error.message);
-      toast(error.message, "error");
     }
-  });
+  }
 
   /* =========================================================
      STAFF: SUBMISSION REVIEW
