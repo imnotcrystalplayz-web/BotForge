@@ -2569,6 +2569,28 @@ document.addEventListener("DOMContentLoaded", () => {
                       icon.src = iconUrl;
         }
 
+              // SHOWCASE IMAGE
+
+        const showcaseContainer = $("#detailShowcaseContainer");
+        const showcaseImage = $("#detailAppShowcase");
+
+        const showcaseUrl = escapeUrl(
+            app.showcaseImageUrl
+                ? `${CONFIG.apiBase}${app.showcaseImageUrl}`
+                : ""
+        );
+
+        if (showcaseContainer && showcaseImage && showcaseUrl) {
+            showcaseImage.onerror = () => {
+                show(showcaseContainer, false);
+            };
+
+            showcaseImage.src = showcaseUrl;
+            show(showcaseContainer, true);
+        } else {
+            show(showcaseContainer, false);
+        }
+
         const inviteContainer = $("#detailInviteContainer");
         const inviteButton = $("#detailInviteButton");
 
