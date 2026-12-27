@@ -2003,9 +2003,6 @@ document.addEventListener("DOMContentLoaded", () => {
       setText("#profileStatus", error.message);
     }
   }
-      setText("#profileStatus", error.message);
-    }
-  }
 
   $("#profileForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
