@@ -43,37 +43,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  /* =========================================================
-     TOAST NOTIFICATIONS
-  ========================================================= */
-
-  let toastTimer;
-
-  function toast(message, type = "info", duration = 3500) {
-    let container = $("#toastContainer");
-
-    if (!container) {
-      container = create("div");
-      container.id = "toastContainer";
-      container.className = "toast-container";
-      document.body.appendChild(container);
-    }
-
-    const item = create("div", `toast toast-${type}`);
-    item.setAttribute("role", "status");
-    item.textContent = String(message);
-
-    container.appendChild(item);
-
-    requestAnimationFrame(() => item.classList.add("show"));
-
-    window.setTimeout(() => {
-      item.classList.remove("show");
-      window.setTimeout(() => item.remove(), 300);
-    }, duration);
-
-    clearTimeout(toastTimer);
-  }
+  /* Shared modules loaded before this controller. */
+  const toast = window.BotForgeModules.toast;
 
   /* =========================================================
      LOADING SCREEN
@@ -659,66 +630,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =========================================================
-     API HELPER
-  ========================================================= */
-
-  async function api(path, options = {}) {
-    const controller = new AbortController();
-
-    const timeout = window.setTimeout(
-      () => controller.abort(),
-      CONFIG.requestTimeout
-    );
-
-    const headers = new Headers(options.headers || {});
-
-    if (options.body && !headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
-    }
-
-    headers.set("Accept", "application/json");
-
-    try {
-      const response = await fetch(
-        `${CONFIG.apiBase}${path}`,
-        {
-          ...options,
-          headers,
-          credentials: "include",
-          signal: controller.signal
-        }
-      );
-
-      const contentType = response.headers.get("content-type") || "";
-      let result = {};
-
-      if (contentType.includes("application/json")) {
-        result = await response.json();
-      } else {
-        const responseText = await response.text();
-        result = { message: responseText };
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-          result.error ||
-          `Request failed (${response.status})`
-        );
-      }
-
-      return result;
-    } catch (error) {
-      if (error.name === "AbortError") {
-        throw new Error("The request timed out. Please try again.");
-      }
-
-      throw error;
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
+  const api = window.BotForgeModules.api;
 
   /* =========================================================
      ACCOUNT AND DISCORD LOGIN
