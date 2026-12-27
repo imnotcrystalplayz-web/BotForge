@@ -14,7 +14,7 @@
     }
     try {
       const response = await fetch(`${config.apiBase}${path}`, {
-        ...options, headers, credentials: "omit", signal: controller.signal
+        ...options, headers, credentials: "include", signal: controller.signal
       });
       const contentType = response.headers.get("content-type") || "";
       let result = {};
