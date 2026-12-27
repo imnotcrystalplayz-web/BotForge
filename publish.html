@@ -457,8 +457,36 @@
                     </p>
                 </div>
 
+                <!-- DEVELOPER APPLICATION / ACCESS PANEL -->
+                <section id="developerRequestPanel" class="dashboard-card" hidden>
+                    <h3>Development Request</h3>
+                    <p id="developerRequestIntro">Apply for the Developer role to publish apps on BotForge.</p>
+                    <form id="developerRequestForm">
+                        <div class="form-group">
+                            <label for="developerFullName">Full Name *</label>
+                            <input id="developerFullName" name="fullName" type="text" maxlength="100" autocomplete="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="developerReason">Why do you want to become a Developer? *</label>
+                            <textarea id="developerReason" name="reason" rows="5" maxlength="2000" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="developerSkills">What can you do as a Developer? *</label>
+                            <textarea id="developerSkills" name="skills" rows="5" maxlength="2000" required></textarea>
+                        </div>
+                        <button id="submitDeveloperRequest" class="primary" type="submit">Submit Development Request</button>
+                    </form>
+                    <div id="developerRequestStatus" class="form-status" role="status" aria-live="polite"></div>
+                    <div id="developerRoleAuthorization" hidden>
+                        <h3>Developer Menu authorization</h3>
+                        <p>Before opening Developer Menu, authorize the separate Discord application, BotForge Developer Role.</p>
+                        <button id="authorizeDeveloperRole" class="primary" type="button">Authorize BotForge Developer Role</button>
+                        <p id="developerAuthorizationStatus" class="form-status" role="status"></p>
+                    </div>
+                </section>
+
                 <!-- PUBLISH FORM -->
-                <form id="publishForm">
+                <form id="publishForm" hidden>
 
                     <div class="form-group">
                         <label for="appName">APP Name *</label>
