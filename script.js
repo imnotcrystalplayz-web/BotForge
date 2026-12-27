@@ -978,10 +978,30 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const currentPath = window.location.pathname;
-    if (["/devmenu", "/developermenu.html", "/publish", "/publish.html", "/appgroup", "/appcategory", "/devteam"].includes(currentPath) &&
-        !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
+    const currentPath = window.location.pathname
+      .replace(/\\/+$/, "")
+      .toLowerCase();
+
+    const developerOnlyPaths = [
+      "/devmenu",
+      "/developermenu.html",
+      "/publish",
+      "/publish.html",
+      "/appgroup",
+      "/appcategory",
+      "/devteam"
+    ];
+
+    if (developerOnlyPaths.includes(currentPath) && !isDeveloper()) {
       window.location.replace("/devreq");
+      return;
+    }
+
+    if (
+      ["/devreq", "/request.html"].includes(currentPath) &&
+      isDeveloper()
+    ) {
+      window.location.replace("/devmenu");
     }
   }
 
