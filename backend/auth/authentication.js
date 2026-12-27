@@ -2,6 +2,8 @@
 import { DEFAULT_SESSION_DAYS } from "../core/config.js";
 import { json, redirect, unauthorized, forbidden, readJSON, cleanText, now, randomToken, hashToken, parseCookies, sessionCookie, expiredSessionCookie, safeDiscordAvatar, publicUser } from "../core/http.js";
 
+const COOKIE_NAME = "botforge_session";
+
 /* ============================================================
    DISCORD OAUTH
 ============================================================ */
