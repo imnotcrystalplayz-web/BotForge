@@ -8,6 +8,10 @@
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     headers.set("Accept", "application/json");
+    const sessionToken = global.localStorage?.getItem("botforge_session_token");
+    if (sessionToken && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${sessionToken}`);
+    }
     try {
       const response = await fetch(`${config.apiBase}${path}`, {
         ...options, headers, credentials: "include", signal: controller.signal
