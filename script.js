@@ -902,7 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const currentPath = window.location.pathname.replace(/\\/+$/, "");
+    const currentPath = window.location.pathname;
     if ((currentPath === "/publish" || currentPath === "/publish.html") &&
         !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
       window.location.replace("/devreq");
