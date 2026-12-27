@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b16"><title>Developer Menu | BotForge</title>
+  <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2"><link rel="stylesheet" href="/style.css">
+  <style>
+    .developer-wrap{max-width:900px;margin:48px auto;padding:24px}
+    .developer-card{background:var(--card-bg,#151a2a);border:1px solid var(--border-color,#30384c);border-radius:18px;padding:26px;margin:20px 0}
+    .developer-status{padding:14px;border-radius:10px;background:#009dff18;margin:14px 0;white-space:pre-wrap}
+    .developer-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  </style>
+</head>
+<body class="dashboard-page">
+<header>
+  <a href="/" class="logo">BotForge<span>.</span></a>
+  <nav id="mainNavigation">
+    <a href="/">Home</a><a href="/directory.html">APP Directory</a>
+    <a href="/devmenu">Developer<br>Menu</a><a href="/community.html">Community</a><a href="/setting.html">Settings</a>
+    <button id="loginButton" class="primary" type="button">Login with Discord</button>
+    <div id="accountMenu" class="account-menu" hidden><img id="accountAvatar" src="/assets/botforge-icon.png" alt=""><span id="accountDisplayName">Account</span><button id="accountMenuToggle" type="button">⌄</button><div id="accountDropdown" hidden><a href="/dashboard">Dashboard</a><a href="/setting.html">Settings</a><button id="logoutButton" type="button">Log Out</button></div></div>
+  </nav>
+</header>
+<main class="developer-wrap">
+  <p class="section-label">BOTFORGE WORKSPACE</p><h1>Developer Menu</h1>
+  <section class="developer-card">
+    <div id="developerMenuStatus" class="developer-status" role="status">Checking Developer access...</div>
+    <div id="developerMenuActions" class="developer-actions" hidden>
+      <a class="primary" href="/publish.html">Publish an APP</a>
+      <a class="button secondary" href="/dashboard">My Dashboard</a>
+    </div>
+    <div id="developerAuthorization" hidden>
+      <h2>Authorize BotForge Developer Role</h2>
+      <p>Authorize the separate BotForge Developer Role Discord application before using the Developer Menu.</p>
+      <button id="developerAuthorizeButton" class="primary" type="button">Authorize with Discord</button>
+    </div>
+  </section>
+</main>
+<footer class="site-footer"><p>BotForge — Build, publish and discover Discord bots.</p></footer>
+<script src="/js/core/runtime.js"></script><script src="/js/features/developer/developer.js"></script>
+</body></html>
