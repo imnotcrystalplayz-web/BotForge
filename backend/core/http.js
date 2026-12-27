@@ -1,5 +1,5 @@
 /* Shared HTTP, response, cookie, and primitive helpers for the Worker. */
-const COOKIE_NAME = "botforge_session";
+export const COOKIE_NAME = "botforge_session";
 
 /* ============================================================
    RESPONSE HELPERS
