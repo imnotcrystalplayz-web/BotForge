@@ -301,6 +301,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const backgroundMusic = new Audio();
   backgroundMusic.preload = "auto";
   backgroundMusic.volume = 1;
+  backgroundMusic.preservesPitch = false;
+  backgroundMusic.webkitPreservesPitch = false;
+  backgroundMusic.mozPreservesPitch = false;
   const soundToggles = $$("#soundToggle, .sound-toggle");
   const soundFiles = {
     dawn: "/assets/sounds/dawn.mp3",
@@ -354,7 +357,7 @@ document.addEventListener("DOMContentLoaded", () => {
     backgroundMusic.onerror = null;
     backgroundMusic.src = soundFiles[track] || soundFiles.dawn;
     backgroundMusic.currentTime = 0;
-    backgroundMusic.playbackRate = 1;
+    backgroundMusic.playbackRate = track === "intro" ? 1.0 : 0.1;
     backgroundMusic.loop = mode === "loop";
 
     if (mode === "randomized") {
