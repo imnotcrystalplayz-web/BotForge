@@ -907,7 +907,6 @@ document.addEventListener("DOMContentLoaded", () => {
     show(publishForm, false);
     if (!currentUser) {
       show(developerRequestForm, false);
-      setText("#publish .section-heading h2", "Development Request");
       setDeveloperRequestStatus("Sign in with Discord to submit a Development Request.");
       return;
     }
@@ -915,7 +914,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const result = await api("/api/me/developer-request");
       const role = String(result.role || getUserRole()).toUpperCase();
       const isDeveloper = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(role);
-      setText("#publish .section-heading h2", isDeveloper ? "Developer Menu" : "Development Request");
       const request = result.request;
       if (!isDeveloper) {
         show(developerRequestForm, !request || request.status === "declined");
@@ -934,8 +932,6 @@ document.addEventListener("DOMContentLoaded", () => {
       show(developerRequestForm, false);
       if (role === "DEVELOPER" && !result.developerRoleAuthorized) {
         show(developerAuthorizationPanel, true);
-        const authorizeButton = $("#authorizeDeveloperRole");
-        if (authorizeButton) authorizeButton.disabled = !result.authorizationConfigured;
         setDeveloperRequestStatus("Your Developer Request was accepted. Authorize BotForge Developer Role to unlock Developer Menu.", "success");
         setText("#developerAuthorizationStatus", result.authorizationConfigured
           ? "Authorization is required before accessing Developer Menu."
