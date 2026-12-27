@@ -199,7 +199,7 @@ export async function discordCallback(request, env) {
 export async function getCurrentUser(request, env) {
     const cookies = parseCookies(request);
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
     const token = bearer || cookies[COOKIE_NAME];
 
     if (!token) return null;
@@ -236,7 +236,9 @@ export async function getCurrentUser(request, env) {
 
 export async function listSessions(request, env, user) {
     const cookies = parseCookies(request);
-    const currentToken = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const currentToken = bearer || cookies[COOKIE_NAME];
 
     const currentTokenHash = currentToken
         ? await hashToken(currentToken)
@@ -313,7 +315,9 @@ export async function revokeSession(sessionId, request, env, user) {
     ).run();
 
     const cookies = parseCookies(request);
-    const currentToken = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const currentToken = bearer || cookies[COOKIE_NAME];
 
     const isCurrentSession = currentToken
         ? await hashToken(currentToken) === sessionId
@@ -335,7 +339,9 @@ export async function revokeSession(sessionId, request, env, user) {
 
 export async function logout(request, env) {
     const cookies = parseCookies(request);
-    const token = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const token = bearer || cookies[COOKIE_NAME];
 
     if (token) {
         const tokenHash = await hashToken(token);
