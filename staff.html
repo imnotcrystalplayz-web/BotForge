@@ -99,6 +99,11 @@
             </div>
         </section>
 
+        <div class="dashboard-tabs" id="developerModerationTabs" role="tablist" aria-label="Developer access moderation">
+            <button type="button" class="active" data-developer-staff-tab="requests" role="tab" aria-selected="true">Developer Requests</button>
+            <button type="button" data-developer-staff-tab="blocks" role="tab" aria-selected="false">Block</button>
+        </div>
+
         <!-- DEVELOPER REQUESTS -->
         <section class="dashboard-card" id="developerRequestsSection">
             <div class="dashboard-card-header">
@@ -109,7 +114,7 @@
         </section>
 
         <!-- REQUEST SPAM BLOCKS -->
-        <section class="dashboard-card" id="developerBlocksSection">
+        <section class="dashboard-card" id="developerBlocksSection" hidden>
             <div class="dashboard-card-header">
                 <div><h3>Block</h3><p>Search users with active Development Request blocks and release them early.</p></div>
                 <button id="refreshDeveloperBlocks" type="button" class="staff-refresh-button">Refresh</button>
