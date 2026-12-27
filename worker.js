@@ -268,8 +268,24 @@ if (
 }
 
             
-if (url.pathname.startsWith("/api/apps/") && method === "GET") {
-    const id = url.pathname.split("/")[3];
+// APP IMAGE DELIVERY
+
+if (
+    url.pathname.startsWith("/api/apps/") &&
+    method === "GET"
+) {
+    const parts = url.pathname.split("/");
+
+    // /api/apps/{id}/images/{kind}
+    if (parts[4] === "images" && parts[5]) {
+        const id = parts[3];
+        const kind = parts[5];
+
+        return getAppImage(id, kind, request, env);
+    }
+
+    // /api/apps/{id}
+    const id = parts[3];
 
     if (id) {
         return getApp(id, request, env);
@@ -1181,6 +1197,83 @@ async function trackAppInvite(id, request, env) {
     return Response.redirect(app.invite_url, 302);
 }
 
+async function getAppImage(id, kind, request, env) {
+    const imageConfig = {
+        botcon: {
+            table: "botcon_images",
+            chunks: "botcon_image_chunks"
+        },
+        showcase: {
+            table: "showcase_images",
+            chunks: "showcase_image_chunks"
+        }
+    };
+
+    const config = imageConfig[kind];
+
+    if (!config) {
+        return json({ error: "Invalid image type." }, 400, request, env);
+    }
+
+    const image = await env.DB.prepare(`
+        SELECT *
+        FROM ${config.table}
+        WHERE submission_id = ?
+    `).bind(id).first();
+
+    if (!image) {
+        return json({ error: "Image not found." }, 404, request, env);
+    }
+
+    // BotCon without an uploaded image uses the creator's profile picture.
+    if (kind === "botcon" && image.source_type === "pfpic") {
+        if (!image.avatar_url) {
+            return json({ error: "Profile picture unavailable." }, 404, request, env);
+        }
+
+        return Response.redirect(image.avatar_url, 302);
+    }
+
+    const result = await env.DB.prepare(`
+        SELECT chunk_index, data
+        FROM ${config.chunks}
+        WHERE image_id = ?
+        ORDER BY chunk_index ASC
+    `).bind(image.id).all();
+
+    const chunks = result.results || [];
+
+    if (!chunks.length) {
+        return json({ error: "Image data unavailable." }, 404, request, env);
+    }
+
+    const base64 = chunks.map(chunk => chunk.data).join("");
+
+    let binary;
+
+    try {
+        binary = atob(base64);
+    } catch {
+        return json({ error: "Invalid stored image data." }, 500, request, env);
+    }
+
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    return new Response(bytes, {
+        status: 200,
+        headers: {
+            "Content-Type": "image/png",
+            "Content-Length": String(bytes.length),
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff"
+        }
+    });
+}
+
 async function getApp(id, request, env) {
     const app = await env.DB.prepare(`
         SELECT
@@ -1259,6 +1352,8 @@ function publicApp(app) {
         owner: app.owner_name || app.owner_username || "BotForge Developer",
         ownerName: app.owner_name || app.owner_username || "BotForge Developer",
         icon: app.icon || "",
+        iconUrl: `/api/apps/${encodeURIComponent(app.id)}/images/botcon`,
+        showcaseImageUrl: `/api/apps/${encodeURIComponent(app.id)}/images/showcase`,
         createdAt: app.created_at
     };
 }
@@ -1690,6 +1785,211 @@ function validDiscordInvite(value) {
 }
 
 
+function validateBpsImagePayload(
+    payload,
+    imageType,
+    user
+) {
+    if (imageType === "showcase" && payload == null) {
+        return null;
+    }
+
+    if (!payload || typeof payload !== "object") {
+        throw new Error(`${imageType} image payload is missing.`);
+    }
+
+    const resolution = Number(payload.resolution);
+
+    if (![64, 128, 256, 512].includes(resolution)) {
+        throw new Error(`${imageType} image has an unsupported resolution.`);
+    }
+
+    if (
+        Number(payload.width) !== resolution ||
+        Number(payload.height) !== resolution
+    ) {
+        throw new Error(`${imageType} image dimensions do not match its resolution.`);
+    }
+
+    const sourceType = payload.sourceType;
+
+    if (
+        imageType === "botcon" &&
+        !["upload", "pfpic"].includes(sourceType)
+    ) {
+        throw new Error("Invalid BotCon image source.");
+    }
+
+    if (
+        imageType === "showcase" &&
+        sourceType !== "upload"
+    ) {
+        throw new Error("Invalid Showcasing image source.");
+    }
+
+    let data = null;
+
+    if (sourceType === "upload") {
+        if (
+            payload.encoding !== "png-data-url" ||
+            payload.mimeType !== "image/png" ||
+            typeof payload.dataUrl !== "string"
+        ) {
+            throw new Error(`${imageType} image must be a prepared PNG image.`);
+        }
+
+        const match = payload.dataUrl.match(
+            /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/
+        );
+
+        if (!match) {
+            throw new Error(`${imageType} image data is invalid.`);
+        }
+
+        const base64 = match[1];
+
+        if (
+            base64.length > 4 * 1024 * 1024 ||
+            base64.length % 4 !== 0
+        ) {
+            throw new Error(`${imageType} image is too large.`);
+        }
+
+        data = base64;
+    }
+
+    let avatarUrl = "";
+
+    if (imageType === "botcon" && sourceType === "pfpic") {
+        if (user.discord_id && user.avatar) {
+            avatarUrl =
+                `https://cdn.discordapp.com/avatars/` +
+                `${encodeURIComponent(user.discord_id)}/` +
+                `${encodeURIComponent(user.avatar)}.png?size=512`;
+        }
+    }
+
+    return {
+        sourceType,
+        mimeType: sourceType === "upload" ? "image/png" : null,
+        resolution,
+        width: resolution,
+        height: resolution,
+        originalName: sourceType === "upload"
+            ? cleanText(payload.originalName || "uploaded-image.png", 255)
+            : null,
+        data,
+        byteLength: data
+            ? Math.floor(data.length * 3 / 4)
+            : 0,
+        avatarUrl
+    };
+}
+
+async function storeBpsImage(
+    env,
+    submissionId,
+    userId,
+    imageType,
+    image
+) {
+    if (!image) return;
+
+    const imageId = crypto.randomUUID();
+    const timestamp = now();
+
+    const metadataTable = imageType === "botcon"
+        ? "botcon_images"
+        : "showcase_images";
+
+    const chunksTable = imageType === "botcon"
+        ? "botcon_image_chunks"
+        : "showcase_image_chunks";
+
+    await env.DB.prepare(`
+        INSERT INTO ${metadataTable} (
+            id,
+            submission_id,
+            user_id,
+            source_type,
+            mime_type,
+            resolution,
+            width,
+            height,
+            original_name,
+            byte_length,
+            avatar_url,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+        imageId,
+        submissionId,
+        userId,
+        image.sourceType,
+        image.mimeType,
+        image.resolution,
+        image.width,
+        image.height,
+        image.originalName,
+        image.byteLength,
+        image.avatarUrl || null,
+        timestamp
+    ).run();
+
+    if (!image.data) return;
+
+    const chunkSize = 48000;
+    const statements = [];
+
+    for (
+        let offset = 0, chunkIndex = 0;
+        offset < image.data.length;
+        offset += chunkSize, chunkIndex++
+    ) {
+        const chunk = image.data.slice(
+            offset,
+            offset + chunkSize
+        );
+
+        statements.push(
+            env.DB.prepare(`
+                INSERT INTO ${chunksTable} (
+                    image_id,
+                    chunk_index,
+                    data
+                )
+                VALUES (?, ?, ?)
+            `).bind(
+                imageId,
+                chunkIndex,
+                chunk
+            )
+        );
+    }
+
+    try {
+        const batchSize = 50;
+
+        for (
+            let index = 0;
+            index < statements.length;
+            index += batchSize
+        ) {
+            await env.DB.batch(
+                statements.slice(index, index + batchSize)
+            );
+        }
+    } catch (error) {
+        await env.DB.prepare(`
+            DELETE FROM ${metadataTable}
+            WHERE id = ?
+        `).bind(imageId).run();
+
+        throw error;
+    }
+}
+
 async function createSubmission(request, env, user) {
     const settings = await readSettings(env);
 
@@ -1727,13 +2027,19 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (appUsage === "server_bot" && !validDiscordInvite(inviteUrl)) {
+    if (
+        appUsage === "server_bot" &&
+        !validDiscordInvite(inviteUrl)
+    ) {
         return json({
             error: "Please provide a valid Discord bot OAuth invite URL."
         }, 400, request, env);
     }
 
-    if (appUsage === "management_app" && inviteUrl) {
+    if (
+        appUsage === "management_app" &&
+        inviteUrl
+    ) {
         return json({
             error: "Management APPs must not include a bot OAuth invite URL."
         }, 400, request, env);
@@ -1754,6 +2060,27 @@ async function createSubmission(request, env, user) {
     if (body.acknowledgement !== true) {
         return json({
             error: "Please accept the publishing acknowledgement."
+        }, 400, request, env);
+    }
+
+    let botconImage;
+    let showcaseImage;
+
+    try {
+        botconImage = validateBpsImagePayload(
+            body.botconImage,
+            "botcon",
+            user
+        );
+
+        showcaseImage = validateBpsImagePayload(
+            body.showcaseImage,
+            "showcase",
+            user
+        );
+    } catch (error) {
+        return json({
+            error: error.message || "Invalid BPS image payload."
         }, 400, request, env);
     }
 
@@ -1813,6 +2140,33 @@ async function createSubmission(request, env, user) {
         timestamp
     ).run();
 
+    try {
+        await storeBpsImage(
+            env,
+            id,
+            user.id,
+            "botcon",
+            botconImage
+        );
+
+        await storeBpsImage(
+            env,
+            id,
+            user.id,
+            "showcase",
+            showcaseImage
+        );
+    } catch (error) {
+        await env.DB.prepare(`
+            DELETE FROM submissions
+            WHERE id = ?
+        `).bind(id).run();
+
+        return json({
+            error: "Your APP was not submitted because its images could not be stored. Please try again."
+        }, 500, request, env);
+    }
+
     await createStaffNotifications(
         env,
         "New APP submission",
@@ -1824,7 +2178,16 @@ async function createSubmission(request, env, user) {
         user.id,
         "SUBMISSION_CREATED",
         id,
-        { name, category, appUsage, optionalCategory }
+        {
+            name,
+            category,
+            appUsage,
+            optionalCategory,
+            botconImage: botconImage.sourceType,
+            showcaseImage: showcaseImage
+                ? showcaseImage.sourceType
+                : "default"
+        }
     );
 
     return json({
@@ -2377,23 +2740,23 @@ async function reviewSubmission(
 
     if (action === "accept") {
         await env.DB.prepare(`
-        INSERT INTO apps (
-        id,
-        owner_id,
-        name,
-        invite_url,
-        description,
-        category,
-        cost,
-        app_usage,
-        optional_category,
-        status,
-        created_at,
-        updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
+            INSERT INTO apps (
+                id,
+                owner_id,
+                name,
+                invite_url,
+                description,
+                category,
+                cost,
+                app_usage,
+                optional_category,
+                status,
+                created_at,
+                updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
         `).bind(
-            crypto.randomUUID(),
+            submission.id,
             submission.user_id,
             submission.app_name,
             submission.invite_url,
