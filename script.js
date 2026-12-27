@@ -19,6 +19,8 @@ document.addEventListener("DOMContentLoaded", () => {
     getArray
   } = window.BotForgeCore;
 
+  const toast = window.BotForgeModules.toast;
+
   window.BotForgeModules.initializePageEffects({ $, $$, create, toast });
 
   window.BotForgeModules.initializeSettings({ CONFIG, $, create, setText, toast });
