@@ -345,6 +345,7 @@ async function reviewDeveloperRequest(id, request, env, user, role) {
     if (action === "block") {
         await env.DB.prepare("INSERT INTO developer_blocks (user_id, blocked_until, blocked_by, reason, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET blocked_until = excluded.blocked_until, blocked_by = excluded.blocked_by, reason = excluded.reason, created_at = excluded.created_at").bind(item.user_id, timestamp + 604800, user.id, message, timestamp).run();
         await env.DB.prepare("DELETE FROM developer_requests WHERE user_id = ?").bind(item.user_id).run();
+        await env.DB.prepare("DELETE FROM developer_authorizations WHERE user_id = ?").bind(item.user_id).run();
         await audit(env, user.id, "DEVELOPER_REQUEST_SPAM_BLOCKED", item.user_id, { reason: message });
         await createNotification(env, item.user_id, "Developer Requests blocked", "CS Team has blocked you from requesting more developer requests. Will be removed in 7 days.");
         return json({ success: true, action: "block", blockedUntil: timestamp + 604800 }, 200, request, env);
