@@ -111,7 +111,8 @@ document.addEventListener("DOMContentLoaded", () => {
       link.style.lineHeight = "1.05";
       link.style.textAlign = "center";
     });
-    $$(".dashboard-action-button", $("#dashboard") || document).forEach((button) => show(button, isDeveloperOrHigher));
+    const dashboard = $("#dashboard");
+    if (dashboard) $(".dashboard-action-button", dashboard).forEach((button) => show(button, isDeveloperOrHigher));
   }
 
   function isOwner(user = currentUser) {
