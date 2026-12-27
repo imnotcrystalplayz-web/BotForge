@@ -112,7 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
       link.style.textAlign = "center";
     });
     const dashboard = $("#dashboard");
-    if (dashboard) $(".dashboard-action-button", dashboard).forEach((button) => show(button, isDeveloperOrHigher));
+    if (dashboard) dashboard.querySelectorAll(".dashboard-action-button").forEach((button) => show(button, isDeveloperOrHigher));
   }
 
   function isOwner(user = currentUser) {
