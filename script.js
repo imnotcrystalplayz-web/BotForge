@@ -301,16 +301,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const backgroundMusic = new Audio();
   backgroundMusic.preload = "auto";
   backgroundMusic.volume = 1;
-  backgroundMusic.preservesPitch = false;
-  backgroundMusic.webkitPreservesPitch = false;
-  backgroundMusic.mozPreservesPitch = false;
+  backgroundMusic.preservesPitch = true;
+  backgroundMusic.webkitPreservesPitch = true;
+  backgroundMusic.mozPreservesPitch = true;
   const soundToggles = $$("#soundToggle, .sound-toggle");
   const soundFiles = {
     dawn: "/assets/sounds/dawn.mp3",
     fmn: "/assets/sounds/fmn.mp3",
     intro: "/assets/sounds/intro.mp3"
   };
-  let lastRandomTrack = null;
+  const randomizedSequence = ["dawn", "fmn", "intro"];
+  let randomizedSequenceIndex = 0;
   let randomPlaysRemaining = 0;
   let soundPlaybackToken = 0;
 
@@ -335,18 +336,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function chooseRandomTrack() {
-    const choices = ["dawn", "fmn", "intro"].filter(
-      (track) => track !== lastRandomTrack
-    );
-    const chosen = choices[Math.floor(Math.random() * choices.length)];
-    lastRandomTrack = chosen;
-    return chosen;
-  }
-
   function playRandomTrack(token) {
     if (!soundEnabled || token !== soundPlaybackToken) return;
-    playSoundTrack(chooseRandomTrack(), "randomized", token);
+    const track = randomizedSequence[randomizedSequenceIndex];
+    playSoundTrack(track, "randomized", token);
   }
 
   function playSoundTrack(track, mode, token) {
@@ -371,6 +364,8 @@ document.addEventListener("DOMContentLoaded", () => {
           backgroundMusic.currentTime = 0;
           backgroundMusic.play().catch(() => {});
         } else {
+          randomizedSequenceIndex =
+            (randomizedSequenceIndex + 1) % randomizedSequence.length;
           playRandomTrack(token);
         }
       };
@@ -398,7 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const soundSettings = getCurrentSoundSettings();
 
       if (soundSettings.soundType === "randomized") {
-        lastRandomTrack = null;
+        randomizedSequenceIndex = 0;
         playRandomTrack(token);
       } else {
         playSoundTrack(soundSettings.soundPlaying, "loop", token);
