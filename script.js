@@ -816,6 +816,10 @@ document.addEventListener("DOMContentLoaded", () => {
       .toUpperCase();
   }
 
+  function isDeveloper(user = currentUser) {
+    return ["DEVELOPER", "FORGER", "MOD", "ADMIN", "OWNER"].includes(getUserRole(user));
+  }
+
   function isStaff(user = currentUser) {
     return ["OWNER", "MOD", "ADMIN"].includes(getUserRole(user));
   }
@@ -879,7 +883,15 @@ document.addEventListener("DOMContentLoaded", () => {
       roleLabel.textContent = getUserRole();
     }
 
-    // Developer Menu and Development Request links are present on every page.
+    // Show exactly one developer navigation destination based on account role.
+    $(".developer-nav-slot").forEach((link) => {
+      const destination = link.getAttribute("href");
+      show(link, destination === "/devmenu"
+        ? loggedIn && isDeveloper()
+        : destination === "/devreq"
+          ? !loggedIn || !isDeveloper()
+          : false);
+    });
 
     show($("#staffTab"), isStaff());
     show($("#staffPanel"), isStaff());
@@ -966,10 +978,30 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const currentPath = window.location.pathname;
-    if (["/devmenu", "/developermenu.html", "/publish", "/publish.html", "/appgroup", "/appcategory", "/devteam"].includes(currentPath) &&
-        !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
+    const currentPath = window.location.pathname
+      .replace(/\\/+$/, "")
+      .toLowerCase();
+
+    const developerOnlyPaths = [
+      "/devmenu",
+      "/developermenu.html",
+      "/publish",
+      "/publish.html",
+      "/appgroup",
+      "/appcategory",
+      "/devteam"
+    ];
+
+    if (developerOnlyPaths.includes(currentPath) && !isDeveloper()) {
       window.location.replace("/devreq");
+      return;
+    }
+
+    if (
+      ["/devreq", "/request.html"].includes(currentPath) &&
+      isDeveloper()
+    ) {
+      window.location.replace("/devmenu");
     }
   }
 
