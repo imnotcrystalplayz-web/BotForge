@@ -12,7 +12,7 @@
 
     <link rel="icon" type="image/png" sizes="512x512" href="/assets/botforge-icon.png?v=2">
     <link rel="apple-touch-icon" sizes="512x512" href="/assets/botforge-icon.png?v=2">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
 
 <body>
@@ -39,18 +39,19 @@
 
     <!-- HEADER -->
     <header>
-        <a href="index.html" class="logo">BotForge<span>.</span></a>
+        <a href="/" class="logo">BotForge<span>.</span></a>
 
         <button id="menuToggle" type="button" aria-label="Open navigation menu" aria-controls="mainNavigation" aria-expanded="false">
             ☰
         </button>
 
         <nav id="mainNavigation">
-            <a href="index.html">Home</a>
-            <a href="directory.html">APP Directory</a>
-            <a href="publish.html">Publish</a>
-            <a href="community.html" aria-current="page">Community</a>
-            <a href="setting.html">Settings</a>
+            <a href="/">Home</a>
+            <a href="/directory">APP Directory</a>
+            <a href="/devmenu" class="developer-nav-slot">Developer<br>Menu</a>
+            <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
+            <a href="/community" aria-current="page">Community</a>
+            <a href="/settings">Settings</a>
 
             <button id="soundToggle" class="sound-toggle" type="button">
                 Sound: OFF
@@ -78,11 +79,11 @@
                 </button>
 
                 <div id="accountDropdown" hidden>
-                    <a href="staff.html" class="staff-only" hidden>
+                    <a href="/staff" class="staff-only" hidden>
                         Staff Dashboard
                     </a>
                     <a href="/dashboard">Dashboard</a>
-                    <a href="setting.html">Settings</a>
+                    <a href="/settings">Settings</a>
                     <button id="logoutButton" type="button">Logout</button>
                 </div>
             </div>
@@ -132,15 +133,15 @@
     <!-- FOOTER -->
     <footer>
         <div class="footer-content">
-            <a href="index.html" class="logo">BotForge<span>.</span></a>
+            <a href="/" class="logo">BotForge<span>.</span></a>
 
             <p>Build. Share. Innovate.</p>
 
             <div class="footer-links">
-                <a href="index.html">Home</a>
-                <a href="directory.html">APP Directory</a>
-                <a href="publish.html">Publish</a>
-                <a href="setting.html">Settings</a>
+                <a href="/">Home</a>
+                <a href="/directory">APP Directory</a>
+                <a href="/publish">Publish</a>
+                <a href="/settings">Settings</a>
             </div>
 
             <p class="copyright">
@@ -150,7 +151,7 @@
     </footer>
 
     <script src="/js/core/runtime.js"></script>
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
 
 </body>
 </html>

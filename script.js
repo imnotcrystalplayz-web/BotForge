@@ -298,12 +298,17 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================================================= */
 
   let soundEnabled = false;
-
-  const backgroundMusic = new Audio("assets/sounds/intro-loop.mp3");
-  backgroundMusic.loop = true;
+  const backgroundMusic = new Audio();
+  backgroundMusic.preload = "auto";
   backgroundMusic.volume = 1;
-
   const soundToggle = $("#soundToggle");
+  const soundFiles = {
+    dawn: "/assets/sounds/dawn.mp3",
+    fmn: "/assets/sounds/fmn.mp3",
+    intro: "/assets/sounds/intro.mp3"
+  };
+  let lastRandomTrack = null;
+  let randomPlaysRemaining = 0;
 
   function updateSoundUI() {
     if (soundToggle) {
@@ -312,17 +317,72 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function toggleSound() {
-    soundEnabled = !soundEnabled;
+  function getCurrentSoundSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG.settingsKey) || "{}");
+      return {
+        soundType: saved.soundType === "randomized" ? "randomized" : "loop",
+        soundPlaying: ["dawn", "intro", "fmn"].includes(saved.soundPlaying) ? saved.soundPlaying : "dawn"
+      };
+    } catch {
+      return { soundType: "loop", soundPlaying: "dawn" };
+    }
+  }
 
-    if (soundEnabled) {
-      backgroundMusic.play().catch(() => {
-        toast("Tap the sound button again to start music.", "info");
-      });
-    } else {
-      backgroundMusic.pause();
+  function chooseRandomTrack() {
+    const choices = ["dawn", "fmn", "intro"].filter(track => track !== lastRandomTrack);
+    const chosen = choices[Math.floor(Math.random() * choices.length)];
+    lastRandomTrack = chosen;
+    return chosen;
+  }
+
+  function playRandomTrack() {
+    playSoundTrack(chooseRandomTrack(), "randomized");
+  }
+
+  function playSoundTrack(track, mode) {
+    backgroundMusic.pause();
+    backgroundMusic.onended = null;
+    backgroundMusic.onerror = null;
+    backgroundMusic.src = soundFiles[track] || soundFiles.dawn;
+    backgroundMusic.currentTime = 0;
+    backgroundMusic.playbackRate = track === "intro" ? 1.0 : 0.1;
+    backgroundMusic.loop = mode === "loop";
+
+    if (mode === "randomized") {
+      randomPlaysRemaining = track === "dawn" ? 1 : 20;
+      backgroundMusic.onended = () => {
+        randomPlaysRemaining -= 1;
+        if (randomPlaysRemaining > 0) {
+          backgroundMusic.currentTime = 0;
+          backgroundMusic.play().catch(() => {});
+        } else {
+          playRandomTrack();
+        }
+      };
+      backgroundMusic.onerror = () => playRandomTrack();
     }
 
+    backgroundMusic.play().catch(() => {
+      if (mode === "loop") toast("This soundtrack could not be played.", "info");
+    });
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+      const soundSettings = getCurrentSoundSettings();
+      if (soundSettings.soundType === "randomized") {
+        lastRandomTrack = null;
+        playRandomTrack();
+      } else {
+        playSoundTrack(soundSettings.soundPlaying, "loop");
+      }
+    } else {
+      backgroundMusic.pause();
+      backgroundMusic.onended = null;
+      backgroundMusic.onerror = null;
+    }
     updateSoundUI();
   }
 
@@ -364,7 +424,9 @@ document.addEventListener("DOMContentLoaded", () => {
     defaultCategory: "fun",
     defaultVisibility: "public",
     codeTheme: "dark",
-    dashboardLayout: "comfortable"
+    dashboardLayout: "comfortable",
+    soundType: "loop",
+    soundPlaying: "dawn"
   };
 
   const allowedAccents = [
@@ -531,8 +593,16 @@ document.addEventListener("DOMContentLoaded", () => {
     confirmActions: "confirmActions",
     defaultCategory: "defaultCategory",
     defaultVisibility: "defaultVisibility",
-    dashboardLayout: "dashboardLayout"
+    dashboardLayout: "dashboardLayout",
+    soundType: "soundType",
+    soundPlaying: "soundPlaying"
   };
+
+  function updateSoundPlayingControl() {
+    const type = $("#soundType");
+    const playing = $("#soundPlaying");
+    if (type && playing) playing.disabled = type.value !== "loop";
+  }
 
   function populateSettings() {
     Object.entries(settingFields).forEach(([id, path]) => {
@@ -547,6 +617,8 @@ document.addEventListener("DOMContentLoaded", () => {
         input.value = value;
       }
     });
+
+    updateSoundPlayingControl();
 
     const codeTheme = $("#codeTheme");
 
@@ -567,6 +639,7 @@ document.addEventListener("DOMContentLoaded", () => {
           : input.value;
 
         setSettingValue(path, value);
+        if (id === "soundType") updateSoundPlayingControl();
 
         if (
           [
@@ -806,16 +879,7 @@ document.addEventListener("DOMContentLoaded", () => {
       roleLabel.textContent = getUserRole();
     }
 
-    const publishingLink = $('a[href="publish.html"], a[href="/publish"], a[href="/devmenu"], a[href="/devreq"]')[0];
-    if (publishingLink) {
-      const developerAccess = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
-      publishingLink.href = developerAccess ? "/devmenu" : "/devreq";
-      publishingLink.innerHTML = developerAccess ? "Developer<br>Menu" : "Development<br>Request";
-      publishingLink.classList.add("developer-nav-slot");
-      publishingLink.style.whiteSpace = "pre-line";
-      publishingLink.style.textAlign = "center";
-      publishingLink.setAttribute("aria-label", developerAccess ? "Developer Menu" : "Development Request");
-    }
+    // Developer Menu and Development Request links are present on every page.
 
     show($("#staffTab"), isStaff());
     show($("#staffPanel"), isStaff());
@@ -903,7 +967,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const currentPath = window.location.pathname;
-    if (["/devmenu", "/developermenu.html", "/publish", "/publish.html"].includes(currentPath) &&
+    if (["/devmenu", "/developermenu.html", "/publish", "/publish.html", "/appgroup", "/appcategory", "/devteam"].includes(currentPath) &&
         !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
       window.location.replace("/devreq");
     }
@@ -1749,7 +1813,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       setText(
-        "#totalInviteClicks",
+        "#totalLinkUsed",
         formatNumber(result.totals?.inviteClicks)
       );
 

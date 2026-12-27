@@ -17,7 +17,7 @@
 
     <!-- HEADER -->
     <header>
-        <a href="index.html" class="logo">
+        <a href="/" class="logo">
             BotForge<span>.</span>
         </a>
 
@@ -27,11 +27,12 @@
             aria-expanded="false">☰</button>
 
         <nav id="mainNavigation">
-            <a href="index.html">Home</a>
-            <a href="directory.html">APP Directory</a>
-            <a href="publish.html">Publish</a>
-            <a href="community.html">Community</a>
-            <a href="setting.html">Settings</a>
+            <a href="/">Home</a>
+            <a href="/directory">APP Directory</a>
+            <a href="/devmenu" class="developer-nav-slot">Developer<br>Menu</a>
+            <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
+            <a href="/community">Community</a>
+            <a href="/settings">Settings</a>
 
             <button id="loginButton" class="primary" type="button">
                 Login with Discord
@@ -51,14 +52,14 @@
                     aria-controls="accountDropdown">⌄</button>
 
                 <div id="accountDropdown" hidden>
-                    <a href="staff.html"
+                    <a href="/staff"
                         class="staff-only"
                         hidden>
                         Staff Dashboard
                     </a>
 
                     <a href="/dashboard">Dashboard</a>
-                    <a href="setting.html">Settings</a>
+                    <a href="/settings">Settings</a>
 
                     <button id="logoutButton" type="button">
                         Log Out
@@ -73,7 +74,7 @@
 
         <section id="appDetailSection">
 
-            <a href="directory.html" class="secondary">
+            <a href="/directory" class="secondary">
                 ← Back to APP Directory
             </a>
 
@@ -87,7 +88,7 @@
                 <h2>APP Not Found</h2>
                 <p>This APP could not be found or is no longer available.</p>
 
-                <a href="directory.html" class="primary">
+                <a href="/directory" class="primary">
                     Return to Directory
                 </a>
             </div>
@@ -243,9 +244,9 @@
         <p>BotForge — Build, publish and discover Discord bots.</p>
 
         <p>
-            <a href="index.html">Home</a>
+            <a href="/">Home</a>
             ·
-            <a href="directory.html">APP Directory</a>
+            <a href="/directory">APP Directory</a>
             ·
             <a href="/dashboard">Dashboard</a>
         </p>

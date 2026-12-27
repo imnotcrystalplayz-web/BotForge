@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#080b16">
     <title>Settings | BotForge</title>
     <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
 
     <style>
         body.settings-page main:not(#dashboard).settings-layout {
@@ -119,7 +119,7 @@
 
 <body class="settings-page">
     <header>
-        <a href="index.html" class="logo">BotForge<span>.</span></a>
+        <a href="/" class="logo">BotForge<span>.</span></a>
 
         <button id="menuToggle" type="button"
             aria-label="Open navigation menu"
@@ -129,11 +129,12 @@
         </button>
 
         <nav id="mainNavigation">
-            <a href="index.html">Home</a>
-            <a href="directory.html">APP Directory</a>
-            <a href="publish.html">Publish</a>
-            <a href="community.html">Community</a>
-            <a href="setting.html" class="active-link">Settings</a>
+            <a href="/">Home</a>
+            <a href="/directory">APP Directory</a>
+            <a href="/devmenu" class="developer-nav-slot">Developer<br>Menu</a>
+            <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
+            <a href="/community">Community</a>
+            <a href="/settings" class="active-link">Settings</a>
 
             <button id="soundToggle" class="sound-toggle" type="button">
                 Sound: OFF
@@ -157,11 +158,11 @@
                 </button>
 
                 <div id="accountDropdown" hidden>
-                    <a href="staff.html" class="staff-only" hidden>
+                    <a href="/staff" class="staff-only" hidden>
                         Staff Dashboard
                     </a>
                     <a href="/dashboard">Dashboard</a>
-                    <a href="setting.html">Settings</a>
+                    <a href="/settings">Settings</a>
                     <button id="logoutButton" type="button">Logout</button>
                 </div>
             </div>
@@ -174,10 +175,11 @@
             <a href="#account" class="settings-nav active">Account & Security</a>
             <a href="#appearance" class="settings-nav">Appearance</a>
             <a href="#notifications" class="settings-nav">Notifications</a>
+            <a href="#sound" class="settings-nav">Sound Settings</a>
             <a href="#privacy" class="settings-nav">Privacy</a>
             <a href="#website" class="settings-nav">Website Preferences</a>
             <a href="#developer" class="settings-nav">Developer Preferences</a>
-            <a href="index.html" class="back-home">← Back to BotForge</a>
+            <a href="/" class="back-home">← Back to BotForge</a>
         </aside>
 
         <div class="settings-content">
@@ -372,6 +374,19 @@
                 </div>
             </section>
 
+            <section class="settings-section" id="sound">
+                <h2>Sound Settings</h2>
+                <p class="section-description">Choose how BotForge background soundtracks play.</p>
+                <div class="setting-item">
+                    <div><h3>Sound Type</h3><p>Loop one soundtrack or randomly rotate through all soundtracks.</p></div>
+                    <select id="soundType"><option value="loop">Loop</option><option value="randomized">Randomized</option></select>
+                </div>
+                <div class="setting-item">
+                    <div><h3>Sound Playing</h3><p>Select the soundtrack used when Sound Type is set to Loop.</p></div>
+                    <select id="soundPlaying"><option value="dawn">Dawn</option><option value="intro">Intro</option><option value="fmn">FMN</option></select>
+                </div>
+            </section>
+
             <section class="settings-section" id="privacy">
                 <h2>Privacy</h2>
                 <p class="section-description">Control what other users can see.</p>
@@ -493,7 +508,7 @@
     <footer>BotForge Community © 2026</footer>
 
     <script src="/js/core/runtime.js"></script>
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
 
     <!-- Account controls -->
     <script>
@@ -914,7 +929,9 @@
             defaultCategory: "fun",
             defaultVisibility: "public",
             codeTheme: "dark",
-            dashboardLayout: "comfortable"
+            dashboardLayout: "comfortable",
+            soundType: "loop",
+            soundPlaying: "dawn"
         };
 
         const fieldMap = {
@@ -945,7 +962,9 @@
             defaultCategory: "defaultCategory",
             defaultVisibility: "defaultVisibility",
             codeTheme: "codeTheme",
-            dashboardLayout: "dashboardLayout"
+            dashboardLayout: "dashboardLayout",
+            soundType: "soundType",
+            soundPlaying: "soundPlaying"
         };
 
         const controls = Object.keys(fieldMap)
@@ -1293,6 +1312,15 @@
             interceptStorage();
             createBar();
             captureControls();
+
+            function updateSoundPlayingAvailability() {
+                const type = $("soundType");
+                const playing = $("soundPlaying");
+                if (type && playing) playing.disabled = type.value !== "loop";
+            }
+
+            updateSoundPlayingAvailability();
+            $("soundType")?.addEventListener("change", updateSoundPlayingAvailability);
 
             for (const control of controls) {
                 control.addEventListener("input", () => stageControl(control));
