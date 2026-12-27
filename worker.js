@@ -411,7 +411,7 @@ async function decryptDeveloperToken(value, secret) {
 async function developerAuthorize(request, env, user) {
     await ensureDeveloperSchema(env);
     if (!isDeveloperOrHigher(await getRole(user, env))) return forbidden(request, env);
-    if (!env.DEVELOPER_DISCORD_CLIENT_ID || !env.DEVELOPER_DISCORD_CLIENT_SECRET) return json({ error: "BotForge Developer Role OAuth is not configured." }, 503, request, env);
+    if (!env.DEVELOPER_DISCORD_CLIENT_ID || !env.DEVELOPER_DISCORD_CLIENT_SECRET) return redirect((env.FRONTEND_URL || "https://botforgesite.pages.dev") + "/devmenu?authorization=unconfigured");
     const redirectUri = env.DEVELOPER_DISCORD_REDIRECT_URI || "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback";
     const state = randomToken(24);
     await env.DB.prepare("INSERT INTO developer_oauth_states (state, user_id, expires_at) VALUES (?, ?, ?)").bind(state, user.id, now() + 600).run();
