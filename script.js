@@ -806,7 +806,7 @@ document.addEventListener("DOMContentLoaded", () => {
       roleLabel.textContent = getUserRole();
     }
 
-    const publishingLink = $('a[href="publish.html"], a[href="/publish"]')[0];
+    const publishingLink = $('a[href="publish.html"], a[href="/publish"], a[href="/devmenu"], a[href="/devreq"]')[0];
     if (publishingLink) {
       const developerAccess = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
       publishingLink.href = developerAccess ? "/devmenu" : "/devreq";
@@ -903,7 +903,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const currentPath = window.location.pathname;
-    if ((currentPath === "/publish" || currentPath === "/publish.html") &&
+    if (["/devmenu", "/developermenu.html", "/publish", "/publish.html"].includes(currentPath) &&
         !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
       window.location.replace("/devreq");
     }
