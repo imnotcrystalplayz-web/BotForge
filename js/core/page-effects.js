@@ -28,7 +28,6 @@ if (footerYear) {
 }
 
 /* Shared modules loaded before this controller. */
-const toast = window.BotForgeModules.toast;
 
 /* =========================================================
    LOADING SCREEN
