@@ -1854,6 +1854,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  $("[data-developer-staff-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.developerStaffTab;
+      $("[data-developer-staff-tab]").forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", String(active));
+      });
+      show($("#developerRequestsSection"), target === "requests");
+      show($("#developerBlocksSection"), target === "blocks");
+      if (target === "blocks") loadDeveloperBlocks();
+      else loadDeveloperRequests();
+    });
+  });
+
   $("#refreshDeveloperRequests")?.addEventListener("click", loadDeveloperRequests);
   $("#refreshDeveloperBlocks")?.addEventListener("click", loadDeveloperBlocks);
   let developerBlockSearchTimer = null;
