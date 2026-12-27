@@ -688,6 +688,24 @@ if (
                 return updateProfile(request, env, user);
             }
 
+            /* Developer role routes */
+            if (url.pathname === "/api/developer/request" && method === "GET") {
+                if (!user) return unauthorized(request, env);
+                return getDeveloperRequest(request, env, user);
+            }
+            if (url.pathname === "/api/developer/request" && method === "POST") {
+                if (!user) return unauthorized(request, env);
+                return submitDeveloperRequest(request, env, user);
+            }
+            if (url.pathname === "/api/developer/menu" && method === "GET") {
+                if (!user) return unauthorized(request, env);
+                return getDeveloperMenu(request, env, user);
+            }
+            if (url.pathname === "/api/auth/developer/authorize" && method === "GET") {
+                if (!user) return unauthorized(request, env);
+                return developerAuthorize(request, env, user);
+            }
+
             /* Staff and owner routes */
 
             if (url.pathname.startsWith("/api/admin/")) {
@@ -698,6 +716,11 @@ if (
                 if (!role) {
                     return forbidden(request, env);
                 }
+
+                if (url.pathname === "/api/admin/developer-requests" && method === "GET") return listDeveloperRequests(request, env, user, role);
+                if (url.pathname.startsWith("/api/admin/developer-requests/") && method === "POST") return reviewDeveloperRequest(url.pathname.split("/")[4], request, env, user, role);
+                if (url.pathname === "/api/admin/developer-blocks" && method === "GET") return listDeveloperBlocks(request, env, user, role);
+                if (url.pathname.startsWith("/api/admin/developer-blocks/") && method === "DELETE") return unblockDeveloperUser(url.pathname.split("/")[4], request, env, user, role);
 
                 if (
                     url.pathname === "/api/admin/submissions" &&
@@ -1340,6 +1363,7 @@ function envWithCookie(env, cookie) {
 
 async function getRole(user, env) {
     if (!user) return null;
+    await ensureDeveloperSchema(env);
 
     if (
         env.OWNER_ID &&
@@ -1355,15 +1379,18 @@ async function getRole(user, env) {
         LIMIT 1
     `).bind(user.id).first();
 
-    return record?.role || "USER";
+    if (record?.role) return record.role;
+    const developer = await env.DB.prepare("SELECT status FROM developer_requests WHERE user_id = ? AND status = 'accepted' LIMIT 1").bind(user.id).first();
+    return developer ? "DEVELOPER" : "USER";
 }
 
 function roleLevel(role) {
     const levels = {
         USER: 0,
-        ADMIN: 1,
+        DEVELOPER: 1,
         MOD: 2,
-        OWNER: 3
+        ADMIN: 3,
+        OWNER: 4
     };
 
     return levels[role] ?? 0;
@@ -2334,6 +2361,7 @@ async function storeBpsImage(
 }
 
 async function createSubmission(request, env, user) {
+    if (!isDeveloperOrHigher(await getRole(user, env))) return json({ error: "Developer access is required to publish or manage APPs." }, 403, request, env);
     const settings = await readSettings(env);
 
     if (settings.submissionsEnabled === false) {
@@ -2653,7 +2681,9 @@ async function dashboard(request, env, user) {
             publishedApps: published?.total || 0
         },
         permissions: {
-            canSubmit: true,
+            canSubmit: isDeveloperOrHigher(role),
+            canPublish: isDeveloperOrHigher(role),
+            isDeveloper: isDeveloperOrHigher(role),
             canReview: canReview(role),
             canManageStaff: ["OWNER", "MOD"].includes(role),
             isOwner: role === "OWNER"
