@@ -1999,10 +1999,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (showOnline) {
         showOnline.checked = profile.showOnline !== false;
       }
-    } catch (error) {
-      setText("#profileStatus", error.message);
-    }
-  }
 
   $("#profileForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
