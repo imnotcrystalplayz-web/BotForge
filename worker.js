@@ -182,8 +182,8 @@ const ALLOWED_CATEGORIES = [
           "api",
           "app-store",
           "arcade",
-          "architecture",
-          "astronomy",
+          "server",
+          "creative",
           "audio",
           "automotive",
           "avatars",
@@ -2291,7 +2291,7 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (!/^[a-z0-9_-]{1,40}$/.test(category)) {
+    if (!ALLOWED_CATEGORIES.includes(category)) {
         return json({
             error: "Please select a valid APP category."
         }, 400, request, env);
