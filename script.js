@@ -350,7 +350,8 @@ document.addEventListener("DOMContentLoaded", () => {
     backgroundMusic.onerror = null;
     backgroundMusic.src = soundFiles[track] || soundFiles.dawn;
     backgroundMusic.currentTime = 0;
-    backgroundMusic.playbackRate = track === "intro" ? 1.0 : 0.1;
+    backgroundMusic.volume = track === "intro" ? 1.0 : 0.1;
+    backgroundMusic.playbackRate = 1.0;
     backgroundMusic.loop = mode === "loop";
 
     if (mode === "randomized") {
