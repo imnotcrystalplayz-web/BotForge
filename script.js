@@ -810,7 +810,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (publishingLink) {
       const developerAccess = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
       publishingLink.href = developerAccess ? "/devmenu" : "/devreq";
-      publishingLink.textContent = developerAccess ? "Developer\\nMenu" : "Development\\nRequest";
+      publishingLink.innerHTML = developerAccess ? "Developer<br>Menu" : "Development<br>Request";
       publishingLink.classList.add("developer-nav-slot");
       publishingLink.style.whiteSpace = "pre-line";
       publishingLink.style.textAlign = "center";
