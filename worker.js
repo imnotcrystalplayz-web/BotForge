@@ -372,14 +372,70 @@ async function unblockDeveloperUser(targetId, request, env, user, role) {
     return json({ success: true }, 200, request, env);
 }
 async function getDeveloperMenu(request, env, user) {
-    await ensureDeveloperSchema(env); const role = await getRole(user, env);
+    await ensureDeveloperSchema(env);
+    const role = await getRole(user, env);
     if (!isDeveloperOrHigher(role)) return forbidden(request, env);
-    return json({ role: role, authorized: false, configured: Boolean(env.DEVELOPER_DISCORD_CLIENT_ID && env.DEVELOPER_DISCORD_CLIENT_SECRET) }, 200, request, env);
+    const configured = Boolean(env.DEVELOPER_DISCORD_CLIENT_ID && env.DEVELOPER_DISCORD_CLIENT_SECRET);
+    if (!configured) return json({ role: role, authorized: false, configured: false }, 200, request, env);
+    const record = await env.DB.prepare("SELECT * FROM developer_authorizations WHERE user_id = ?").bind(user.id).first();
+    if (!record || Number(record.expires_at) <= now() || record.discord_user_id !== user.discord_id) return json({ role: role, authorized: false, configured: true }, 200, request, env);
+    try {
+        const token = await decryptDeveloperToken(record.access_token_encrypted, env.DEVELOPER_DISCORD_CLIENT_SECRET);
+        const response = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: "Bearer " + token } });
+        if (!response.ok) throw new Error("Authorization expired");
+        const identity = await response.json();
+        if (identity.id !== user.discord_id) throw new Error("Discord account mismatch");
+        return json({ role: role, authorized: true, configured: true, discordUsername: identity.username, authorizedAt: record.authorized_at }, 200, request, env);
+    } catch (error) {
+        await env.DB.prepare("DELETE FROM developer_authorizations WHERE user_id = ?").bind(user.id).run();
+        return json({ role: role, authorized: false, configured: true }, 200, request, env);
+    }
+}
+function tokenBytesToBase64(bytes) { let value = ""; for (const byte of bytes) value += String.fromCharCode(byte); return btoa(value); }
+function tokenBase64ToBytes(value) { return Uint8Array.from(atob(value), c => c.charCodeAt(0)); }
+async function developerTokenKey(secret) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+    return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function encryptDeveloperToken(token, secret) {
+    const key = await developerTokenKey(secret); const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(token));
+    return tokenBytesToBase64(iv) + "." + tokenBytesToBase64(new Uint8Array(cipher));
+}
+async function decryptDeveloperToken(value, secret) {
+    const parts = String(value).split("."); const key = await developerTokenKey(secret);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: tokenBase64ToBytes(parts[0]) }, key, tokenBase64ToBytes(parts[1]));
+    return new TextDecoder().decode(plain);
 }
 async function developerAuthorize(request, env, user) {
+    await ensureDeveloperSchema(env);
     if (!isDeveloperOrHigher(await getRole(user, env))) return forbidden(request, env);
-    const frontend = env.FRONTEND_URL || "https://botforgesite.pages.dev";
-    return redirect(frontend + "/devmenu?authorization=setup_pending");
+    if (!env.DEVELOPER_DISCORD_CLIENT_ID || !env.DEVELOPER_DISCORD_CLIENT_SECRET) return json({ error: "BotForge Developer Role OAuth is not configured." }, 503, request, env);
+    const redirectUri = env.DEVELOPER_DISCORD_REDIRECT_URI || "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback";
+    const state = randomToken(24);
+    await env.DB.prepare("INSERT INTO developer_oauth_states (state, user_id, expires_at) VALUES (?, ?, ?)").bind(state, user.id, now() + 600).run();
+    const params = new URLSearchParams({ client_id: env.DEVELOPER_DISCORD_CLIENT_ID, redirect_uri: redirectUri, response_type: "code", scope: "identify", state: state });
+    return redirect("https://discord.com/oauth2/authorize?" + params.toString());
+}
+async function developerOAuthCallback(request, env, user) {
+    const frontend = env.FRONTEND_URL || "https://botforgesite.pages.dev"; const url = new URL(request.url);
+    const code = url.searchParams.get("code"); const state = url.searchParams.get("state");
+    if (!user || !code || !state) return redirect(frontend + "/devmenu?authorization=failed");
+    await ensureDeveloperSchema(env);
+    const stateRow = await env.DB.prepare("SELECT user_id FROM developer_oauth_states WHERE state = ? AND expires_at > ?").bind(state, now()).first();
+    await env.DB.prepare("DELETE FROM developer_oauth_states WHERE state = ?").bind(state).run();
+    if (!stateRow || stateRow.user_id !== user.id) return redirect(frontend + "/devmenu?authorization=invalid");
+    const redirectUri = env.DEVELOPER_DISCORD_REDIRECT_URI || "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback";
+    const tokenResponse = await fetch("https://discord.com/api/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.DEVELOPER_DISCORD_CLIENT_ID, client_secret: env.DEVELOPER_DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code: code, redirect_uri: redirectUri }) });
+    if (!tokenResponse.ok) return redirect(frontend + "/devmenu?authorization=failed");
+    const tokenData = await tokenResponse.json();
+    const identityResponse = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: "Bearer " + tokenData.access_token } });
+    if (!identityResponse.ok) return redirect(frontend + "/devmenu?authorization=failed");
+    const identity = await identityResponse.json();
+    if (identity.id !== user.discord_id) return redirect(frontend + "/devmenu?authorization=wrong_account");
+    const encrypted = await encryptDeveloperToken(tokenData.access_token, env.DEVELOPER_DISCORD_CLIENT_SECRET);
+    await env.DB.prepare("INSERT INTO developer_authorizations (user_id, discord_user_id, access_token_encrypted, expires_at, authorized_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET discord_user_id = excluded.discord_user_id, access_token_encrypted = excluded.access_token_encrypted, expires_at = excluded.expires_at, authorized_at = excluded.authorized_at").bind(user.id, identity.id, encrypted, now() + Number(tokenData.expires_in || 0), now()).run();
+    return redirect(frontend + "/devmenu?authorization=success");
 }
 
 async function getDeveloperRequest(request, env, user) {
@@ -705,6 +761,7 @@ if (
                 if (!user) return unauthorized(request, env);
                 return developerAuthorize(request, env, user);
             }
+            if (url.pathname === "/api/auth/developer/callback" && method === "GET") return developerOAuthCallback(request, env, user);
 
             /* Staff and owner routes */
 
