@@ -189,7 +189,11 @@ export async function discordCallback(request, env) {
     // Return the opaque session token in the URL fragment. Fragments are not
     // sent to the server or in referrers; the frontend stores it and uses a
     // Bearer header to avoid cross-site cookie restrictions on pages.dev/workers.dev.
-    return redirect(`${frontend}/?login=success#session=${encodeURIComponent(token)}`);
+    return redirect(
+        `${frontend}/?login=success#session=${encodeURIComponent(token)}`,
+        302,
+        { "Set-Cookie": sessionCookie(token, durationDays * 86400) }
+    );
 }
 
 /* ============================================================
