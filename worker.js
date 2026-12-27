@@ -1,5 +1,7 @@
 import { ALLOWED_CATEGORIES, ALLOWED_ROLES, DEFAULT_SETTINGS } from "./backend/core/config.js";
 import { listApps, trackAppInvite, getAppImage, getApp, getAppBySlug, publicApp } from "./backend/services/apps.service.js";
+import { createNotification, createStaffNotifications, getNotifications, markNotificationRead, markAllNotificationsRead } from "./backend/services/notifications.service.js";
+import { audit, parseJSON } from "./backend/services/audit.service.js";
 import { discordLogin, discordCallback, getCurrentUser, listSessions, revokeSession, logout, envWithCookie, getRole, roleLevel, canReview, canManageStaff, requireRole } from "./backend/auth/authentication.js";
 import {
   corsHeaders,
@@ -1438,108 +1440,6 @@ async function mySubmissions(request, env, user) {
     }, 200, request, env);
 }
 /* ============================================================
-   NOTIFICATIONS
-============================================================ */
-
-async function createNotification(
-    env,
-    userId,
-    title,
-    message
-) {
-    await env.DB.prepare(`
-        INSERT INTO notifications (
-            id,
-            user_id,
-            title,
-            message,
-            is_read,
-            created_at
-        )
-        VALUES (?, ?, ?, ?, 0, ?)
-    `).bind(
-        crypto.randomUUID(),
-        userId,
-        cleanText(title, 100),
-        cleanText(message, 1000),
-        now()
-    ).run();
-}
-
-async function createStaffNotifications(env, title, message) {
-    const staff = await env.DB.prepare(`
-        SELECT users.id
-        FROM users
-        JOIN roles
-            ON roles.user_id = users.id
-        WHERE roles.role IN ('ADMIN', 'MOD')
-    `).all();
-
-    const tasks = (staff.results || []).map(member =>
-        createNotification(
-            env,
-            member.id,
-            title,
-            message
-        )
-    );
-
-    await Promise.all(tasks);
-}
-
-async function getNotifications(request, env, user) {
-    const result = await env.DB.prepare(`
-        SELECT *
-        FROM notifications
-        WHERE user_id = ?
-        ORDER BY created_at DESC
-        LIMIT 100
-    `).bind(user.id).all();
-
-    const notifications = (result.results || []).map(item => ({
-        id: item.id,
-        title: item.title,
-        message: item.message,
-        isRead: Boolean(item.is_read),
-        createdAt: item.created_at
-    }));
-
-    return json({
-        notifications,
-        items: notifications
-    }, 200, request, env);
-}
-
-async function markNotificationRead(id, request, env, user) {
-    const result = await env.DB.prepare(`
-        UPDATE notifications
-        SET is_read = 1
-        WHERE id = ?
-        AND user_id = ?
-    `).bind(
-        id,
-        user.id
-    ).run();
-
-    return json({
-        success: true,
-        changed: result.meta?.changes || 0
-    }, 200, request, env);
-}
-
-async function markAllNotificationsRead(request, env, user) {
-    await env.DB.prepare(`
-        UPDATE notifications
-        SET is_read = 1
-        WHERE user_id = ?
-    `).bind(user.id).run();
-
-    return json({
-        success: true
-    }, 200, request, env);
-}
-
-/* ============================================================
    USER PROFILE
 ============================================================ */
 
@@ -2282,43 +2182,3 @@ function isDiscordInvite(value) {
     }
 }
 
-/* ============================================================
-   AUDIT LOGGING
-============================================================ */
-
-async function audit(
-    env,
-    actorId,
-    action,
-    targetId = null,
-    details = {}
-) {
-    await env.DB.prepare(`
-        INSERT INTO audit_logs (
-            id,
-            actor_id,
-            action,
-            target_id,
-            details,
-            created_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(
-        crypto.randomUUID(),
-        actorId,
-        action,
-        targetId,
-        JSON.stringify(details),
-        now()
-    ).run();
-}
-
-function parseJSON(value) {
-    if (!value) return {};
-
-    try {
-        return JSON.parse(value);
-    } catch {
-        return {};
-    }
-}
