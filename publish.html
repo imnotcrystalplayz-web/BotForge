@@ -591,7 +591,7 @@
         class="category-selector"
         id="allCategoriesResults"
         aria-live="polite"
-        style="margin-top: 12px;"
+        style="margin-top: 12px; max-height: 260px; overflow-y: auto;"
     >
         <span class="category-empty">
             Search to browse all categories.
@@ -1388,7 +1388,7 @@
         }
 
         function renderCategoryResults() {
-            const query = normalizeCategory(categorySearchInput.value);
+            const query = normalizeCategory(categorySearchInput.value).replace(/-/g, "");
             allCategoriesResults.replaceChildren();
 
             if (!query) {
@@ -1400,7 +1400,7 @@
             }
 
             const matches = ALL_CATEGORIES
-                .filter(category => category.includes(query))
+                .filter(category => category.replace(/-/g, "").includes(query))
                 .slice(0, 40);
 
             if (!matches.length) {
