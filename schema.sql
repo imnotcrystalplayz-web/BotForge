@@ -1,4 +1,3 @@
-
 PRAGMA foreign_keys = ON;
 
 -- =========================================
@@ -295,3 +294,49 @@ ON account_deletion_requests(status);
 
 CREATE INDEX IF NOT EXISTS idx_deletion_requests_user
 ON account_deletion_requests(user_id);
+
+-- Developer role requests and spam blocks
+CREATE TABLE IF NOT EXISTS developer_requests (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    capabilities TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'rejected')),
+    review_message TEXT,
+    created_at INTEGER NOT NULL,
+    reviewed_at INTEGER,
+    reviewed_by TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS developer_blocks (
+    user_id TEXT PRIMARY KEY,
+    blocked_until INTEGER NOT NULL,
+    blocked_by TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_by) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS developer_oauth_states (
+    state TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS developer_authorizations (
+    user_id TEXT PRIMARY KEY,
+    discord_user_id TEXT NOT NULL,
+    access_token_encrypted TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    authorized_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_developer_requests_status ON developer_requests(status);
+CREATE INDEX IF NOT EXISTS idx_developer_blocks_expiry ON developer_blocks(blocked_until);

@@ -806,6 +806,17 @@ document.addEventListener("DOMContentLoaded", () => {
       roleLabel.textContent = getUserRole();
     }
 
+    const publishingLink = $('a[href="publish.html"], a[href="/publish"]')[0];
+    if (publishingLink) {
+      const developerAccess = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
+      publishingLink.href = developerAccess ? "/devmenu" : "/devreq";
+      publishingLink.innerHTML = developerAccess ? "Developer<br>Menu" : "Development<br>Request";
+      publishingLink.classList.add("developer-nav-slot");
+      publishingLink.style.whiteSpace = "pre-line";
+      publishingLink.style.textAlign = "center";
+      publishingLink.setAttribute("aria-label", developerAccess ? "Developer Menu" : "Development Request");
+    }
+
     show($("#staffTab"), isStaff());
     show($("#staffPanel"), isStaff());
 
@@ -889,6 +900,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (isStaffPage && isStaff()) {
         await loadStaffPanel();
       }
+    }
+
+    const currentPath = window.location.pathname;
+    if ((currentPath === "/publish" || currentPath === "/publish.html") &&
+        !["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
+      window.location.replace("/devreq");
     }
   }
 

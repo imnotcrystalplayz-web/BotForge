@@ -1,4 +1,3 @@
-
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "botforge-api",
@@ -7,16 +6,20 @@
   "workers_dev": true,
 
   "vars": {
-    "FRONTEND_URL": "https://botforgesite.pages.dev",
     "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
-    "SESSION_DURATION_DAYS": "30"
+    "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
+    "FRONTEND_URL": "https://botforgesite.pages.dev",
+    "SESSION_DURATION_DAYS": "30",
+    "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback"
   },
 
   "previews": {
     "vars": {
-      "FRONTEND_URL": "https://botforgesite.pages.dev",
       "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
-      "SESSION_DURATION_DAYS": "30"
+      "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
+      "FRONTEND_URL": "https://botforgesite.pages.dev",
+      "SESSION_DURATION_DAYS": "30",
+      "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback"
     }
   },
 
