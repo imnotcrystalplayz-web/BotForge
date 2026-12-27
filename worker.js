@@ -305,6 +305,83 @@ async function ensureDeveloperSchema(env) {
     return developerSchemaPromise;
 }
 function isDeveloperOrHigher(role) { return ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(role); }
+async function submitDeveloperRequest(request, env, user) {
+    await ensureDeveloperSchema(env);
+    if (isDeveloperOrHigher(await getRole(user, env))) return json({ error: "Your account already has Developer access." }, 409, request, env);
+    const block = await env.DB.prepare("SELECT blocked_until FROM developer_blocks WHERE user_id = ?").bind(user.id).first();
+    if (block && Number(block.blocked_until) > now()) return json({ error: "CS Team has blocked you from requesting more developer requests. Will be removed in 7 days.", blocked: true, blockedUntil: block.blocked_until }, 403, request, env);
+    if (block) await env.DB.prepare("DELETE FROM developer_blocks WHERE user_id = ?").bind(user.id).run();
+    const body = await readJSON(request);
+    if (!body) return json({ error: "Invalid request body." }, 400, request, env);
+    const fullName = cleanText(body.fullName, 100);
+    const reason = cleanText(body.reason, 2000);
+    const capabilities = cleanText(body.capabilities, 2000);
+    if (fullName.length < 2 || reason.length < 20 || capabilities.length < 20) return json({ error: "Enter your full name and provide at least 20 characters for each description." }, 400, request, env);
+    const old = await env.DB.prepare("SELECT id, status FROM developer_requests WHERE user_id = ?").bind(user.id).first();
+    if (old && old.status === "pending") return json({ error: "Your Developer Request is already pending." }, 409, request, env);
+    if (old && old.status === "accepted") return json({ error: "Your Developer Request has already been accepted." }, 409, request, env);
+    const id = crypto.randomUUID(); const timestamp = now();
+    if (old) await env.DB.prepare("UPDATE developer_requests SET id = ?, full_name = ?, reason = ?, capabilities = ?, status = 'pending', review_message = NULL, created_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE user_id = ?").bind(id, fullName, reason, capabilities, timestamp, user.id).run();
+    else await env.DB.prepare("INSERT INTO developer_requests (id, user_id, full_name, reason, capabilities, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)").bind(id, user.id, fullName, reason, capabilities, timestamp).run();
+    await createStaffNotifications(env, "New Developer Request", (user.display_name || user.username) + " submitted a Developer Request.");
+    return json({ success: true, application: { id, fullName, reason, capabilities, status: "pending", createdAt: timestamp } }, 201, request, env);
+}
+async function listDeveloperRequests(request, env, user, role) {
+    if (!canReview(role)) return forbidden(request, env);
+    await ensureDeveloperSchema(env);
+    const status = cleanText(new URL(request.url).searchParams.get("status") || "pending", 20);
+    if (!["pending", "accepted", "rejected", "all"].includes(status)) return json({ error: "Invalid status." }, 400, request, env);
+    const query = "SELECT d.*, u.username, u.global_name, u.display_name, u.discord_id FROM developer_requests d JOIN users u ON u.id = d.user_id " + (status === "all" ? "" : "WHERE d.status = ? ") + "ORDER BY d.created_at DESC LIMIT 200";
+    const result = status === "all" ? await env.DB.prepare(query).all() : await env.DB.prepare(query).bind(status).all();
+    return json({ requests: (result.results || []).map(x => ({ id: x.id, userId: x.user_id, username: x.username, displayName: x.display_name || x.global_name || x.username, discordId: x.discord_id, fullName: x.full_name, reason: x.reason, capabilities: x.capabilities, status: x.status, reviewMessage: x.review_message || "", createdAt: x.created_at })) }, 200, request, env);
+}
+async function reviewDeveloperRequest(id, request, env, user, role) {
+    if (!canReview(role)) return forbidden(request, env);
+    await ensureDeveloperSchema(env);
+    const body = await readJSON(request); if (!body) return json({ error: "Invalid request body." }, 400, request, env);
+    const item = await env.DB.prepare("SELECT * FROM developer_requests WHERE id = ?").bind(id).first();
+    if (!item) return json({ error: "Developer Request not found." }, 404, request, env);
+    const action = cleanText(body.action, 20).toLowerCase(); const message = cleanText(body.message || "", 1000); const timestamp = now();
+    if (action === "block") {
+        await env.DB.prepare("INSERT INTO developer_blocks (user_id, blocked_until, blocked_by, reason, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET blocked_until = excluded.blocked_until, blocked_by = excluded.blocked_by, reason = excluded.reason, created_at = excluded.created_at").bind(item.user_id, timestamp + 604800, user.id, message, timestamp).run();
+        await env.DB.prepare("DELETE FROM developer_requests WHERE user_id = ?").bind(item.user_id).run();
+        await audit(env, user.id, "DEVELOPER_REQUEST_SPAM_BLOCKED", item.user_id, { reason: message });
+        await createNotification(env, item.user_id, "Developer Requests blocked", "CS Team has blocked you from requesting more developer requests. Will be removed in 7 days.");
+        return json({ success: true, action: "block", blockedUntil: timestamp + 604800 }, 200, request, env);
+    }
+    if (!["accept", "reject"].includes(action)) return json({ error: "Action must be accept, reject or block." }, 400, request, env);
+    if (item.status !== "pending") return json({ error: "This Developer Request has already been reviewed." }, 409, request, env);
+    const status = action === "accept" ? "accepted" : "rejected";
+    await env.DB.prepare("UPDATE developer_requests SET status = ?, review_message = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?").bind(status, message, timestamp, user.id, id).run();
+    await audit(env, user.id, "DEVELOPER_REQUEST_" + status.toUpperCase(), item.user_id, { message: message });
+    await createNotification(env, item.user_id, status === "accepted" ? "Developer Request accepted" : "Developer Request rejected", status === "accepted" ? "Your Developer Request has been accepted. Your Developer Menu is now available." : "Your Developer Request was rejected. You may submit another request.");
+    return json({ success: true, status: status }, 200, request, env);
+}
+async function listDeveloperBlocks(request, env, user, role) {
+    if (!canReview(role)) return forbidden(request, env); await ensureDeveloperSchema(env);
+    await env.DB.prepare("DELETE FROM developer_blocks WHERE blocked_until <= ?").bind(now()).run();
+    const result = await env.DB.prepare("SELECT b.user_id, b.blocked_until, b.reason, u.username, u.display_name, u.discord_id FROM developer_blocks b JOIN users u ON u.id = b.user_id ORDER BY b.blocked_until DESC").all();
+    return json({ blocks: result.results || [] }, 200, request, env);
+}
+async function unblockDeveloperUser(targetId, request, env, user, role) {
+    if (!canReview(role)) return forbidden(request, env); await ensureDeveloperSchema(env);
+    const result = await env.DB.prepare("DELETE FROM developer_blocks WHERE user_id = ?").bind(targetId).run();
+    if (!result.meta || !result.meta.changes) return json({ error: "Block not found." }, 404, request, env);
+    await audit(env, user.id, "DEVELOPER_REQUEST_SPAM_UNBLOCKED", targetId, {});
+    await createNotification(env, targetId, "Developer Request block removed", "CS Team has removed your Developer Request block. You may submit a new request.");
+    return json({ success: true }, 200, request, env);
+}
+async function getDeveloperMenu(request, env, user) {
+    await ensureDeveloperSchema(env); const role = await getRole(user, env);
+    if (!isDeveloperOrHigher(role)) return forbidden(request, env);
+    return json({ role: role, authorized: false, configured: Boolean(env.DEVELOPER_DISCORD_CLIENT_ID && env.DEVELOPER_DISCORD_CLIENT_SECRET) }, 200, request, env);
+}
+async function developerAuthorize(request, env, user) {
+    if (!isDeveloperOrHigher(await getRole(user, env))) return forbidden(request, env);
+    const frontend = env.FRONTEND_URL || "https://botforgesite.pages.dev";
+    return redirect(frontend + "/devmenu?authorization=setup_pending");
+}
+
 async function getDeveloperRequest(request, env, user) {
     await ensureDeveloperSchema(env);
     const block = await env.DB.prepare("SELECT blocked_until FROM developer_blocks WHERE user_id = ?").bind(user.id).first();
