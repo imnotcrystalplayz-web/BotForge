@@ -299,7 +299,7 @@ async function ensureDeveloperSchema(env) {
     if (!developerSchemaPromise) {
         developerSchemaPromise = Promise.all([
             env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_requests (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, reason TEXT NOT NULL, capabilities TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', review_message TEXT, created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT)").run(),
-            env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_blocks (user_id TEXT PRIMARY KEY, blocked_until INTEGER NOT NULL, blocked_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)").run()
+            env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_blocks (user_id TEXT PRIMARY KEY, blocked_until INTEGER NOT NULL, blocked_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)").run(),
             env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_oauth_states (state TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)").run(),
             env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_authorizations (user_id TEXT PRIMARY KEY, discord_user_id TEXT NOT NULL, access_token_encrypted TEXT NOT NULL, expires_at INTEGER NOT NULL, authorized_at INTEGER NOT NULL)").run()
         ]).catch(error => { developerSchemaPromise = null; throw error; });
