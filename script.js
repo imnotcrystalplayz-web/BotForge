@@ -1,4 +1,3 @@
-
 document.body.classList.add("loaded");
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
@@ -558,6 +557,66 @@ document.addEventListener("DOMContentLoaded", () => {
 
     parent[lastKey] = value;
   }
+      } catch {
+      if (showMessage) toast("Could not save settings.", "error");
+      return false;
+    }
+  }
+
+  function applyAppearance() {
+    document.body.classList.remove("bright-mode");
+
+    document.body.classList.toggle(
+      "mist-disabled",
+      !settings.mistEnabled
+    );
+
+    document.body.classList.toggle(
+      "reduce-motion",
+      Boolean(settings.reduceMotion)
+    );
+
+    const root = document.documentElement;
+
+    root.style.setProperty("--accent", settings.accentColor);
+    root.style.setProperty("--background", settings.backgroundColor);
+    root.style.setProperty("--flow-secondary", settings.accentColor);
+    root.style.setProperty("--flow-tertiary", settings.backgroundColor);
+
+    root.style.setProperty(
+      "--mist-opacity",
+      String(Math.max(0, Math.min(100, settings.mistIntensity)) / 100)
+    );
+
+    root.style.setProperty(
+      "--mist-speed",
+      `${Math.max(1, 101 - Number(settings.mistSpeed || 50))}s`
+    );
+
+    root.style.setProperty(
+      "--font-scale",
+      `${Math.max(80, Math.min(120, settings.fontSize)) / 100}`
+    );
+  }
+
+  function getSettingValue(path) {
+    return path.split(".").reduce((value, key) => value?.[key], settings);
+  }
+
+  function setSettingValue(path, value) {
+    const keys = path.split(".");
+    const lastKey = keys.pop();
+
+    const parent = keys.reduce((object, key) => {
+      if (!object[key] || typeof object[key] !== "object") {
+        object[key] = {};
+      }
+
+      return object[key];
+    }, settings);
+
+    parent[lastKey] = value;
+  }
 
   const settingFields = {
     displayName: "displayName",
@@ -998,7 +1057,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "index.html#publish": "publish.html",
 
     "#community": "community.html",
-    "index.html#community": "community.html"
+        "index.html#community": "community.html"
   };
 
   $$("a[href]").forEach((link) => {
@@ -1016,7 +1075,7 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     window.location.href = "index.html";
   });
-  
+
   /* =========================================================
      APP DIRECTORY
   ========================================================= */
@@ -1141,7 +1200,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       window.location.href = `/detail?app=${encodeURIComponent(slug)}`;
     });
-    
+
     actions.appendChild(detailsButton);
 
     card.append(header, description, details, actions);
@@ -1448,6 +1507,125 @@ document.addEventListener("DOMContentLoaded", () => {
     show(status, true);
   }
 
+  /* =========================================================
+     BPS IMAGE PREPARATION
+     Client-side image preparation for BotCon and Showcasing.
+     The Worker must separately validate and persist these payloads.
+  ========================================================= */
+
+  const BPS_ALLOWED_RESOLUTIONS = new Set([64, 128, 256, 512]);
+
+  async function prepareBpsImage(file, resolution, label) {
+    const size = Number(resolution);
+    if (!BPS_ALLOWED_RESOLUTIONS.has(size)) throw new Error(label + ": choose a supported image resolution.");
+    if (!(file instanceof Blob) || !file.type.startsWith("image/")) throw new Error(label + ": select a valid image file.");
+    if (file.size > 12 * 1024 * 1024) throw new Error(label + ": image files must be 12 MB or smaller.");
+
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext("2d", { alpha: true, willReadFrequently: false });
+      if (!context) throw new Error("Your browser could not prepare this image.");
+
+      const cropSize = Math.min(bitmap.width, bitmap.height);
+      const sourceX = (bitmap.width - cropSize) / 2;
+      const sourceY = (bitmap.height - cropSize) / 2;
+
+      context.clearRect(0, 0, size, size);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(bitmap, sourceX, sourceY, cropSize, cropSize, 0, 0, size, size);
+
+      return {
+        sourceType: "upload",
+        encoding: "png-data-url",
+        mimeType: "image/png",
+        resolution: size,
+        width: size,
+        height: size,
+        originalName: file.name || "uploaded-image",
+        originalType: file.type || "application/octet-stream",
+        dataUrl: canvas.toDataURL("image/png")
+      };
+    } catch (error) {
+      if (error instanceof Error && error.message) throw error;
+      throw new Error(label + ": the image could not be processed.");
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+  async function getBotconImagePayload() {
+    const file = $("#botconImageFile")?.files?.[0];
+    const resolution = Number($("#botconImageResolution")?.value || 512);
+
+    if (!file) {
+      return {
+        sourceType: "pfpic",
+        resolution,
+        width: resolution,
+        height: resolution
+      };
+    }
+
+    return prepareBpsImage(file, resolution, "BotCon image");
+  }
+
+  async function getShowcaseImagePayload() {
+    const sourceType = $("#imageSourceType")?.value || "default";
+    const resolution = Number($("#imageResolution")?.value || 512);
+    const file = $("#appImageFile")?.files?.[0];
+    const imageUrl = $("#appImageUrl")?.value.trim() || "";
+
+    if (sourceType === "default") return null;
+
+    if (sourceType === "file") {
+      if (!file) throw new Error("Choose a Showcasing image or switch back to the default.");
+      return prepareBpsImage(file, resolution, "Showcasing image");
+    }
+
+    if (sourceType === "url") {
+      if (!imageUrl) throw new Error("Enter a Showcasing image URL.");
+
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(imageUrl);
+      } catch {
+        throw new Error("Enter a valid Showcasing image URL.");
+      }
+
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        throw new Error("Showcasing image URLs must use HTTP or HTTPS.");
+      }
+
+      let response;
+      try {
+        response = await fetch(parsedUrl.href, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit"
+        });
+      } catch {
+        throw new Error("The Showcasing image URL could not be fetched. Its host must allow browser CORS requests.");
+      }
+
+      if (!response.ok) {
+        throw new Error("The Showcasing image could not be loaded (HTTP " + response.status + ").");
+      }
+
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) {
+        throw new Error("The Showcasing URL did not return an image.");
+      }
+
+      return prepareBpsImage(blob, resolution, "Showcasing image");
+    }
+
+    throw new Error("Choose a valid Showcasing image source.");
+  }
+
   publishForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -1526,9 +1704,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (publishButton) publishButton.disabled = true;
 
-    setPublishStatus("Submitting your APP...", "info");
+    setPublishStatus("Preparing your images...", "info");
 
     try {
+      const [botconImage, showcaseImage] = await Promise.all([
+        getBotconImagePayload(),
+        getShowcaseImagePayload()
+      ]);
+
+      setPublishStatus("Submitting your APP...", "info");
+
       await api("/api/apps/submissions", {
         method: "POST",
         body: JSON.stringify({
@@ -1539,7 +1724,9 @@ document.addEventListener("DOMContentLoaded", () => {
           category,
           optionalCategory,
           cost,
-          acknowledgement: acknowledgement?.checked === true
+          acknowledgement: acknowledgement?.checked === true,
+          botconImage,
+          showcaseImage
         })
       });
 
@@ -1869,6 +2056,9 @@ document.addEventListener("DOMContentLoaded", () => {
         showOnline.checked = profile.showOnline !== false;
       }
     } catch (error) {
+      setText("#profileStatus", error.message);
+    }
+  }
       setText("#profileStatus", error.message);
     }
   }
@@ -2369,7 +2559,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const iconUrl = escapeUrl(app.icon);
 
         if (icon && iconUrl) {
-            icon.src = iconUrl;
+                      icon.src = iconUrl;
         }
 
         const inviteContainer = $("#detailInviteContainer");
@@ -2474,11 +2664,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 comment.content || ""
             );
 
-            
-            const votes = create(
-                "div",
-                "discussion-votes"
-            );
+            const votes = create("div", "discussion-votes");
 
             const upvotes = Number(comment.upvotes || 0);
             const downvotes = Number(comment.downvotes || 0);
@@ -2536,7 +2722,6 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             votes.append(upvoteButton, downvoteButton);
-
 
             card.append(author, date, content, votes);
             parent.appendChild(card);
@@ -2643,65 +2828,64 @@ document.addEventListener("DOMContentLoaded", () => {
                 card.appendChild(actions);
             }
 
-          if (currentUser) {
-            const replyButton = create(
-              "button",
-              "discussion-reply-button",
-              "Reply"
-            );
+            if (currentUser) {
+                const replyButton = create(
+                    "button",
+                    "discussion-reply-button",
+                    "Reply"
+                );
 
-            replyButton.type = "button";
+                replyButton.type = "button";
 
-            replyButton.addEventListener("click", () => {
-              if (card.querySelector(".discussion-reply-form")) return;
+                replyButton.addEventListener("click", () => {
+                    if (card.querySelector(".discussion-reply-form")) return;
 
-              const form = document.createElement("form");
-              form.className = "discussion-reply-form";
+                    const form = document.createElement("form");
+                    form.className = "discussion-reply-form";
 
-              const input = document.createElement("textarea");
-              input.placeholder = "Write a reply...";
-              input.maxLength = 3000;
-              input.required = true;
+                    const input = document.createElement("textarea");
+                    input.placeholder = "Write a reply...";
+                    input.maxLength = 3000;
+                    input.required = true;
 
-              const submit = document.createElement("button");
-              submit.type = "submit";
-              submit.textContent = "Post Reply";
+                    const submit = document.createElement("button");
+                    submit.type = "submit";
+                    submit.textContent = "Post Reply";
 
-              form.append(input, submit);
-              card.appendChild(form);
+                    form.append(input, submit);
+                    card.appendChild(form);
 
-              form.addEventListener("submit", async (event) => {
-                event.preventDefault();
-                
-                const replyContent = input.value.trim();
-                if (!replyContent || !currentDetailApp) return;
-                submit.disabled = true;
+                    form.addEventListener("submit", async (event) => {
+                        event.preventDefault();
 
-                try {
-                  await api(
-                    `/api/apps/${encodeURIComponent(currentDetailApp.id)}/comments`,
-                    {
-                      method: "POST",
-                      body: JSON.stringify({
-                        content: replyContent,
-                        parentCommentId: comment.id
-                      })
-                    }
-                  );
+                        const replyContent = input.value.trim();
+                        if (!replyContent || !currentDetailApp) return;
+                        submit.disabled = true;
 
-                  await loadAppDiscussion();
-                  toast("Reply posted!", "success");
+                        try {
+                            await api(
+                                `/api/apps/${encodeURIComponent(currentDetailApp.id)}/comments`,
+                                {
+                                    method: "POST",
+                                    body: JSON.stringify({
+                                        content: replyContent,
+                                        parentCommentId: comment.id
+                                    })
+                                }
+                            );
 
-                } catch (error) {
-                  toast(error.message, "error");
-                  submit.disabled = false;
-                }
-              });
-            });
+                            await loadAppDiscussion();
+                            toast("Reply posted!", "success");
 
-            card.appendChild(replyButton);
-          }
+                        } catch (error) {
+                            toast(error.message, "error");
+                            submit.disabled = false;
+                        }
+                    });
+                });
 
+                card.appendChild(replyButton);
+            }
 
             if (comment.replies?.length) {
                 const replies = create(
@@ -2727,7 +2911,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 }
-
 
 $("#discussionComposer")?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -2764,13 +2947,12 @@ $("#discussionLoginButton")?.addEventListener("click", () => {
     window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
 });
 
+/* =========================================================
+   INITIALIZATION
+========================================================= */
 
-  /* =========================================================
-     INITIALIZATION
-  ========================================================= */
+updateAccountUI();
+checkAccount();
 
-  updateAccountUI();
-  checkAccount();
-
-  console.log("BotForge experience initialized!");
+console.log("BotForge experience initialized!");
 });
