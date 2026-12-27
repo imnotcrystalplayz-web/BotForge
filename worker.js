@@ -379,6 +379,23 @@ if (
                     return forbidden(request, env);
                 }
 
+                if (url.pathname === "/api/admin/developer-requests" && method === "GET") {
+                    return listDeveloperRequests(request, env, user, role);
+                }
+                if (url.pathname.startsWith("/api/admin/developer-requests/") && method === "POST") {
+                    const parts = url.pathname.split("/");
+                    const id = parts[4];
+                    if (parts[5] === "block-spam") return blockDeveloperRequestSpam(id, request, env, user, role);
+                    if (parts[5] === "review") return reviewDeveloperRequest(id, request, env, user, role);
+                }
+                if (url.pathname === "/api/admin/developer-blocks" && method === "GET") {
+                    return listDeveloperBlocks(request, env, user, role);
+                }
+                if (url.pathname.startsWith("/api/admin/developer-blocks/") && method === "DELETE") {
+                    const targetId = url.pathname.split("/")[4];
+                    return unblockDeveloperRequests(targetId, request, env, user, role);
+                }
+
                 if (
                     url.pathname === "/api/admin/submissions" &&
                     method === "GET"
