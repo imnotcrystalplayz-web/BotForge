@@ -517,57 +517,100 @@
                             every category that describes your application.
                         </p>
 
-                        <div class="category-browser">
+                        
+<div class="category-browser">
 
-                            <div class="category-browser-title">
-                                AVAILABLE CATEGORIES
-                            </div>
+    <div class="category-browser-title">
+        RECOMMENDED CATEGORIES
+    </div>
 
-                            <div class="category-selector" id="categorySelector">
+    <div class="category-selector" id="categorySelector">
 
-                                <button type="button" class="category-chip" data-category="fun">
-                                    #fun <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="fun">
+            #fun <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="economy">
-                                    #economy <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="moderation">
+            #moderation <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="ai">
-                                    #ai <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="ai">
+            #ai <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="server">
-                                    #server <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="utility">
+            #utility <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="management">
-                                    #management <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="gaming">
+            #gaming <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="creative">
-                                    #creative <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="music">
+            #music <span class="category-check">✓</span>
+        </button>
 
-                                <button type="button" class="category-chip" data-category="other">
-                                    #other <span class="category-check">✓</span>
-                                </button>
+        <button type="button" class="category-chip" data-category="economy">
+            #economy <span class="category-check">✓</span>
+        </button>
 
-                            </div>
+        <button type="button" class="category-chip" data-category="management">
+            #management <span class="category-check">✓</span>
+        </button>
 
-                            <div class="selected-category-heading">
-                                SELECTED CATEGORIES
-                            </div>
+        <button type="button" class="category-chip" data-category="productivity">
+            #productivity <span class="category-check">✓</span>
+        </button>
 
-                            <div
-                                class="selected-categories"
-                                id="selectedCategories"
-                                aria-live="polite"
-                            >
-                                <span class="category-empty">No categories selected yet.</span>
-                            </div>
+        <button type="button" class="category-chip" data-category="automation">
+            #automation <span class="category-check">✓</span>
+        </button>
 
-                        </div>
+        <button type="button" class="category-chip" data-category="tickets">
+            #tickets <span class="category-check">✓</span>
+        </button>
+
+        <button type="button" class="category-chip" data-category="developer-tools">
+            #developer-tools <span class="category-check">✓</span>
+        </button>
+
+    </div>
+
+    <div class="category-browser-title" style="margin-top: 20px;">
+        ADD ANOTHER CATEGORY
+    </div>
+
+    <input
+        type="search"
+        id="categorySearchInput"
+        placeholder="Search all 250 categories..."
+        autocomplete="off"
+    >
+
+    <div
+        class="category-selector"
+        id="allCategoriesResults"
+        aria-live="polite"
+        style="margin-top: 12px;"
+    >
+        <span class="category-empty">
+            Search to browse all categories.
+        </span>
+    </div>
+
+    <div class="selected-category-heading">
+        SELECTED CATEGORIES
+    </div>
+
+    <div
+        class="selected-categories"
+        id="selectedCategories"
+        aria-live="polite"
+    >
+        <span class="category-empty">No categories selected yet.</span>
+    </div>
+
+</div>
 
                         <div class="custom-category-row">
                             <input
