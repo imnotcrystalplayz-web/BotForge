@@ -7,6 +7,7 @@ import { getAppComments, createAppComment, editAppComment, deleteAppComment, vot
 import { validDiscordInvite, validateBpsImagePayload, storeBpsImage, createSubmission } from "./backend/services/publishing.service.js";
 import { listApps, trackAppInvite, getAppImage, getApp, getAppBySlug, publicApp } from "./backend/services/apps.service.js";
 import { createNotification, createStaffNotifications, getNotifications, markNotificationRead, markAllNotificationsRead } from "./backend/services/notifications.service.js";
+import { getDeveloperRequestStatus, submitDeveloperRequest, listDeveloperRequests, reviewDeveloperRequest, blockDeveloperRequestSpam, listDeveloperBlocks, unblockDeveloperRequests, developerRoleAuthorizationStatus, startDeveloperRoleAuthorization, developerRoleAuthorizationCallback } from "./backend/services/developer.service.js";
 import { audit, parseJSON } from "./backend/services/audit.service.js";
 import { discordLogin, discordCallback, getCurrentUser, listSessions, revokeSession, logout, envWithCookie, getRole, roleLevel, canReview, canManageStaff, requireRole } from "./backend/auth/authentication.js";
 import {
@@ -114,6 +115,10 @@ export default {
                 return discordCallback(request, env);
             }
 
+            if (url.pathname === "/api/developer-role/callback" && method === "GET") {
+                return developerRoleAuthorizationCallback(request, env);
+            }
+
             if (url.pathname === "/api/auth/logout" && method === "POST") {
                 return logout(request, env);
             }
@@ -130,6 +135,20 @@ export default {
             /* Current user */
 
             const user = await getCurrentUser(request, env);
+
+            /* Developer application and authorization */
+            if (url.pathname === "/api/me/developer-request" && user && method === "GET") {
+                return getDeveloperRequestStatus(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-request" && user && method === "POST") {
+                return submitDeveloperRequest(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-role" && user && method === "GET") {
+                return developerRoleAuthorizationStatus(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-role/authorize" && user && method === "POST") {
+                return startDeveloperRoleAuthorization(request, env, user);
+            }
 
             /* Account session management */
 
