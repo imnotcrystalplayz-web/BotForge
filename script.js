@@ -503,66 +503,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function applyAppearance() {
-    document.body.classList.remove("bright-mode");
-
-    document.body.classList.toggle(
-      "mist-disabled",
-      !settings.mistEnabled
-    );
-
-    document.body.classList.toggle(
-      "reduce-motion",
-      Boolean(settings.reduceMotion)
-    );
-
-    const root = document.documentElement;
-
-    root.style.setProperty("--accent", settings.accentColor);
-    root.style.setProperty("--background", settings.backgroundColor);
-    root.style.setProperty("--flow-secondary", settings.accentColor);
-    root.style.setProperty("--flow-tertiary", settings.backgroundColor);
-
-    root.style.setProperty(
-      "--mist-opacity",
-      String(Math.max(0, Math.min(100, settings.mistIntensity)) / 100)
-    );
-
-    root.style.setProperty(
-      "--mist-speed",
-      `${Math.max(1, 101 - Number(settings.mistSpeed || 50))}s`
-    );
-
-    root.style.setProperty(
-      "--font-scale",
-      `${Math.max(80, Math.min(120, settings.fontSize)) / 100}`
-    );
-  }
-
-  function getSettingValue(path) {
-    return path.split(".").reduce((value, key) => value?.[key], settings);
-  }
-
-  function setSettingValue(path, value) {
-    const keys = path.split(".");
-    const lastKey = keys.pop();
-
-    const parent = keys.reduce((object, key) => {
-      if (!object[key] || typeof object[key] !== "object") {
-        object[key] = {};
-      }
-
-      return object[key];
-    }, settings);
-
-    parent[lastKey] = value;
-  }
-      } catch {
-      if (showMessage) toast("Could not save settings.", "error");
-      return false;
-    }
-  }
-
+  
   function applyAppearance() {
     document.body.classList.remove("bright-mode");
 
