@@ -1,0 +1,271 @@
+/* =========================================================
+   DASHBOARD
+========================================================= */
+
+#dashboard {
+    width: min(var(--content-width), 92%);
+    margin: 75px auto;
+    text-align: left;
+}
+
+#dashboard h2 {
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+}
+
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 25px;
+    margin-bottom: 25px;
+    background: linear-gradient(
+        120deg,
+        color-mix(in srgb, var(--accent) 13%, var(--surface)),
+        var(--surface)
+    );
+    border: 1px solid var(--border);
+    border-radius: 17px;
+}
+
+.dashboard-header h2 {
+    margin: 0;
+}
+
+.dashboard-header p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+#dashboardAvatar {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+}
+
+#dashboardRole,
+.staff-role,
+.account-role {
+    display: inline-flex;
+    padding: 5px 10px;
+    margin-top: 7px;
+    border-radius: 30px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+/* Dashboard tabs — horizontal equal-width layout */
+
+.dashboard-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.dashboard-tabs button,
+[data-dashboard-tab] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 5px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.dashboard-tabs button:hover,
+[data-dashboard-tab]:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+.dashboard-tabs button.active,
+[data-dashboard-tab].active {
+    color: white;
+    background: linear-gradient(100deg, var(--accent), var(--accent-secondary));
+}
+/* Dashboard stats */
+
+.dashboard-stats,
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin: 20px 0 30px;
+}
+
+.stat-card {
+    padding: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.stat-card p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 10px;
+}
+
+.stat-card strong {
+    font-size: 28px;
+    font-weight: 900;
+}
+
+/* Dashboard content cards */
+
+.dashboard-panel,
+.dashboard-card {
+    padding: 23px;
+    margin-bottom: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.dashboard-panel h3,
+.dashboard-card h3 {
+    font-size: 17px;
+    margin-bottom: 15px;
+}
+
+.empty-state {
+    padding: 22px;
+    text-align: center;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface-light) 55%, transparent);
+    border: 1px dashed var(--border);
+    border-radius: 11px;
+    font-size: 12px;
+}
+
+/* =========================================================
+   SUBMISSIONS
+========================================================= */
+
+#mySubmissions,
+#staffQueue,
+#staffHistory,
+#staffMembers,
+#notificationsList {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.submission-card,
+.staff-submission-card,
+.history-card,
+.staff-member-card,
+.notification-card {
+    padding: 19px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: border-color 0.2s ease;
+}
+
+.submission-card:hover,
+.staff-submission-card:hover,
+.history-card:hover,
+.staff-member-card:hover,
+.notification-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.submission-card h3,
+.staff-submission-card h3,
+.notification-card h3 {
+    font-size: 15px;
+    margin-bottom: 9px;
+}
+
+.submission-card p,
+.staff-submission-card p,
+.notification-card p,
+.history-card p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.submission-card small,
+.staff-submission-card small,
+.notification-card small,
+.history-card small {
+    display: block;
+    color: #78859d;
+    font-size: 10px;
+    margin-top: 12px;
+}
+
+.submission-status {
+    display: inline-flex;
+    padding: 6px 10px;
+    margin-top: 8px;
+    border-radius: 30px;
+    font-size: 9px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.status-pending {
+    color: var(--warning);
+    background: #f5b94215;
+}
+
+.status-accepted,
+.status-approved,
+.status-published {
+    color: var(--success);
+    background: #20c99715;
+}
+
+.status-declined,
+.status-rejected {
+    color: var(--danger);
+    background: #ff596d15;
+}
+
+.review-message {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* =========================================================
+   NOTIFICATIONS
+========================================================= */
+
+.notification-card {
+    position: relative;
+}
+
+.notification-card.read {
+    opacity: 0.58;
+}
+
+.notification-card button {
+    margin-top: 12px;
+}
