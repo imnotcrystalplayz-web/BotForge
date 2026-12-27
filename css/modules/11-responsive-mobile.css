@@ -1,0 +1,214 @@
+/* =========================================================
+   RESPONSIVE: MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+    header {
+        min-height: 70px;
+        padding: 13px 5%;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .logo {
+        font-size: 24px;
+    }
+
+    #menuToggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 20px;
+    }
+
+    nav,
+    #mainNavigation {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 10px 0;
+    }
+
+    nav.open,
+    #mainNavigation.open {
+        display: flex;
+    }
+
+    nav a,
+    #mainNavigation a {
+        display: block;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 12px;
+    }
+
+    nav a:hover,
+    #mainNavigation a:hover {
+        background: var(--surface);
+    }
+
+    main {
+        min-height: 65vh;
+        padding: 65px 18px;
+    }
+
+    .hero h1,
+    h1 {
+        font-size: clamp(43px, 13vw, 70px);
+        letter-spacing: -3px;
+    }
+
+    .description {
+        font-size: 14px;
+    }
+
+    .buttons a {
+        padding: 13px 18px;
+        font-size: 12px;
+    }
+
+    #explore,
+    #dashboard {
+        width: 92%;
+        margin: 50px auto;
+    }
+
+    #appDirectory {
+        grid-template-columns: 1fr;
+    }
+
+    .directory-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #appSort {
+        width: 100%;
+    }
+
+    .category-filters,
+    .directory-categories {
+        gap: 7px;
+    }
+
+    .category-filter,
+    [data-category] {
+        padding: 8px 12px;
+        font-size: 10px;
+    }
+
+    #publish {
+        width: 92%;
+        margin: 55px auto;
+    }
+
+    #publishForm,
+    .publish-form {
+        padding: 20px;
+    }
+
+    .dashboard-header {
+        align-items: flex-start;
+        padding: 18px;
+    }
+
+    #dashboardAvatar {
+        width: 55px;
+        height: 55px;
+    }
+
+    .dashboard-tabs {
+        gap: 5px;
+    }
+
+    .dashboard-tabs button,
+    [data-dashboard-tab] {
+        flex: 1 1 auto;
+        padding: 10px;
+        font-size: 10px;
+    }
+
+    .dashboard-stats,
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+        padding: 17px;
+    }
+
+    .stat-card strong {
+        font-size: 24px;
+    }
+
+    .dashboard-panel,
+    .dashboard-card {
+        padding: 17px;
+    }
+
+    .staff-member-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .staff-member-actions {
+        width: 100%;
+    }
+
+    .history-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .modal-content {
+        padding: 23px;
+    }
+
+    .community-section {
+        margin: 50px auto;
+        padding: 38px 20px;
+    }
+
+    .settings-layout {
+        width: 94%;
+        margin-top: 30px;
+    }
+
+    .settings-heading h1 {
+        font-size: 40px;
+    }
+
+    .settings-section {
+        padding: 18px;
+    }
+
+    .setting-item {
+        gap: 10px;
+    }
+
+    .setting-item select,
+    .setting-item input[type="text"] {
+        min-width: 115px;
+        max-width: 145px;
+    }
+
+    .settings-save {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .toast-container {
+        right: 12px;
+        bottom: 12px;
+        width: calc(100vw - 24px);
+    }
+}
