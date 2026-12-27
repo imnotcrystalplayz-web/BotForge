@@ -902,6 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
     show(developerRequestPanel, true);
     show(publishForm, false);
     if (!currentUser) {
+      show(developerRequestForm, false);
       setDeveloperRequestStatus("Sign in with Discord to submit a Development Request.");
       return;
     }
