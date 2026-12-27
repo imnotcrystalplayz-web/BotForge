@@ -301,9 +301,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const backgroundMusic = new Audio();
   backgroundMusic.preload = "auto";
   backgroundMusic.volume = 1;
-  backgroundMusic.preservesPitch = false;
-  backgroundMusic.webkitPreservesPitch = false;
-  backgroundMusic.mozPreservesPitch = false;
+  backgroundMusic.preservesPitch = true;
+  backgroundMusic.webkitPreservesPitch = true;
+  backgroundMusic.mozPreservesPitch = true;
   const soundToggles = $$("#soundToggle, .sound-toggle");
   const soundFiles = {
     dawn: "/assets/sounds/dawn.mp3",
