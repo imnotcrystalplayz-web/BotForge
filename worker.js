@@ -294,6 +294,26 @@ const ALLOWED_ROLES = [
 
 const COOKIE_NAME = "botforge_session";
 
+let developerSchemaPromise = null;
+async function ensureDeveloperSchema(env) {
+    if (!developerSchemaPromise) {
+        developerSchemaPromise = Promise.all([
+            env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_requests (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, reason TEXT NOT NULL, capabilities TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', review_message TEXT, created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT)").run(),
+            env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_blocks (user_id TEXT PRIMARY KEY, blocked_until INTEGER NOT NULL, blocked_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)").run()
+        ]).catch(error => { developerSchemaPromise = null; throw error; });
+    }
+    return developerSchemaPromise;
+}
+function isDeveloperOrHigher(role) { return ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(role); }
+async function getDeveloperRequest(request, env, user) {
+    await ensureDeveloperSchema(env);
+    const block = await env.DB.prepare("SELECT blocked_until FROM developer_blocks WHERE user_id = ?").bind(user.id).first();
+    if (block && Number(block.blocked_until) <= now()) await env.DB.prepare("DELETE FROM developer_blocks WHERE user_id = ?").bind(user.id).run();
+    const active = block && Number(block.blocked_until) > now() ? block : null;
+    const application = await env.DB.prepare("SELECT id, full_name, reason, capabilities, status, review_message, created_at FROM developer_requests WHERE user_id = ?").bind(user.id).first();
+    return json({ application: application || null, blocked: Boolean(active), blockedUntil: active ? active.blocked_until : null, blockMessage: active ? "CS Team has blocked you from requesting more developer requests. Will be removed in 7 days." : "" }, 200, request, env);
+}
+
 const DEFAULT_SETTINGS = {
     maintenance: false,
     submissionsEnabled: true,
