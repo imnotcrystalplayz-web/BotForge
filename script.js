@@ -2533,15 +2533,15 @@ document.addEventListener("DOMContentLoaded", () => {
         setText("#detailAppName", app.name || "Unnamed APP");
         setText("#detailAppCreator", app.ownerName || app.owner || "Unknown");
         setText("#detailAppDescription", app.description || "No description provided.");
-        setText("#detailAppCategory", app.optionalCategory || app.category || "Other");
+        const categoryLabel = app.optionalCategory || app.category || "Other";
+        const usageLabel = app.appUsage === "management_app"
+            ? "Management APP"
+            : "Server Bot";
 
-        setText(
-            "#detailAppUsage",
-            app.appUsage === "management_app"
-                ? "Management APP"
-                : "Server Bot"
-        );
-
+        setText("#detailAppCategory", categoryLabel);
+        setText("#detailAppCategoryInfo", categoryLabel);
+        setText("#detailAppUsage", usageLabel);
+        setText("#detailAppUsageInfo", usageLabel);
         setText("#detailAppCost", app.cost || "Not specified");
         setText("#detailAppDate", formatDate(app.createdAt));
 
@@ -2567,29 +2567,44 @@ document.addEventListener("DOMContentLoaded", () => {
                 : ""
         );
 
+        const showcaseFallback = $("#detailShowcaseFallback");
+
         if (showcaseContainer && showcaseImage && showcaseUrl) {
             showcaseImage.onerror = () => {
                 show(showcaseContainer, false);
+                show(showcaseFallback, true);
+            };
+
+            showcaseImage.onload = () => {
+                show(showcaseContainer, true);
+                show(showcaseFallback, false);
             };
 
             showcaseImage.src = showcaseUrl;
-            show(showcaseContainer, true);
         } else {
             show(showcaseContainer, false);
+            show(showcaseFallback, true);
         }
 
         const inviteContainer = $("#detailInviteContainer");
         const inviteButton = $("#detailInviteButton");
+        const sidebarInvite = $("#detailSidebarInvite");
+        const sidebarInviteButton = $("#detailSidebarInviteButton");
 
         const isServerBot = app.appUsage !== "management_app";
 
         if (isServerBot && app.inviteUrl) {
-            inviteButton.href =
+            const inviteHref =
                 `${CONFIG.apiBase}/api/apps/${encodeURIComponent(app.id)}/invite`;
 
+            if (inviteButton) inviteButton.href = inviteHref;
+            if (sidebarInviteButton) sidebarInviteButton.href = inviteHref;
+
             show(inviteContainer, true);
+            show(sidebarInvite, true);
         } else {
             show(inviteContainer, false);
+            show(sidebarInvite, false);
         }
 
         show(loading, false);
