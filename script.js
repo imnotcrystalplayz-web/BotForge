@@ -884,7 +884,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Show exactly one developer navigation destination based on account role.
-    $(".developer-nav-slot").forEach((link) => {
+    $$(".developer-nav-slot").forEach((link) => {
       const destination = link.getAttribute("href");
       show(link, destination === "/devmenu"
         ? loggedIn && isDeveloper()
@@ -979,7 +979,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const currentPath = window.location.pathname
-      .replace(/\\/+$/, "")
+      .replace(/\/+$/, "")
       .toLowerCase();
 
     const developerOnlyPaths = [
