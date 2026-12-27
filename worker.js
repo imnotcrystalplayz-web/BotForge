@@ -1363,7 +1363,7 @@ async function listApps(request, env) {
     ) {
         conditions.push(`(
             category = ?
-            OR (',' || REPLACE(optional_category, ' ', '') || ',') LIKE ?
+            OR (',' || REPLACE(COALESCE(optional_category, ''), ' ', '') || ',') LIKE ?
         )`);
         bindings.push(category, `%,${category},%`);
     }
