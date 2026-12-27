@@ -322,9 +322,18 @@ CREATE TABLE IF NOT EXISTS developer_blocks (
     FOREIGN KEY (blocked_by) REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS developer_oauth_states (
+    state TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS developer_authorizations (
     user_id TEXT PRIMARY KEY,
     discord_user_id TEXT NOT NULL,
+    access_token_encrypted TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
     authorized_at INTEGER NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
