@@ -101,7 +101,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updatePublishNavigation() {
     const isDeveloperOrHigher = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
-    document.querySelectorAll('[href*="publish.html"]').forEach((link) => {
+    const navigation = $("#mainNavigation");
+    navigation?.querySelectorAll("a").forEach((link) => {
+      if (!link.href.includes("publish.html")) return;
       link.replaceChildren();
       link.append(create("span", "", isDeveloperOrHigher ? "Developer" : "Development"));
       link.append(create("span", "", isDeveloperOrHigher ? "Menu" : "Request"));
@@ -109,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
       link.style.lineHeight = "1.05";
       link.style.textAlign = "center";
     });
+    $$(".dashboard-action-button", $("#dashboard") || document).forEach((button) => show(button, isDeveloperOrHigher));
   }
 
   function isOwner(user = currentUser) {
