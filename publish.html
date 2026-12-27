@@ -591,7 +591,7 @@
         class="category-selector"
         id="allCategoriesResults"
         aria-live="polite"
-        style="margin-top: 12px;"
+        style="margin-top: 12px; max-height: 260px; overflow-y: auto;"
     >
         <span class="category-empty">
             Search to browse all categories.
@@ -1035,15 +1035,261 @@
 
         // CATEGORY SYSTEM
 
-        const standardCategories = [
-            "fun",
-            "economy",
-            "ai",
-            "server",
-            "management",
-            "creative",
-            "other"
-        ];
+        const ALL_CATEGORIES = [
+          "fun",
+          "moderation",
+          "ai",
+          "utility",
+          "gaming",
+          "music",
+          "economy",
+          "management",
+          "productivity",
+          "automation",
+          "tickets",
+          "developer-tools",
+          "administration",
+          "analytics",
+          "announcements",
+          "anti-raid",
+          "anti-spam",
+          "appeals",
+          "applications",
+          "archiving",
+          "art",
+          "artificial-intelligence",
+          "assistant",
+          "authentication",
+          "auto-moderation",
+          "backup",
+          "badges",
+          "banking",
+          "birthday",
+          "boosting",
+          "business",
+          "calendar",
+          "captcha",
+          "chat",
+          "chatbot",
+          "chess",
+          "clan",
+          "cleaning",
+          "commands",
+          "community",
+          "configuration",
+          "content-creation",
+          "counting",
+          "currency",
+          "custom-commands",
+          "dashboard",
+          "database",
+          "dating",
+          "development",
+          "documentation",
+          "education",
+          "embeds",
+          "entertainment",
+          "events",
+          "faq",
+          "filters",
+          "finance",
+          "forms",
+          "forums",
+          "funny",
+          "giveaways",
+          "graphics",
+          "greetings",
+          "guard",
+          "helpdesk",
+          "homework",
+          "image-tools",
+          "information",
+          "integration",
+          "inventory",
+          "invite-tracking",
+          "leaderboards",
+          "leveling",
+          "logging",
+          "lookup",
+          "marketplace",
+          "media",
+          "memes",
+          "minecraft",
+          "moderation-tools",
+          "monitoring",
+          "movie",
+          "multi-language",
+          "news",
+          "notifications",
+          "nsfw-filter",
+          "polls",
+          "points",
+          "premium",
+          "profiles",
+          "psychology",
+          "quiz",
+          "quotes",
+          "radio",
+          "reaction-roles",
+          "reminders",
+          "reports",
+          "reputation",
+          "role-management",
+          "roles",
+          "rss",
+          "schedule",
+          "search",
+          "security",
+          "self-roles",
+          "server-backup",
+          "server-management",
+          "server-stats",
+          "shop",
+          "shortcuts",
+          "social",
+          "soundboard",
+          "sports",
+          "starboard",
+          "statistics",
+          "status",
+          "streaming",
+          "suggestions",
+          "support",
+          "surveys",
+          "tags",
+          "team-management",
+          "templates",
+          "text-to-speech",
+          "time",
+          "timers",
+          "translation",
+          "trivia",
+          "twitch",
+          "twitter",
+          "updates",
+          "verification",
+          "video",
+          "voice",
+          "voice-channels",
+          "welcome",
+          "weather",
+          "webhooks",
+          "youtube",
+          "accounting",
+          "achievements",
+          "adventure",
+          "agriculture",
+          "alerts",
+          "anime",
+          "api",
+          "app-store",
+          "arcade",
+          "server",
+          "creative",
+          "audio",
+          "automotive",
+          "avatars",
+          "battle",
+          "books",
+          "bot-development",
+          "budgeting",
+          "business-tools",
+          "caching",
+          "calculators",
+          "camera",
+          "career",
+          "catalog",
+          "charity",
+          "cinema",
+          "clubs",
+          "collaboration",
+          "collectibles",
+          "comics",
+          "competitions",
+          "converters",
+          "cooking",
+          "crafting",
+          "crypto",
+          "customer-service",
+          "data",
+          "data-visualization",
+          "design",
+          "devops",
+          "dice",
+          "directory",
+          "discovery",
+          "economics",
+          "email",
+          "emojis",
+          "engineering",
+          "environment",
+          "esports",
+          "fashion",
+          "file-sharing",
+          "fitness",
+          "food",
+          "fundraising",
+          "gallery",
+          "geography",
+          "health",
+          "history",
+          "hobbies",
+          "hosting",
+          "human-resources",
+          "image-processing",
+          "infrastructure",
+          "inspiration",
+          "language",
+          "learning",
+          "library",
+          "lifestyle",
+          "literature",
+          "location",
+          "maps",
+          "math",
+          "meetings",
+          "mobile",
+          "moderation-logs",
+          "money",
+          "museum",
+          "nature",
+          "navigation",
+          "networking",
+          "notepad",
+          "open-source",
+          "organizer",
+          "parenting",
+          "pets",
+          "photography",
+          "planning",
+          "plugins",
+          "programming",
+          "project-management",
+          "property",
+          "public-relations",
+          "puzzles",
+          "recipes",
+          "recruitment",
+          "research",
+          "resources",
+          "reviews",
+          "robotics",
+          "science",
+          "school",
+          "screenshots",
+          "simulation",
+          "space",
+          "spreadsheets",
+          "stream",
+          "study",
+          "technology",
+          "text-editing",
+          "tools",
+          "other"
+];
+
+        const categorySearchInput = document.getElementById("categorySearchInput");
+        const allCategoriesResults = document.getElementById("allCategoriesResults");
 
         function normalizeCategory(value) {
             return value
@@ -1054,8 +1300,7 @@
         }
 
         function updateCategories() {
-
-            selectedCategories.innerHTML = "";
+            selectedCategories.replaceChildren();
 
             if (categories.size === 0) {
                 const empty = document.createElement("span");
@@ -1065,125 +1310,147 @@
             }
 
             for (const category of categories) {
-
                 const tag = document.createElement("span");
                 tag.className = "selected-category";
 
-                const text = document.createElement("span");
-                text.textContent = "#" + category;
+                const label = document.createElement("span");
+                label.textContent = "#" + category;
 
                 const remove = document.createElement("button");
                 remove.type = "button";
                 remove.textContent = "×";
                 remove.setAttribute("aria-label", "Remove category " + category);
+                remove.addEventListener("click", () => removeCategory(category));
 
-                remove.addEventListener("click", () => {
-                    removeCategory(category);
-                });
-
-                tag.append(text, remove);
+                tag.append(label, remove);
                 selectedCategories.appendChild(tag);
             }
 
             appCategories.value = JSON.stringify([...categories]);
 
-            const firstCategory = [...categories][0] || "fun";
+            const selected = [...categories];
+            const firstCategory = selected[0] || "fun";
+            const standardCategories = [
+                "fun", "economy", "ai", "server",
+                "management", "creative", "other"
+            ];
+
             appCategory.value = standardCategories.includes(firstCategory)
                 ? firstCategory
                 : "other";
 
-            const customCategories = [...categories].filter(category => {
-                return !standardCategories.includes(category);
-            });
+            optionalCategory.value = (
+                standardCategories.includes(firstCategory)
+                    ? selected.slice(1)
+                    : selected
+            ).join(", ");
 
-            optionalCategory.value = customCategories.join(", ");
+            for (const button of document.querySelectorAll(
+                "#categorySelector [data-category], #allCategoriesResults [data-category]"
+            )) {
+                button.classList.toggle("selected", categories.has(button.dataset.category));
+                button.setAttribute("aria-pressed", String(categories.has(button.dataset.category)));
+            }
         }
 
         function addCategory(value) {
-
             const category = normalizeCategory(value);
-
-            if (!category) return;
-
-            if (category.length > 40) {
-                alert("Category names cannot exceed 40 characters.");
-                return;
-            }
-
+            if (!category || !ALL_CATEGORIES.includes(category)) return;
             if (categories.has(category)) return;
 
             categories.add(category);
-
-            let button = [
-                ...categorySelector.querySelectorAll("[data-category]")
-            ].find(item => item.dataset.category === category);
-
-            if (!button) {
-
-                button = document.createElement("button");
-                button.type = "button";
-                button.className = "category-chip";
-                button.dataset.category = category;
-
-                const label = document.createElement("span");
-                label.textContent = "#" + category;
-
-                const check = document.createElement("span");
-                check.className = "category-check";
-                check.textContent = "✓";
-
-                button.append(label, check);
-                categorySelector.appendChild(button);
-            }
-
-            button.classList.add("selected");
-
             updateCategories();
+            renderCategoryResults();
         }
 
         function removeCategory(category) {
-
             categories.delete(category);
+            updateCategories();
+            renderCategoryResults();
+        }
 
-            const button = [
-                ...categorySelector.querySelectorAll("[data-category]")
-            ].find(item => item.dataset.category === category);
+        function createCategoryButton(category) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "category-chip";
+            button.dataset.category = category;
+            button.setAttribute("aria-pressed", String(categories.has(category)));
 
-            if (button) {
-                button.classList.remove("selected");
+            const label = document.createElement("span");
+            label.textContent = "#" + category;
+
+            const check = document.createElement("span");
+            check.className = "category-check";
+            check.textContent = "✓";
+
+            button.append(label, check);
+            return button;
+        }
+
+        function renderCategoryResults() {
+            const query = normalizeCategory(categorySearchInput.value).replace(/-/g, "");
+            allCategoriesResults.replaceChildren();
+
+            if (!query) {
+                const empty = document.createElement("span");
+                empty.className = "category-empty";
+                empty.textContent = "Search to browse all 250 categories.";
+                allCategoriesResults.appendChild(empty);
+                return;
             }
 
+            const matches = ALL_CATEGORIES
+                .filter(category => category.replace(/-/g, "").includes(query))
+                .slice(0, 40);
+
+            if (!matches.length) {
+                const empty = document.createElement("span");
+                empty.className = "category-empty";
+                empty.textContent = "No matching categories. You can add a custom category below.";
+                allCategoriesResults.appendChild(empty);
+                return;
+            }
+
+            for (const category of matches) {
+                allCategoriesResults.appendChild(createCategoryButton(category));
+            }
             updateCategories();
         }
 
-        categorySelector.addEventListener("click", event => {
-
+        function toggleCategoryFromEvent(event) {
             const button = event.target.closest("[data-category]");
-
             if (!button) return;
 
             const category = button.dataset.category;
-
             if (categories.has(category)) {
                 removeCategory(category);
             } else {
                 addCategory(category);
             }
+        }
+
+        categorySelector.addEventListener("click", toggleCategoryFromEvent);
+        allCategoriesResults.addEventListener("click", toggleCategoryFromEvent);
+        categorySearchInput.addEventListener("input", renderCategoryResults);
+
+        document.getElementById("addCustomCategory").addEventListener("click", () => {
+            const value = customCategoryInput.value;
+            const category = normalizeCategory(value);
+
+            if (!category) return;
+            if (category.length > 40) {
+                alert("Category names cannot exceed 40 characters.");
+                return;
+            }
+
+            if (!ALL_CATEGORIES.includes(category)) {
+                ALL_CATEGORIES.push(category);
+            }
+            addCategory(category);
+            customCategoryInput.value = "";
         });
 
-        document.getElementById("addCustomCategory")
-            .addEventListener("click", () => {
-
-                const value = customCategoryInput.value;
-
-                if (!value.trim()) return;
-
-                addCategory(value);
-                customCategoryInput.value = "";
-            });
-
         customCategoryInput.addEventListener("keydown", event => {
-
             if (event.key === "Enter") {
                 event.preventDefault();
                 document.getElementById("addCustomCategory").click();

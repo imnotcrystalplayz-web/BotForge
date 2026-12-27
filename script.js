@@ -1529,10 +1529,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const appUsage = appUsageSelect?.value || "";
     const description = $("#appDescription")?.value.trim() || "";
     const category = appCategorySelect?.value || "";
-    const optionalCategory =
-      category === "other"
-        ? optionalCategoryInput?.value.trim() || ""
-        : "";
+    const optionalCategory = optionalCategoryInput?.value.trim() || "";
 
     const costField = $("#appCost");
 
