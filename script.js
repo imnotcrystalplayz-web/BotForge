@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updatePublishNavigation() {
     const isDeveloperOrHigher = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
-    $("a[href=\"publish.html\"]").forEach((link) => {
+    document.querySelectorAll('[href*="publish.html"]').forEach((link) => {
       link.replaceChildren();
       link.append(create("span", "", isDeveloperOrHigher ? "Developer" : "Development"));
       link.append(create("span", "", isDeveloperOrHigher ? "Menu" : "Request"));
