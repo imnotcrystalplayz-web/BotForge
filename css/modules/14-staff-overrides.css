@@ -1,0 +1,171 @@
+/* =========================================================
+   BOTFORGE DASHBOARD ALIGNMENT AND STAFF SETTINGS BUTTON
+========================================================= */
+
+/* Align Show Online Status text and toggle */
+#profileForm .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+}
+
+#profileForm .switch-row > span:first-child {
+    line-height: 1.2;
+}
+
+/* Fix Staff Dashboard Save Settings button */
+#ownerSettingsForm button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 44px;
+    padding: 12px 20px;
+
+    background: linear-gradient(
+        100deg,
+        var(--accent),
+        var(--accent-secondary)
+    );
+
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+#ownerSettingsForm button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+#ownerSettingsForm button:active {
+    transform: scale(0.97);
+}
+
+/* MAINTENANCE MODE ALIGNMENT */
+
+.maintenance-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+}
+
+.maintenance-toggle-row label {
+    flex: 1;
+    text-align: left;
+    margin: 0;
+}
+
+.maintenance-toggle-row input[type="checkbox"] {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    justify-self: end;
+    accent-color: var(--accent);
+}
+
+/* STAFF DASHBOARD — VERTICAL LAYOUT */
+#staffPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+
+    width: min(var(--content-width), 92%);
+    min-height: 0;
+    margin: 55px auto 90px;
+    padding: 0;
+
+    text-align: left;
+}
+/* STAFF DASHBOARD — EQUAL WIDTH CARDS */
+#staffPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: min(var(--content-width), 92%);
+    margin: 55px auto 90px;
+    text-align: left;
+}
+
+#staffPanel > .dashboard-card,
+#staffPanel > section,
+#staffPanel > form {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+/* Keep dashboard content full-width */
+#dashboard .dashboard-panel,
+#dashboard [data-dashboard-panel] {
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* Keep the tab row separate from content sizing */
+#dashboard .dashboard-tabs {
+    width: 100%;
+    box-sizing: border-box;
+}
+/* STAFF DASHBOARD — MORE BREATHING ROOM */
+
+#staffPanel > .dashboard-card {
+    padding: 28px;
+    margin-bottom: 25px;
+}
+
+#staffPanel .dashboard-card-header {
+    gap: 20px;
+    margin-bottom: 18px;
+}
+
+#staffPanel .dashboard-card h3 {
+    margin-bottom: 12px;
+    line-height: 1.4;
+}
+
+#staffPanel .dashboard-card p {
+    line-height: 1.8;
+}
+
+#staffPanel .staff-refresh-button {
+    padding: 11px 21px;
+    min-height: 40px;
+}
+
+#staffPanel .staff-submission-card,
+#staffPanel .history-card,
+#staffPanel .staff-member-card {
+    padding: 22px;
+}
+
+#staffPanel .staff-review-actions,
+#staffPanel .staff-member-actions {
+    gap: 12px;
+    margin-top: 18px;
+}
+
+#staffPanel #ownerSettingsForm {
+    margin-top: 22px;
+}
+
+#staffPanel #ownerSettingsForm label {
+    margin-top: 14px;
+    margin-bottom: 8px;
+}

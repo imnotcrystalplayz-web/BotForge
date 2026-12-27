@@ -1,0 +1,105 @@
+/* =========================================================
+   PUBLISH SECTION
+========================================================= */
+
+#publish {
+    width: min(760px, 92%);
+    margin: 80px auto;
+    text-align: left;
+}
+
+#publish h2 {
+    font-size: clamp(30px, 4vw, 42px);
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+}
+
+#publish > p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+#publishForm,
+.publish-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label,
+#publishForm label {
+    color: #dce6f8;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.form-group small,
+.form-hint {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+#publishForm input,
+#publishForm textarea,
+#publishForm select,
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--background);
+    color: var(--text);
+    outline: none;
+    font-size: 12px;
+    resize: vertical;
+}
+
+#publishForm input:focus,
+#publishForm textarea:focus,
+#publishForm select:focus,
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#publishForm textarea {
+    min-height: 110px;
+}
+
+#publishForm input::placeholder,
+#publishForm textarea::placeholder,
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+    color: #65718a;
+}
+
+#publishAcknowledgement {
+    accent-color: var(--accent);
+    margin-right: 8px;
+}
+
+#publishForm button[type="submit"] {
+    width: 100%;
+    min-height: 48px;
+}
+
+#publishStatus {
+    margin: 0;
+}
