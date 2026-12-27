@@ -301,7 +301,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const backgroundMusic = new Audio();
   backgroundMusic.preload = "auto";
   backgroundMusic.volume = 1;
-  const soundToggle = $("#soundToggle");
+  backgroundMusic.preservesPitch = false;
+  backgroundMusic.webkitPreservesPitch = false;
+  backgroundMusic.mozPreservesPitch = false;
+  const soundToggles = $$("#soundToggle, .sound-toggle");
   const soundFiles = {
     dawn: "/assets/sounds/dawn.mp3",
     fmn: "/assets/sounds/fmn.mp3",
@@ -309,12 +312,13 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   let lastRandomTrack = null;
   let randomPlaysRemaining = 0;
+  let soundPlaybackToken = 0;
 
   function updateSoundUI() {
-    if (soundToggle) {
-      soundToggle.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
-      soundToggle.setAttribute("aria-pressed", String(soundEnabled));
-    }
+    soundToggles.forEach((button) => {
+      button.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+      button.setAttribute("aria-pressed", String(soundEnabled));
+    });
   }
 
   function getCurrentSoundSettings() {
@@ -322,7 +326,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const saved = JSON.parse(localStorage.getItem(CONFIG.settingsKey) || "{}");
       return {
         soundType: saved.soundType === "randomized" ? "randomized" : "loop",
-        soundPlaying: ["dawn", "intro", "fmn"].includes(saved.soundPlaying) ? saved.soundPlaying : "dawn"
+        soundPlaying: ["dawn", "intro", "fmn"].includes(saved.soundPlaying)
+          ? saved.soundPlaying
+          : "dawn"
       };
     } catch {
       return { soundType: "loop", soundPlaying: "dawn" };
@@ -330,17 +336,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function chooseRandomTrack() {
-    const choices = ["dawn", "fmn", "intro"].filter(track => track !== lastRandomTrack);
+    const choices = ["dawn", "fmn", "intro"].filter(
+      (track) => track !== lastRandomTrack
+    );
     const chosen = choices[Math.floor(Math.random() * choices.length)];
     lastRandomTrack = chosen;
     return chosen;
   }
 
-  function playRandomTrack() {
-    playSoundTrack(chooseRandomTrack(), "randomized");
+  function playRandomTrack(token) {
+    if (!soundEnabled || token !== soundPlaybackToken) return;
+    playSoundTrack(chooseRandomTrack(), "randomized", token);
   }
 
-  function playSoundTrack(track, mode) {
+  function playSoundTrack(track, mode, token) {
+    if (!soundEnabled || token !== soundPlaybackToken) return;
+
     backgroundMusic.pause();
     backgroundMusic.onended = null;
     backgroundMusic.onerror = null;
@@ -351,42 +362,60 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (mode === "randomized") {
       randomPlaysRemaining = track === "dawn" ? 1 : 20;
+
       backgroundMusic.onended = () => {
+        if (!soundEnabled || token !== soundPlaybackToken) return;
+
         randomPlaysRemaining -= 1;
         if (randomPlaysRemaining > 0) {
           backgroundMusic.currentTime = 0;
           backgroundMusic.play().catch(() => {});
         } else {
-          playRandomTrack();
+          playRandomTrack(token);
         }
       };
-      backgroundMusic.onerror = () => playRandomTrack();
+
+      backgroundMusic.onerror = () => playRandomTrack(token);
     }
 
     backgroundMusic.play().catch(() => {
-      if (mode === "loop") toast("This soundtrack could not be played.", "info");
+      if (soundEnabled && token === soundPlaybackToken) {
+        soundEnabled = false;
+        soundPlaybackToken += 1;
+        backgroundMusic.pause();
+        updateSoundUI();
+        toast("This soundtrack could not be played.", "info");
+      }
     });
   }
 
   function toggleSound() {
     soundEnabled = !soundEnabled;
+    soundPlaybackToken += 1;
+
     if (soundEnabled) {
+      const token = soundPlaybackToken;
       const soundSettings = getCurrentSoundSettings();
+
       if (soundSettings.soundType === "randomized") {
         lastRandomTrack = null;
-        playRandomTrack();
+        playRandomTrack(token);
       } else {
-        playSoundTrack(soundSettings.soundPlaying, "loop");
+        playSoundTrack(soundSettings.soundPlaying, "loop", token);
       }
     } else {
       backgroundMusic.pause();
+      backgroundMusic.currentTime = 0;
       backgroundMusic.onended = null;
       backgroundMusic.onerror = null;
     }
+
     updateSoundUI();
   }
 
-  soundToggle?.addEventListener("click", toggleSound);
+  soundToggles.forEach((button) => {
+    button.addEventListener("click", toggleSound);
+  });
   updateSoundUI();
 
   /* =========================================================
