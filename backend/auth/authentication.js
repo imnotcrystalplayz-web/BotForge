@@ -1,6 +1,6 @@
 /* Discord OAuth, session lifecycle, and role authorization. */
 import { DEFAULT_SESSION_DAYS } from "../core/config.js";
-import { COOKIE_NAME, json, redirect, unauthorized, forbidden, readJSON, cleanText, now, randomToken, hashToken, parseCookies, sessionCookie, expiredSessionCookie, safeDiscordAvatar, publicUser } from "../core/http.js";
+import { json, redirect, unauthorized, forbidden, readJSON, cleanText, now, randomToken, hashToken, safeDiscordAvatar, publicUser } from "../core/http.js";
 
 
 /* ============================================================
@@ -190,9 +190,7 @@ export async function discordCallback(request, env) {
     // sent to the server or in referrers; the frontend stores it and uses a
     // Bearer header to avoid cross-site cookie restrictions on pages.dev/workers.dev.
     return redirect(
-        `${frontend}/?login=success#session=${encodeURIComponent(token)}`,
-        302,
-        { "Set-Cookie": sessionCookie(token, durationDays * 86400) }
+        `${frontend}/?login=success#session=${encodeURIComponent(token)}`
     );
 }
 
@@ -201,10 +199,8 @@ export async function discordCallback(request, env) {
 ============================================================ */
 
 export async function getCurrentUser(request, env) {
-    const cookies = parseCookies(request);
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-    const token = bearer || cookies[COOKIE_NAME];
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
 
     if (!token) return null;
 
@@ -239,10 +235,8 @@ export async function getCurrentUser(request, env) {
  */
 
 export async function listSessions(request, env, user) {
-    const cookies = parseCookies(request);
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-    const currentToken = bearer || cookies[COOKIE_NAME];
+    const currentToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
 
     const currentTokenHash = currentToken
         ? await hashToken(currentToken)
@@ -318,18 +312,12 @@ export async function revokeSession(sessionId, request, env, user) {
         user.id
     ).run();
 
-    const cookies = parseCookies(request);
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-    const currentToken = bearer || cookies[COOKIE_NAME];
+    const currentToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
 
     const isCurrentSession = currentToken
         ? await hashToken(currentToken) === sessionId
         : false;
-
-    const responseEnv = isCurrentSession
-        ? envWithCookie(env, expiredSessionCookie())
-        : env;
 
     return json({
         success: true,
@@ -338,14 +326,12 @@ export async function revokeSession(sessionId, request, env, user) {
         message: isCurrentSession
             ? "This session has been revoked. You have been signed out."
             : "Session revoked successfully."
-    }, 200, request, responseEnv);
+    }, 200, request, env);
 }
 
 export async function logout(request, env) {
-    const cookies = parseCookies(request);
     const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-    const token = bearer || cookies[COOKIE_NAME];
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
 
     if (token) {
         const tokenHash = await hashToken(token);
@@ -359,18 +345,7 @@ export async function logout(request, env) {
     return json({
         success: true,
         message: "You have been signed out."
-    }, 200, request, envWithCookie(env, expiredSessionCookie()));
-}
-
-/*
- * Helper for responses that need to set a cookie.
- */
-
-export function envWithCookie(env, cookie) {
-    return {
-        ...env,
-        __cookie: cookie
-    };
+    }, 200, request, env);
 }
 
 /* ============================================================
