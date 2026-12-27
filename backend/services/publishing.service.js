@@ -3,6 +3,7 @@ import { ALLOWED_CATEGORIES } from "../core/config.js";
 import { json, cleanText, now } from "../core/http.js";
 import { createStaffNotifications } from "./notifications.service.js";
 import { audit } from "./audit.service.js";
+import { getRole, roleLevel } from "../auth/authentication.js";
 
 /* ============================================================
    APP SUBMISSIONS
@@ -258,6 +259,17 @@ export async function storeBpsImage(
 }
 
 export async function createSubmission(request, env, user) {
+    const role = await getRole(user, env);
+    if (roleLevel(role) < roleLevel("DEVELOPER")) {
+        return json({ error: "You must be a Developer to publish apps. Submit a Development Request first." }, 403, request, env);
+    }
+    if (role === "DEVELOPER") {
+        const authorization = await env.DB.prepare("SELECT user_id FROM developer_role_authorizations WHERE user_id = ? LIMIT 1").bind(user.id).first();
+        if (!authorization) {
+            return json({ error: "Authorize the BotForge Developer Role app before publishing." }, 403, request, env);
+        }
+    }
+
     const settings = await readSettings(env);
 
     if (settings.submissionsEnabled === false) {

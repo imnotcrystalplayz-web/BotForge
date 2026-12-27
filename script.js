@@ -2,6 +2,13 @@ document.body.classList.add("loaded");
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
+  const loginFragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const returnedSession = loginFragment.get("session");
+  if (returnedSession) {
+    localStorage.setItem("botforge_session_token", returnedSession);
+    history.replaceState(null, document.title, window.location.pathname + window.location.search);
+  }
+
   /* =========================================================
      BOTFORGE CONFIGURATION
   ========================================================= */
@@ -83,6 +90,31 @@ document.addEventListener("DOMContentLoaded", () => {
     return ["OWNER", "MOD", "ADMIN"].includes(getUserRole(user));
   }
 
+  function getRoleDisplay(user = currentUser) {
+    const role = getUserRole(user);
+    if (role === "OWNER") return "OWNER · FORGER";
+    if (role === "ADMIN") return "ADMIN · FORGER";
+    if (role === "MOD") return "MODERATOR · FORGER";
+    if (role === "DEVELOPER") return "DEVELOPER";
+    return "USER";
+  }
+
+  function updatePublishNavigation() {
+    const isDeveloperOrHigher = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole());
+    const navigation = $("#mainNavigation");
+    navigation?.querySelectorAll("a").forEach((link) => {
+      if (!link.href.includes("publish.html")) return;
+      link.replaceChildren();
+      link.append(create("span", "", isDeveloperOrHigher ? "Developer" : "Development"));
+      link.append(create("span", "", isDeveloperOrHigher ? "Menu" : "Request"));
+      link.style.display = "inline-grid";
+      link.style.lineHeight = "1.05";
+      link.style.textAlign = "center";
+    });
+    const dashboard = $("#dashboard");
+    if (dashboard) dashboard.querySelectorAll(".dashboard-action-button").forEach((button) => show(button, isDeveloperOrHigher));
+  }
+
   function isOwner(user = currentUser) {
     return getUserRole(user) === "OWNER";
   }
@@ -139,10 +171,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const roleLabel = $("#accountRole");
 
     if (roleLabel) {
-      roleLabel.textContent = getUserRole();
+      roleLabel.textContent = getRoleDisplay();
     }
 
     show($("#staffTab"), isStaff());
+    updatePublishNavigation();
     show($("#staffPanel"), isStaff());
 
     const staffOnlyElements = $$(".staff-only");
@@ -225,6 +258,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (isStaffPage && isStaff()) {
         await loadStaffPanel();
       }
+      if (dashboardPath === "/publish" || dashboardPath === "/publish.html") {
+        await loadDeveloperAccess();
+      }
     }
   }
 
@@ -247,6 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     currentUser = null;
+    localStorage.removeItem("botforge_session_token");
     updateAccountUI();
     closeAccountDropdown();
 
@@ -852,11 +889,118 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Choose a valid Showcasing image source.");
   }
 
+  const developerRequestPanel = $("#developerRequestPanel");
+  const developerRequestForm = $("#developerRequestForm");
+  const developerRequestStatus = $("#developerRequestStatus");
+  const developerAuthorizationPanel = $("#developerRoleAuthorization");
+
+  function setDeveloperRequestStatus(message, type = "info") {
+    if (!developerRequestStatus) return;
+    developerRequestStatus.textContent = message;
+    developerRequestStatus.dataset.type = type;
+    show(developerRequestStatus, Boolean(message));
+  }
+
+  async function loadDeveloperAccess() {
+    if (!developerRequestPanel) return;
+    show(developerRequestPanel, true);
+    show(publishForm, false);
+    if (!currentUser) {
+      show(developerRequestForm, false);
+      setText("#publish .section-heading h2", "Development Request");
+      setDeveloperRequestStatus("Sign in with Discord to submit a Development Request.");
+      return;
+    }
+    try {
+      const result = await api("/api/me/developer-request");
+      const role = String(result.role || getUserRole()).toUpperCase();
+      const isDeveloper = ["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(role);
+      setText("#publish .section-heading h2", isDeveloper ? "Developer Menu" : "Development Request");
+      const request = result.request;
+      if (!isDeveloper) {
+        show(developerRequestForm, !request || request.status === "declined");
+        show(developerAuthorizationPanel, false);
+        if (request?.status === "pending") {
+          setDeveloperRequestStatus("Your Development Request is awaiting review by the CS Team.");
+        } else if (request?.status === "declined") {
+          setDeveloperRequestStatus(request.reviewMessage || "Your previous request was declined. You may submit another one.");
+        } else {
+          setDeveloperRequestStatus(result.blocked
+            ? "You may prepare a request, but submission is currently blocked by the CS Team."
+            : "Complete the form below to apply for the Developer role.");
+        }
+        return;
+      }
+      show(developerRequestForm, false);
+      if (role === "DEVELOPER" && !result.developerRoleAuthorized) {
+        show(developerAuthorizationPanel, true);
+        const authorizeButton = $("#authorizeDeveloperRole");
+        if (authorizeButton) authorizeButton.disabled = !result.authorizationConfigured;
+        setDeveloperRequestStatus("Your Developer Request was accepted. Authorize BotForge Developer Role to unlock Developer Menu.", "success");
+        setText("#developerAuthorizationStatus", result.authorizationConfigured
+          ? "Authorization is required before accessing Developer Menu."
+          : "The CS Team still needs to configure the BotForge Developer Role Discord OAuth application.");
+        return;
+      }
+      show(developerAuthorizationPanel, false);
+      show(publishForm, true);
+      setDeveloperRequestStatus("Developer access confirmed. You can publish and manage your apps below.", "success");
+    } catch (error) {
+      setDeveloperRequestStatus(error.message, "error");
+    }
+  }
+
+  developerRequestForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentUser) {
+      setDeveloperRequestStatus("Sign in with Discord before submitting a Development Request.", "error");
+      return;
+    }
+    const submitButton = $("#submitDeveloperRequest");
+    const payload = {
+      fullName: $("#developerFullName")?.value.trim() || "",
+      reason: $("#developerReason")?.value.trim() || "",
+      skills: $("#developerSkills")?.value.trim() || ""
+    };
+    if (submitButton) submitButton.disabled = true;
+    setDeveloperRequestStatus("Submitting your Development Request...");
+    try {
+      await api("/api/me/developer-request", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      developerRequestForm.reset();
+      setDeveloperRequestStatus("Your Development Request has been submitted to the CS Team.", "success");
+      await loadDeveloperAccess();
+    } catch (error) {
+      setDeveloperRequestStatus(error.message, "error");
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+
+  $("#authorizeDeveloperRole")?.addEventListener("click", async () => {
+    const button = $("#authorizeDeveloperRole");
+    if (button) button.disabled = true;
+    try {
+      const result = await api("/api/me/developer-role/authorize", { method: "POST" });
+      if (!result.authorizationUrl) throw new Error("Authorization URL was not returned.");
+      window.location.href = result.authorizationUrl;
+    } catch (error) {
+      setText("#developerAuthorizationStatus", error.message);
+      if (button) button.disabled = false;
+    }
+  });
+
   publishForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!currentUser) {
       toast("Log in with Discord before publishing an APP.", "error");
+      return;
+    }
+    if (!["DEVELOPER", "MOD", "ADMIN", "OWNER"].includes(getUserRole())) {
+      setPublishStatus("You must be a Developer to publish apps. Submit a Development Request first.", "error");
       return;
     }
 
@@ -1099,7 +1243,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentUser.displayName || currentUser.username
       );
 
-      setText("#dashboardRole", getUserRole());
+      setText("#dashboardRole", getRoleDisplay());
 
       const avatar = $("#dashboardAvatar");
       const avatarUrl = escapeUrl(
@@ -1611,13 +1755,145 @@ document.addEventListener("DOMContentLoaded", () => {
      STAFF PANEL
   ========================================================= */
 
+  async function loadDeveloperRequests() {
+    const container = $("#developerRequests");
+    if (!container || !isStaff()) return;
+    container.replaceChildren(create("p", "", "Loading developer requests..."));
+    try {
+      const result = await api("/api/admin/developer-requests?status=pending");
+      const requests = getArray(result, ["requests", "items"]);
+      container.replaceChildren();
+      if (!requests.length) {
+        container.appendChild(create("p", "empty-state", "No pending Developer Requests."));
+        return;
+      }
+      requests.forEach((request) => {
+        const card = create("article", "staff-submission-card");
+        card.append(
+          create("h3", "", request.fullName || "Unnamed applicant"),
+          create("p", "", "Discord: " + (request.user?.displayName || request.user?.username || "Unknown") + " (" + (request.user?.discordId || "ID unavailable") + ")"),
+          create("p", "", "Why they want to become a Developer: " + request.reason),
+          create("p", "", "What they can do: " + request.skills),
+          create("small", "", "Submitted: " + formatDate(request.createdAt))
+        );
+        const message = create("textarea", "review-message-input");
+        message.placeholder = "Optional message for the applicant...";
+        const actions = create("div", "staff-review-actions");
+        const accept = create("button", "button", "Accept");
+        const decline = create("button", "button danger", "Decline");
+        const block = create("button", "button secondary", "Block Spam");
+        [accept, decline, block].forEach(button => { button.type = "button"; });
+        accept.addEventListener("click", () => reviewDeveloper(request.id, "accept", message.value, [accept, decline, block]));
+        decline.addEventListener("click", () => reviewDeveloper(request.id, "decline", message.value, [accept, decline, block]));
+        block.addEventListener("click", async () => {
+          if (!window.confirm("Block this user from submitting Development Requests for 7 days and clear all their existing requests?")) return;
+          block.disabled = true;
+          try {
+            await api("/api/admin/developer-requests/" + encodeURIComponent(request.id) + "/block-spam", { method: "POST" });
+            toast("Developer Request spam block applied for 7 days.", "success");
+            await loadDeveloperRequests();
+            await loadDeveloperBlocks();
+          } catch (error) {
+            toast(error.message, "error");
+            block.disabled = false;
+          }
+        });
+        actions.append(accept, decline, block);
+        card.append(message, actions);
+        container.appendChild(card);
+      });
+    } catch (error) {
+      container.replaceChildren(create("p", "error-message", error.message));
+    }
+  }
+
+  async function reviewDeveloper(id, action, message, buttons) {
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      await api("/api/admin/developer-requests/" + encodeURIComponent(id) + "/review", {
+        method: "POST", body: JSON.stringify({ action, message })
+      });
+      toast(action === "accept" ? "Developer role granted." : "Developer Request declined.", "success");
+      await loadDeveloperRequests();
+    } catch (error) {
+      toast(error.message, "error");
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  async function loadDeveloperBlocks() {
+    const container = $("#developerBlocks");
+    if (!container || !isStaff()) return;
+    const query = $("#developerBlockSearch")?.value.trim() || "";
+    container.replaceChildren(create("p", "", "Searching active blocks..."));
+    try {
+      const result = await api("/api/admin/developer-blocks?search=" + encodeURIComponent(query));
+      const blocks = getArray(result, ["blocks", "items"]);
+      container.replaceChildren();
+      if (!blocks.length) {
+        container.appendChild(create("p", "empty-state", "No matching active blocks."));
+        return;
+      }
+      blocks.forEach((entry) => {
+        const card = create("article", "staff-member-card");
+        card.append(
+          create("strong", "", entry.displayName || entry.username),
+          create("p", "", "Discord ID: " + entry.discordId),
+          create("small", "", "Expires: " + new Date(entry.expiresAt * 1000).toLocaleString())
+        );
+        const unblock = create("button", "button secondary", "Unblock");
+        unblock.type = "button";
+        unblock.addEventListener("click", async () => {
+          unblock.disabled = true;
+          try {
+            await api("/api/admin/developer-blocks/" + encodeURIComponent(entry.userId), { method: "DELETE" });
+            toast("Developer Request block removed.", "success");
+            await loadDeveloperBlocks();
+          } catch (error) {
+            toast(error.message, "error");
+            unblock.disabled = false;
+          }
+        });
+        card.appendChild(unblock);
+        container.appendChild(card);
+      });
+    } catch (error) {
+      container.replaceChildren(create("p", "error-message", error.message));
+    }
+  }
+
+  $("[data-developer-staff-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.developerStaffTab;
+      $("[data-developer-staff-tab]").forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", String(active));
+      });
+      show($("#developerRequestsSection"), target === "requests");
+      show($("#developerBlocksSection"), target === "blocks");
+      if (target === "blocks") loadDeveloperBlocks();
+      else loadDeveloperRequests();
+    });
+  });
+
+  $("#refreshDeveloperRequests")?.addEventListener("click", loadDeveloperRequests);
+  $("#refreshDeveloperBlocks")?.addEventListener("click", loadDeveloperBlocks);
+  let developerBlockSearchTimer = null;
+  $("#developerBlockSearch")?.addEventListener("input", () => {
+    clearTimeout(developerBlockSearchTimer);
+    developerBlockSearchTimer = setTimeout(loadDeveloperBlocks, 250);
+  });
+
   async function loadStaffPanel() {
     if (!isStaff()) return;
 
     await Promise.all([
       loadStaffQueue(),
       loadStaffHistory(),
-      loadStaffMembers()
+      loadStaffMembers(),
+      loadDeveloperRequests(),
+      loadDeveloperBlocks()
     ]);
 
     if (isOwner()) {

@@ -7,6 +7,7 @@ import { getAppComments, createAppComment, editAppComment, deleteAppComment, vot
 import { validDiscordInvite, validateBpsImagePayload, storeBpsImage, createSubmission } from "./backend/services/publishing.service.js";
 import { listApps, trackAppInvite, getAppImage, getApp, getAppBySlug, publicApp } from "./backend/services/apps.service.js";
 import { createNotification, createStaffNotifications, getNotifications, markNotificationRead, markAllNotificationsRead } from "./backend/services/notifications.service.js";
+import { getDeveloperRequestStatus, submitDeveloperRequest, listDeveloperRequests, reviewDeveloperRequest, blockDeveloperRequestSpam, listDeveloperBlocks, unblockDeveloperRequests, developerRoleAuthorizationStatus, startDeveloperRoleAuthorization, developerRoleAuthorizationCallback } from "./backend/services/developer.service.js";
 import { audit, parseJSON } from "./backend/services/audit.service.js";
 import { discordLogin, discordCallback, getCurrentUser, listSessions, revokeSession, logout, envWithCookie, getRole, roleLevel, canReview, canManageStaff, requireRole } from "./backend/auth/authentication.js";
 import {
@@ -114,6 +115,10 @@ export default {
                 return discordCallback(request, env);
             }
 
+            if (url.pathname === "/api/developer-role/callback" && method === "GET") {
+                return developerRoleAuthorizationCallback(request, env);
+            }
+
             if (url.pathname === "/api/auth/logout" && method === "POST") {
                 return logout(request, env);
             }
@@ -130,6 +135,20 @@ export default {
             /* Current user */
 
             const user = await getCurrentUser(request, env);
+
+            /* Developer application and authorization */
+            if (url.pathname === "/api/me/developer-request" && user && method === "GET") {
+                return getDeveloperRequestStatus(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-request" && user && method === "POST") {
+                return submitDeveloperRequest(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-role" && user && method === "GET") {
+                return developerRoleAuthorizationStatus(request, env, user);
+            }
+            if (url.pathname === "/api/me/developer-role/authorize" && user && method === "POST") {
+                return startDeveloperRoleAuthorization(request, env, user);
+            }
 
             /* Account session management */
 
@@ -358,6 +377,23 @@ if (
 
                 if (!role) {
                     return forbidden(request, env);
+                }
+
+                if (url.pathname === "/api/admin/developer-requests" && method === "GET") {
+                    return listDeveloperRequests(request, env, user, role);
+                }
+                if (url.pathname.startsWith("/api/admin/developer-requests/") && method === "POST") {
+                    const parts = url.pathname.split("/");
+                    const id = parts[4];
+                    if (parts[5] === "block-spam") return blockDeveloperRequestSpam(id, request, env, user, role);
+                    if (parts[5] === "review") return reviewDeveloperRequest(id, request, env, user, role);
+                }
+                if (url.pathname === "/api/admin/developer-blocks" && method === "GET") {
+                    return listDeveloperBlocks(request, env, user, role);
+                }
+                if (url.pathname.startsWith("/api/admin/developer-blocks/") && method === "DELETE") {
+                    const targetId = url.pathname.split("/")[4];
+                    return unblockDeveloperRequests(targetId, request, env, user, role);
                 }
 
                 if (

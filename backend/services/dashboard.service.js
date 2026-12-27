@@ -1,6 +1,7 @@
 /* User dashboard analytics and submission summaries. */
 import { json, now } from "../core/http.js";
-import { getRole } from "../auth/authentication.js";
+import { getRole, canReview, roleLevel } from "../auth/authentication.js";
+import { publicUser } from "../core/http.js";
 import { parseJSON } from "./audit.service.js";
 
 /* ============================================================
@@ -107,7 +108,7 @@ export async function dashboard(request, env, user) {
             publishedApps: published?.total || 0
         },
         permissions: {
-            canSubmit: true,
+            canSubmit: roleLevel(role) >= roleLevel("DEVELOPER"),
             canReview: canReview(role),
             canManageStaff: ["OWNER", "MOD"].includes(role),
             isOwner: role === "OWNER"

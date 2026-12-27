@@ -1,5 +1,5 @@
 /* User and staff notification operations. */
-import { json, now } from "../core/http.js";
+import { json, now, cleanText } from "../core/http.js";
 import { parseJSON } from "./audit.service.js";
 
 /* ============================================================

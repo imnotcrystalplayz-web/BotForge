@@ -186,15 +186,13 @@ export async function discordCallback(request, env) {
         timestamp
     ).run();
 
+    // Return the opaque session token in the URL fragment. Fragments are not
+    // sent to the server or in referrers; the frontend stores it and uses a
+    // Bearer header to avoid cross-site cookie restrictions on pages.dev/workers.dev.
     return redirect(
-        `${frontend}/?login=success`,
+        `${frontend}/?login=success#session=${encodeURIComponent(token)}`,
         302,
-        {
-            "Set-Cookie": sessionCookie(
-                token,
-                durationDays * 86400
-            )
-        }
+        { "Set-Cookie": sessionCookie(token, durationDays * 86400) }
     );
 }
 
@@ -204,7 +202,9 @@ export async function discordCallback(request, env) {
 
 export async function getCurrentUser(request, env) {
     const cookies = parseCookies(request);
-    const token = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const token = bearer || cookies[COOKIE_NAME];
 
     if (!token) return null;
 
@@ -240,7 +240,9 @@ export async function getCurrentUser(request, env) {
 
 export async function listSessions(request, env, user) {
     const cookies = parseCookies(request);
-    const currentToken = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const currentToken = bearer || cookies[COOKIE_NAME];
 
     const currentTokenHash = currentToken
         ? await hashToken(currentToken)
@@ -317,7 +319,9 @@ export async function revokeSession(sessionId, request, env, user) {
     ).run();
 
     const cookies = parseCookies(request);
-    const currentToken = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const currentToken = bearer || cookies[COOKIE_NAME];
 
     const isCurrentSession = currentToken
         ? await hashToken(currentToken) === sessionId
@@ -339,7 +343,9 @@ export async function revokeSession(sessionId, request, env, user) {
 
 export async function logout(request, env) {
     const cookies = parseCookies(request);
-    const token = cookies[COOKIE_NAME];
+    const authorization = request.headers.get("Authorization") || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const token = bearer || cookies[COOKIE_NAME];
 
     if (token) {
         const tokenHash = await hashToken(token);
@@ -382,21 +388,28 @@ export async function getRole(user, env) {
     }
 
     const record = await env.DB.prepare(`
-        SELECT role
-        FROM roles
-        WHERE user_id = ?
-        LIMIT 1
+        SELECT role FROM roles WHERE user_id = ? LIMIT 1
     `).bind(user.id).first();
+    if (record?.role) return record.role;
 
-    return record?.role || "USER";
+    try {
+        const developer = await env.DB.prepare(`
+            SELECT user_id FROM developer_roles WHERE user_id = ? LIMIT 1
+        `).bind(user.id).first();
+        return developer ? "DEVELOPER" : "USER";
+    } catch (error) {
+        console.warn("Developer role table is not available yet:", error);
+        return "USER";
+    }
 }
 
 export function roleLevel(role) {
     const levels = {
         USER: 0,
-        ADMIN: 1,
+        DEVELOPER: 1,
         MOD: 2,
-        OWNER: 3
+        ADMIN: 3,
+        OWNER: 4
     };
 
     return levels[role] ?? 0;
