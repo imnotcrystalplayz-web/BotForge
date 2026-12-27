@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -428,7 +427,7 @@
             <div class="section-heading">
                 <p class="section-label">FOR DEVELOPERS</p>
                 <h2>Publish Your APP</h2>
-                <p>
+                                <p>
                     Have a Discord application you'd like to share?
                     Submit it to BotForge for review.
                 </p>
@@ -626,8 +625,8 @@
 
                         <h3>BotCon Images</h3>
                         <p>
-                            BotCon images use their own independent image
-                            storage and indexing system.
+                            Upload an image for BotCon. This image uses its own
+                            independent storage and indexing system.
                         </p>
 
                         <div class="image-system">
@@ -638,13 +637,61 @@
                             </div>
 
                             <p class="image-system-description">
-                                Images registered for BotCon will be stored
-                                independently from app showcasing images.
-                                Their atlas positions and records will not
-                                share the showcasing image index.
+                                BotCon images are stored independently from app showcasing
+                                images. Their encoding, storage records and atlas positions
+                                will not share the showcasing image index.
                             </p>
 
-                            <div class="form-group">
+                            <div id="botconUploadPanel">
+
+                                <label
+                                    class="image-upload-area"
+                                    for="botconImageFile"
+                                    id="botconImageUploadArea"
+                                >
+                                    <div class="image-upload-icon">＋</div>
+                                    <strong>Select a BotCon image</strong>
+                                    <p>Choose an image from your device.</p>
+                                    <p>PNG, JPG, JPEG, WebP or GIF</p>
+                                </label>
+
+                                <input
+                                    type="file"
+                                    id="botconImageFile"
+                                    name="botconImageFile"
+                                    accept="image/png,image/jpeg,image/webp,image/gif"
+                                    hidden
+                                >
+
+                            </div>
+
+                            <div
+                                class="image-preview-container"
+                                id="botconImagePreviewContainer"
+                            >
+                                <img
+                                    id="botconImagePreview"
+                                    class="image-preview"
+                                    alt="BotCon image preview"
+                                >
+
+                                <p
+                                    class="image-preview-info"
+                                    id="botconImagePreviewInfo"
+                                >
+                                    BotCon image preview
+                                </p>
+
+                                <button
+                                    type="button"
+                                    class="image-remove-button"
+                                    id="removeBotconImageButton"
+                                >
+                                    Remove BotCon Image
+                                </button>
+                            </div>
+
+                            <div class="image-resolution-row form-group">
                                 <label for="botconImageResolution">
                                     BotCon Image Resolution
                                 </label>
@@ -663,11 +710,16 @@
                             <div class="bps-information">
                                 <strong>BotCon Pixel Storage</strong>
                                 <p>
-                                    BotCon image records will use their own
-                                    storage namespace and atlas indexing.
-                                    This is a separate system from showcasing.
+                                    BotCon images will use their own BPS encoding,
+                                    optimization, storage and reconstruction records.
+                                    This system is completely separate from Showcasing.
                                 </p>
                             </div>
+
+                            <p class="image-default-notice">
+                                No custom image? Your Discord profile picture (pfpic)
+                                will automatically be used as the default BotCon image.
+                            </p>
 
                         </div>
 
@@ -828,8 +880,7 @@
                         </div>
 
                     </div>
-
-                    <hr class="form-divider">
+                                        <hr class="form-divider">
 
                     <!-- COST -->
                     <div class="form-group">
