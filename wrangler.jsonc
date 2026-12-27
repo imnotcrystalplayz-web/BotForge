@@ -9,7 +9,8 @@
   "vars": {
     "FRONTEND_URL": "https://botforgesite.pages.dev",
     "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
-    "SESSION_DURATION_DAYS": "30"
+    "SESSION_DURATION_DAYS": "30",
+    "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback"
   },
 
   "previews": {
