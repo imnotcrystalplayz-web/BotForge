@@ -1330,8 +1330,20 @@
 
             const selected = [...categories];
             const firstCategory = selected[0] || "fun";
-            appCategory.value = firstCategory;
-            optionalCategory.value = selected.slice(1).join(", ");
+            const standardCategories = [
+                "fun", "economy", "ai", "server",
+                "management", "creative", "other"
+            ];
+
+            appCategory.value = standardCategories.includes(firstCategory)
+                ? firstCategory
+                : "other";
+
+            optionalCategory.value = (
+                standardCategories.includes(firstCategory)
+                    ? selected.slice(1)
+                    : selected
+            ).join(", ");
 
             for (const button of document.querySelectorAll(
                 "#categorySelector [data-category], #allCategoriesResults [data-category]"
