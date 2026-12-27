@@ -99,31 +99,6 @@
             </div>
         </section>
 
-        <div class="dashboard-tabs" id="developerModerationTabs" role="tablist" aria-label="Developer access moderation">
-            <button type="button" class="active" data-developer-staff-tab="requests" role="tab" aria-selected="true">Developer Requests</button>
-            <button type="button" data-developer-staff-tab="blocks" role="tab" aria-selected="false">Block</button>
-        </div>
-
-        <!-- DEVELOPER REQUESTS -->
-        <section class="dashboard-card" id="developerRequestsSection">
-            <div class="dashboard-card-header">
-                <div><h3>Developer Requests</h3><p>Review applications for the Developer role.</p></div>
-                <button id="refreshDeveloperRequests" type="button" class="staff-refresh-button">Refresh</button>
-            </div>
-            <div id="developerRequests"><p>Loading developer requests...</p></div>
-        </section>
-
-        <!-- REQUEST SPAM BLOCKS -->
-        <section class="dashboard-card" id="developerBlocksSection" hidden>
-            <div class="dashboard-card-header">
-                <div><h3>Block</h3><p>Search users with active Development Request blocks and release them early.</p></div>
-                <button id="refreshDeveloperBlocks" type="button" class="staff-refresh-button">Refresh</button>
-            </div>
-            <label for="developerBlockSearch">Search players</label>
-            <input id="developerBlockSearch" type="search" placeholder="Search username, display name or Discord ID..." autocomplete="off">
-            <div id="developerBlocks"><p>No block search performed yet.</p></div>
-        </section>
-
         <!-- REVIEW HISTORY -->
         <section class="dashboard-card">
             <div class="dashboard-card-header">
@@ -267,10 +242,6 @@
     </footer>
 
     <script src="/js/core/runtime.js"></script>
-    <script src="/js/core/notifications.js"></script>
-    <script src="/js/core/api.js"></script>
-    <script src="/js/core/page-effects.js"></script>
-    <script src="/js/features/settings/settings.js"></script>
     <script src="script.js"></script>
 
 </body>
