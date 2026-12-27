@@ -164,38 +164,5 @@
 
     <script src="/js/core/runtime.js"></script>
     <script src="/script.js"></script>
-    <script>
-        (() => {
-            const category = document.getElementById("detailAppCategory");
-            const usage = document.getElementById("detailAppUsage");
-            const categoryInfo = document.getElementById("detailAppCategoryInfo");
-            const usageInfo = document.getElementById("detailAppUsageInfo");
-            const showcase = document.getElementById("detailShowcaseContainer");
-            const fallback = document.getElementById("detailShowcaseFallback");
-            const primaryInvite = document.getElementById("detailInviteButton");
-            const sidebarInvite = document.getElementById("detailSidebarInvite");
-            const sidebarInviteButton = document.getElementById("detailSidebarInviteButton");
-
-            const syncDetails = () => {
-                if (category && categoryInfo) categoryInfo.textContent = category.textContent || "Other";
-                if (usage && usageInfo) usageInfo.textContent = usage.textContent || "Server Bot";
-                if (showcase && fallback) {
-                    const hasImage = !showcase.hidden && Boolean(showcase.querySelector("img")?.getAttribute("src"));
-                    fallback.hidden = hasImage;
-                }
-                if (primaryInvite && sidebarInvite && sidebarInviteButton && !primaryInvite.closest("[hidden]")) {
-                    sidebarInviteButton.href = primaryInvite.href;
-                    sidebarInvite.hidden = false;
-                }
-            };
-
-            const observer = new MutationObserver(syncDetails);
-            [category, usage, showcase, primaryInvite].filter(Boolean).forEach((element) => {
-                observer.observe(element, { childList: true, subtree: true, attributes: true, characterData: true });
-            });
-            window.addEventListener("load", syncDetails);
-            setTimeout(syncDetails, 1000);
-        })();
-    </script>
-</body>
+/body>
 </html>
