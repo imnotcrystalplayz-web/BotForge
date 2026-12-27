@@ -388,10 +388,15 @@ export async function getRole(user, env) {
     `).bind(user.id).first();
     if (record?.role) return record.role;
 
-    const developer = await env.DB.prepare(`
-        SELECT user_id FROM developer_roles WHERE user_id = ? LIMIT 1
-    `).bind(user.id).first();
-    return developer ? "DEVELOPER" : "USER";
+    try {
+        const developer = await env.DB.prepare(`
+            SELECT user_id FROM developer_roles WHERE user_id = ? LIMIT 1
+        `).bind(user.id).first();
+        return developer ? "DEVELOPER" : "USER";
+    } catch (error) {
+        console.warn("Developer role table is not available yet:", error);
+        return "USER";
+    }
 }
 
 export function roleLevel(role) {
