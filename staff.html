@@ -99,6 +99,26 @@
             </div>
         </section>
 
+        <!-- DEVELOPER REQUESTS -->
+        <section class="dashboard-card" id="developerRequestsSection">
+            <div class="dashboard-card-header">
+                <div><h3>Developer Requests</h3><p>Review applications for the Developer role.</p></div>
+                <button id="refreshDeveloperRequests" type="button" class="staff-refresh-button">Refresh</button>
+            </div>
+            <div id="developerRequests"><p>Loading developer requests...</p></div>
+        </section>
+
+        <!-- REQUEST SPAM BLOCKS -->
+        <section class="dashboard-card" id="developerBlocksSection">
+            <div class="dashboard-card-header">
+                <div><h3>Block</h3><p>Search users with active Development Request blocks and release them early.</p></div>
+                <button id="refreshDeveloperBlocks" type="button" class="staff-refresh-button">Refresh</button>
+            </div>
+            <label for="developerBlockSearch">Search players</label>
+            <input id="developerBlockSearch" type="search" placeholder="Search username, display name or Discord ID..." autocomplete="off">
+            <div id="developerBlocks"><p>No block search performed yet.</p></div>
+        </section>
+
         <!-- REVIEW HISTORY -->
         <section class="dashboard-card">
             <div class="dashboard-card-header">
