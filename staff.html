@@ -99,6 +99,24 @@
             </div>
         </section>
 
+        <!-- DEVELOPER REQUESTS -->
+        <section class="dashboard-card">
+            <div class="dashboard-card-header">
+                <div><h3>Developer Requests</h3><p>Review Developer role applications.</p></div>
+                <button id="refreshDeveloperRequests" type="button" class="staff-refresh-button">Refresh</button>
+            </div>
+            <div id="developerRequests"><p>Loading Developer Requests...</p></div>
+        </section>
+
+        <!-- BLOCKED USERS -->
+        <section class="dashboard-card">
+            <div class="dashboard-card-header">
+                <div><h3>Blocked Users</h3><p>Manage temporary Developer Request blocks.</p></div>
+                <button id="refreshDeveloperBlocks" type="button" class="staff-refresh-button">Refresh</button>
+            </div>
+            <div id="developerBlocks"><p>Loading blocked users...</p></div>
+        </section>
+
         <!-- REVIEW HISTORY -->
         <section class="dashboard-card">
             <div class="dashboard-card-header">
@@ -243,6 +261,7 @@
 
     <script src="/js/core/runtime.js"></script>
     <script src="script.js"></script>
+    <script src="/js/features/developer/staff-developer.js"></script>
 
 </body>
 </html>
