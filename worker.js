@@ -9,7 +9,7 @@ import { listApps, trackAppInvite, getAppImage, getApp, getAppBySlug, publicApp 
 import { createNotification, createStaffNotifications, getNotifications, markNotificationRead, markAllNotificationsRead } from "./backend/services/notifications.service.js";
 import { getDeveloperRequestStatus, submitDeveloperRequest, listDeveloperRequests, reviewDeveloperRequest, blockDeveloperRequestSpam, listDeveloperBlocks, unblockDeveloperRequests, developerRoleAuthorizationStatus, startDeveloperRoleAuthorization, developerRoleAuthorizationCallback } from "./backend/services/developer.service.js";
 import { audit, parseJSON } from "./backend/services/audit.service.js";
-import { discordLogin, discordCallback, getCurrentUser, listSessions, revokeSession, logout, envWithCookie, getRole, roleLevel, canReview, canManageStaff, requireRole } from "./backend/auth/authentication.js";
+import { discordLogin, discordCallback, getCurrentUser, listSessions, revokeSession, logout, getRole, roleLevel, canReview, canManageStaff, requireRole } from "./backend/auth/authentication.js";
 import {
   corsHeaders,
   json,
@@ -21,9 +21,6 @@ import {
   now,
   randomToken,
   hashToken,
-  parseCookies,
-  sessionCookie,
-  expiredSessionCookie,
   safeDiscordAvatar,
   publicUser
 } from "./backend/core/http.js";
