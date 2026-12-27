@@ -478,6 +478,34 @@ select:focus-visible {
     box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
+
+/* Match header navigation links to the Sound toggle button. */
+#mainNavigation > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 9px 14px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    transition: 0.25s ease;
+}
+
+#mainNavigation > a:hover,
+#mainNavigation > a.active-link,
+#mainNavigation > a[aria-current="page"] {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
 /* =========================================================
    LOADING SCREEN
 ========================================================= */
