@@ -1,4 +1,5 @@
-/* Shared HTTP, response, and primitive helpers for the Worker. */
+/* Shared HTTP, response, cookie, and primitive helpers for the Worker. */
+export const COOKIE_NAME = "botforge_session";
 
 /* ============================================================
    RESPONSE HELPERS
@@ -14,6 +15,7 @@ export function corsHeaders(request, env) {
     const headers = {
         "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Credentials": "true",
         "Vary": "Origin"
     };
 
@@ -32,6 +34,10 @@ export function json(data, status = 200, request, env) {
         ...corsHeaders(request, env)
     };
 
+    /* Allow logout and session revocation to clear the cookie. */
+    if (env?.__cookie) {
+        headers["Set-Cookie"] = env.__cookie;
+    }
 
     return new Response(JSON.stringify(data), {
         status,
@@ -102,6 +108,47 @@ export async function hashToken(token) {
     return Array.from(new Uint8Array(digest))
         .map(byte => byte.toString(16).padStart(2, "0"))
         .join("");
+}
+
+export function parseCookies(request) {
+    const cookieHeader = request.headers.get("Cookie") || "";
+
+    const cookies = {};
+
+    for (const item of cookieHeader.split(";")) {
+        const separator = item.indexOf("=");
+
+        if (separator < 0) continue;
+
+        const key = item.slice(0, separator).trim();
+        const value = item.slice(separator + 1).trim();
+
+        cookies[key] = decodeURIComponent(value);
+    }
+
+    return cookies;
+}
+
+export function sessionCookie(token, maxAge) {
+    return [
+        `${COOKIE_NAME}=${encodeURIComponent(token)}`,
+        "HttpOnly",
+        "Secure",
+        "SameSite=None",
+        "Path=/",
+        `Max-Age=${maxAge}`
+    ].join("; ");
+}
+
+export function expiredSessionCookie() {
+    return [
+        `${COOKIE_NAME}=`,
+        "HttpOnly",
+        "Secure",
+        "SameSite=None",
+        "Path=/",
+        "Max-Age=0"
+    ].join("; ");
 }
 
 export function safeDiscordAvatar(discordId, avatar) {
