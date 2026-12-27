@@ -1,3 +1,5 @@
 /detail/*  /detail.html  200
 /devreq  /request.html  200
 /devmenu  /developermenu.html  200
+/publish  /devmenu  302
+/publish.html  /devmenu  302
