@@ -13,9 +13,9 @@
 /detail /Pages/detail.html 200
 /detail/* /Pages/detail.html 200
 /detail.html /detail 301
-/devreq /Pages/request.html 200
+/devreq /request.html 200
 /request.html /devreq 301
-/devmenu /Pages/developermenu.html 200
+/devmenu /developermenu.html 200
 /developermenu.html /devmenu 301
 /publish /Pages/publish.html 200
 /publish.html /publish 301
