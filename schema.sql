@@ -1,3 +1,4 @@
+
 PRAGMA foreign_keys = ON;
 
 -- =========================================
@@ -45,6 +46,8 @@ CREATE TABLE IF NOT EXISTS apps (
     description TEXT DEFAULT '',
     category TEXT NOT NULL,
     cost TEXT NOT NULL,
+    app_usage TEXT NOT NULL DEFAULT 'server_bot',
+    optional_category TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'published',
     icon TEXT,
     created_at INTEGER NOT NULL,
@@ -61,6 +64,8 @@ CREATE TABLE IF NOT EXISTS submissions (
     description TEXT DEFAULT '',
     category TEXT NOT NULL,
     cost TEXT NOT NULL,
+    app_usage TEXT NOT NULL DEFAULT 'server_bot',
+    optional_category TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'accepted', 'declined')),
     reviewed_by TEXT,
@@ -71,7 +76,71 @@ CREATE TABLE IF NOT EXISTS submissions (
     FOREIGN KEY (reviewed_by) REFERENCES users(id)
 );
 
--- 6. STAFF ROLES
+-- 6. BOTCON IMAGE METADATA
+CREATE TABLE IF NOT EXISTS botcon_images (
+    id TEXT PRIMARY KEY,
+    submission_id TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL,
+    source_type TEXT NOT NULL
+        CHECK (source_type IN ('upload', 'pfpic')),
+    mime_type TEXT,
+    resolution INTEGER NOT NULL
+        CHECK (resolution IN (64, 128, 256, 512)),
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    original_name TEXT,
+    byte_length INTEGER NOT NULL DEFAULT 0,
+    avatar_url TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (submission_id) REFERENCES submissions(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 7. BOTCON IMAGE DATA CHUNKS
+CREATE TABLE IF NOT EXISTS botcon_image_chunks (
+    image_id TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (image_id, chunk_index),
+    FOREIGN KEY (image_id) REFERENCES botcon_images(id)
+        ON DELETE CASCADE
+);
+
+-- 8. SHOWCASING IMAGE METADATA
+CREATE TABLE IF NOT EXISTS showcase_images (
+    id TEXT PRIMARY KEY,
+    submission_id TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL,
+    source_type TEXT NOT NULL
+        CHECK (source_type = 'upload'),
+    mime_type TEXT NOT NULL,
+    resolution INTEGER NOT NULL
+        CHECK (resolution IN (64, 128, 256, 512)),
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    original_name TEXT,
+    byte_length INTEGER NOT NULL DEFAULT 0,
+    avatar_url TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (submission_id) REFERENCES submissions(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 9. SHOWCASING IMAGE DATA CHUNKS
+CREATE TABLE IF NOT EXISTS showcase_image_chunks (
+    image_id TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (image_id, chunk_index),
+    FOREIGN KEY (image_id) REFERENCES showcase_images(id)
+        ON DELETE CASCADE
+);
+
+-- 10. STAFF ROLES
 CREATE TABLE IF NOT EXISTS roles (
     user_id TEXT PRIMARY KEY,
     role TEXT NOT NULL
@@ -83,7 +152,7 @@ CREATE TABLE IF NOT EXISTS roles (
     FOREIGN KEY (assigned_by) REFERENCES users(id)
 );
 
--- 7. NOTIFICATIONS
+-- 11. NOTIFICATIONS
 CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -96,7 +165,7 @@ CREATE TABLE IF NOT EXISTS notifications (
         ON DELETE CASCADE
 );
 
--- 8. AUDIT LOGS
+-- 12. AUDIT LOGS
 CREATE TABLE IF NOT EXISTS audit_logs (
     id TEXT PRIMARY KEY,
     actor_id TEXT,
@@ -107,7 +176,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     FOREIGN KEY (actor_id) REFERENCES users(id)
 );
 
--- 9. WEBSITE SETTINGS
+-- 13. WEBSITE SETTINGS
 CREATE TABLE IF NOT EXISTS site_settings (
     setting_key TEXT PRIMARY KEY,
     setting_value TEXT NOT NULL,
@@ -116,7 +185,7 @@ CREATE TABLE IF NOT EXISTS site_settings (
     FOREIGN KEY (updated_by) REFERENCES users(id)
 );
 
--- 10. ACCOUNT DELETION REQUESTS
+-- 14. ACCOUNT DELETION REQUESTS
 CREATE TABLE IF NOT EXISTS account_deletion_requests (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -175,6 +244,28 @@ ON submissions(user_id);
 
 CREATE INDEX IF NOT EXISTS idx_submissions_created_at
 ON submissions(created_at);
+
+-- BotCon images
+CREATE INDEX IF NOT EXISTS idx_botcon_images_submission
+ON botcon_images(submission_id);
+
+CREATE INDEX IF NOT EXISTS idx_botcon_images_user
+ON botcon_images(user_id);
+
+-- BotCon chunks
+CREATE INDEX IF NOT EXISTS idx_botcon_chunks_image
+ON botcon_image_chunks(image_id, chunk_index);
+
+-- Showcasing images
+CREATE INDEX IF NOT EXISTS idx_showcase_images_submission
+ON showcase_images(submission_id);
+
+CREATE INDEX IF NOT EXISTS idx_showcase_images_user
+ON showcase_images(user_id);
+
+-- Showcasing chunks
+CREATE INDEX IF NOT EXISTS idx_showcase_chunks_image
+ON showcase_image_chunks(image_id, chunk_index);
 
 -- Roles
 CREATE INDEX IF NOT EXISTS idx_roles_role
