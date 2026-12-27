@@ -816,6 +816,10 @@ document.addEventListener("DOMContentLoaded", () => {
       .toUpperCase();
   }
 
+  function isDeveloper(user = currentUser) {
+    return ["DEVELOPER", "FORGER", "MOD", "ADMIN", "OWNER"].includes(getUserRole(user));
+  }
+
   function isStaff(user = currentUser) {
     return ["OWNER", "MOD", "ADMIN"].includes(getUserRole(user));
   }
@@ -879,7 +883,15 @@ document.addEventListener("DOMContentLoaded", () => {
       roleLabel.textContent = getUserRole();
     }
 
-    // Developer Menu and Development Request links are present on every page.
+    // Show exactly one developer navigation destination based on account role.
+    $(".developer-nav-slot").forEach((link) => {
+      const destination = link.getAttribute("href");
+      show(link, destination === "/devmenu"
+        ? loggedIn && isDeveloper()
+        : destination === "/devreq"
+          ? !loggedIn || !isDeveloper()
+          : false);
+    });
 
     show($("#staffTab"), isStaff());
     show($("#staffPanel"), isStaff());
