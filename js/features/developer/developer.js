@@ -26,6 +26,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       showMessage(requestStatus || menuStatus, "Please sign in with Discord to continue.");
       return;
     }
+    if ($("#loginButton")) $("#loginButton").hidden = true;
+    if ($("#accountMenu")) $("#accountMenu").hidden = false;
+    if ($("#accountDisplayName")) $("#accountDisplayName").textContent = me.user?.displayName || me.user?.username || "Account";
+    if ($("#accountAvatar") && me.user?.avatar) $("#accountAvatar").src = me.user.avatar;
     const path = location.pathname.replace(/\/$/, "");
     if (path === "/devreq" || path === "/request.html") {
       const result = await api("/api/developer/request");
