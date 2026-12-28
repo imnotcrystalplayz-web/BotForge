@@ -2856,13 +2856,19 @@ body.settings-page main:not(#dashboard).settings-layout {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  column-gap: 12px;
+  row-gap: 8px;
   min-width: 0;
 }
 .dashboard-page .dashboard-name-row h1 {
+  flex: 0 1 auto;
   min-width: 0;
   margin: 5px 0 3px;
+  font-size: clamp(24px, 3.2vw, 38px);
+  font-weight: 900;
+  letter-spacing: -1px;
   line-height: 1.25;
+  word-break: normal;
   overflow-wrap: anywhere;
 }
 .dashboard-page .dashboard-role-symbol {
@@ -2902,17 +2908,17 @@ body.settings-page main:not(#dashboard).settings-layout {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   overflow: hidden;
 }
 .dashboard-page .verified-square {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 10px;
-  height: 10px;
+  width: 15px;
+  height: 15px;
   box-sizing: border-box;
   border: 2px solid rgba(255,255,255,.72);
   border-radius: 2px;
