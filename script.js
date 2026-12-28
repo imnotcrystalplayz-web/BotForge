@@ -2362,6 +2362,11 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadStaffPanel() {
     if (!isStaff()) return;
 
+    show(
+      $("#staffTerminalCard"),
+      ["OWNER", "MOD"].includes(getUserRole(currentUser))
+    );
+
     await Promise.all([
       loadStaffQueue(),
       loadStaffHistory(),
@@ -2372,6 +2377,54 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadOwnerSettings();
     }
   }
+
+  /* =========================================================
+     STAFF: COMMAND TERMINAL
+  ========================================================= */
+
+  const staffTerminalForm = $("#staffTerminalForm");
+  const staffTerminalInput = $("#staffTerminalInput");
+  const staffTerminalOutput = $("#staffTerminalOutput");
+
+  function writeTerminalLine(message, type = "system") {
+    if (!staffTerminalOutput) return;
+    const line = document.createElement("div");
+    line.className = `staff-terminal-line staff-terminal-${type}`;
+    line.textContent = String(message ?? "");
+    staffTerminalOutput.appendChild(line);
+    staffTerminalOutput.scrollTop = staffTerminalOutput.scrollHeight;
+  }
+
+  staffTerminalForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const command = staffTerminalInput?.value.trim();
+    if (!command) return;
+
+    writeTerminalLine(`BotForge@Staff:~$ ${command}`, "command");
+    staffTerminalInput.value = "";
+
+    if (command.toLowerCase() === "clear") {
+      staffTerminalOutput?.replaceChildren();
+      writeTerminalLine("Terminal cleared.", "system");
+      return;
+    }
+
+    const submitButton = staffTerminalForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+      const result = await api("/api/admin/terminal", {
+        method: "POST",
+        body: JSON.stringify({ command })
+      });
+      writeTerminalLine(result.output || "Command completed.", "success");
+    } catch (error) {
+      writeTerminalLine(error.message || "Command failed.", "error");
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+      staffTerminalInput?.focus();
+    }
+  });
 
   $("#refreshStaffQueue")?.addEventListener("click", loadStaffQueue);
   $("#refreshStaffHistory")?.addEventListener("click", loadStaffHistory);

@@ -425,6 +425,53 @@ const ALLOWED_ROLES = [
 const COOKIE_NAME = "botforge_session";
 
 let developerSchemaPromise = null;
+
+let moderationSchemaPromise = null;
+
+async function ensureModerationSchema(env) {
+    if (!moderationSchemaPromise) {
+        moderationSchemaPromise = env.DB.prepare(`
+            CREATE TABLE IF NOT EXISTS access_restrictions (
+                user_id TEXT PRIMARY KEY,
+                restriction_type TEXT NOT NULL CHECK (restriction_type IN ('BAN', 'TIMEOUT')),
+                expires_at INTEGER,
+                reason TEXT NOT NULL DEFAULT '',
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (created_by) REFERENCES users(id)
+            )
+        `).run().catch(error => {
+            moderationSchemaPromise = null;
+            throw error;
+        });
+    }
+    return moderationSchemaPromise;
+}
+
+async function getActiveRestriction(userId, env) {
+    await ensureModerationSchema(env);
+    const restriction = await env.DB.prepare(`
+        SELECT restriction_type, expires_at, reason, created_at
+        FROM access_restrictions
+        WHERE user_id = ?
+        LIMIT 1
+    `).bind(userId).first();
+
+    if (!restriction) return null;
+
+    if (
+        restriction.restriction_type === "TIMEOUT" &&
+        Number(restriction.expires_at || 0) <= now()
+    ) {
+        await env.DB.prepare("DELETE FROM access_restrictions WHERE user_id = ?")
+            .bind(userId).run();
+        return null;
+    }
+
+    return restriction;
+}
+
 async function ensureDeveloperSchema(env) {
     if (!developerSchemaPromise) {
         developerSchemaPromise = Promise.all([
@@ -662,6 +709,33 @@ export default {
             /* Current user */
 
             const user = await getCurrentUser(request, env);
+
+            if (url.pathname === "/api/auth/access-check" && method === "GET") {
+                if (!user) {
+                    return json({ restricted: false }, 200, request, env);
+                }
+
+                const restriction = await getActiveRestriction(user.id, env);
+                return json({
+                    restricted: Boolean(restriction),
+                    type: restriction?.restriction_type || null,
+                    expiresAt: restriction?.expires_at || null,
+                    reason: restriction?.reason || ""
+                }, 200, request, env);
+            }
+
+            if (user) {
+                const restriction = await getActiveRestriction(user.id, env);
+                if (restriction) {
+                    return json({
+                        error: "Your BotForge access is restricted.",
+                        restricted: true,
+                        type: restriction.restriction_type,
+                        expiresAt: restriction.expires_at || null,
+                        reason: restriction.reason || ""
+                    }, 403, request, env);
+                }
+            }
 
             /* Account session management */
 
@@ -909,6 +983,13 @@ if (
 
                 if (!role) {
                     return forbidden(request, env);
+                }
+
+                if (
+                    url.pathname === "/api/admin/terminal" &&
+                    method === "POST"
+                ) {
+                    return executeStaffCommand(request, env, user, role);
                 }
 
                 if (url.pathname === "/api/admin/developer-requests" && method === "GET") return listDeveloperRequests(request, env, user, role);
@@ -3351,6 +3432,229 @@ async function removeStaff(
         success: true,
         message: "Staff role removed."
     }, 200, request, env);
+}
+
+
+/* ============================================================
+   STAFF COMMAND TERMINAL
+============================================================ */
+
+async function executeStaffCommand(request, env, user, role) {
+    if (!["OWNER", "MOD"].includes(role)) {
+        return forbidden(request, env);
+    }
+
+    await ensureModerationSchema(env);
+    const body = await readJSON(request);
+    const commandText = cleanText(body?.command, 500);
+
+    if (!commandText) {
+        return json({ error: "Enter a command." }, 400, request, env);
+    }
+
+    const [commandRaw, ...args] = commandText.trim().split(/\s+/);
+    const command = commandRaw.toLowerCase();
+
+    const findTarget = async discordId => {
+        if (!/^\d{17,20}$/.test(discordId || "")) {
+            throw new Error("Enter a valid 17–20 digit Discord user ID.");
+        }
+        const target = await env.DB.prepare(`
+            SELECT id, discord_id, username, global_name, display_name
+            FROM users
+            WHERE discord_id = ?
+            LIMIT 1
+        `).bind(discordId).first();
+        if (!target) throw new Error("That user has not signed in to BotForge yet.");
+        const targetRole = await getRole(target, env);
+        if (targetRole === "OWNER" || (env.OWNER_ID && discordId === String(env.OWNER_ID))) {
+            throw new Error("The Owner account cannot be moderated through this terminal.");
+        }
+        return { target, targetRole };
+    };
+
+    try {
+        if (command === "help") {
+            return json({
+                success: true,
+                output: [
+                    "Available commands:",
+                    "help",
+                    "role <discord_id> <ADMIN|MOD|USER>",
+                    "ban <discord_id> [reason]",
+                    "unban <discord_id>",
+                    "timeout <discord_id> <milliseconds> [reason]",
+                    "untimeout <discord_id>",
+                    "userinfo <discord_id>",
+                    "appinfo <app_id>",
+                    "clear (clears this terminal locally)"
+                ].join("\n")
+            }, 200, request, env);
+        }
+
+        if (command === "role") {
+            const [discordId, requestedRaw] = args;
+            const requestedRole = String(requestedRaw || "").toUpperCase();
+            if (!["ADMIN", "MOD", "USER"].includes(requestedRole)) {
+                throw new Error("Usage: role <discord_id> <ADMIN|MOD|USER>");
+            }
+
+            const { target, targetRole } = await findTarget(discordId);
+            if (role === "MOD" && (requestedRole === "MOD" || targetRole === "MOD")) {
+                return forbidden(request, env);
+            }
+
+            if (requestedRole === "USER") {
+                await env.DB.prepare("DELETE FROM roles WHERE user_id = ?")
+                    .bind(target.id).run();
+
+                if (targetRole === "DEVELOPER") {
+                    await env.DB.prepare(`
+                        UPDATE developer_requests
+                        SET status = 'rejected',
+                            review_message = 'Developer access removed through the staff terminal.',
+                            reviewed_by = ?,
+                            reviewed_at = ?
+                        WHERE user_id = ? AND status = 'accepted'
+                    `).bind(user.id, now(), target.id).run();
+                }
+            } else {
+                await env.DB.prepare(`
+                    INSERT INTO roles (user_id, role, assigned_by, created_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET
+                        role = excluded.role,
+                        assigned_by = excluded.assigned_by,
+                        created_at = excluded.created_at
+                `).bind(target.id, requestedRole, user.id, now()).run();
+            }
+
+            await audit(env, user.id, "TERMINAL_ROLE_UPDATED", target.id, {
+                previousRole: targetRole,
+                role: requestedRole,
+                discordId
+            });
+            return json({
+                success: true,
+                output: `Updated ${target.display_name || target.global_name || target.username} from ${targetRole} to ${requestedRole}.`
+            }, 200, request, env);
+        }
+
+        if (command === "ban" || command === "timeout") {
+            const discordId = args[0];
+            const { target, targetRole } = await findTarget(discordId);
+            let type = "BAN";
+            let expiresAt = null;
+            let reason = "";
+
+            if (command === "timeout") {
+                const durationMs = Number(args[1]);
+                const maxDurationMs = 31536000000;
+                if (!Number.isSafeInteger(durationMs) || durationMs < 1 || durationMs > maxDurationMs) {
+                    throw new Error("Timeout duration must be between 1 and 31,536,000,000 milliseconds (365 days).");
+                }
+                const existing = await getActiveRestriction(target.id, env);
+                if (existing?.restriction_type === "BAN") {
+                    throw new Error("This user is banned. Use unban first.");
+                }
+                type = "TIMEOUT";
+                expiresAt = now() + Math.ceil(durationMs / 1000);
+                reason = cleanText(args.slice(2).join(" "), 300);
+            } else {
+                reason = cleanText(args.slice(1).join(" "), 300);
+            }
+
+            await env.DB.prepare(`
+                INSERT INTO access_restrictions
+                    (user_id, restriction_type, expires_at, reason, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    restriction_type = excluded.restriction_type,
+                    expires_at = excluded.expires_at,
+                    reason = excluded.reason,
+                    created_by = excluded.created_by,
+                    created_at = excluded.created_at
+            `).bind(target.id, type, expiresAt, reason, user.id, now()).run();
+
+            await audit(env, user.id, type === "BAN" ? "TERMINAL_USER_BANNED" : "TERMINAL_USER_TIMED_OUT", target.id, {
+                discordId,
+                reason,
+                expiresAt
+            });
+            const expiryText = expiresAt ? ` until Unix timestamp ${expiresAt}` : " permanently";
+            return json({
+                success: true,
+                output: `${type === "BAN" ? "Banned" : "Timed out"} ${target.display_name || target.global_name || target.username}${expiryText}.`
+            }, 200, request, env);
+        }
+
+        if (command === "unban" || command === "untimeout") {
+            const discordId = args[0];
+            const { target } = await findTarget(discordId);
+            const expectedType = command === "unban" ? "BAN" : "TIMEOUT";
+            const existing = await getActiveRestriction(target.id, env);
+            if (!existing || existing.restriction_type !== expectedType) {
+                throw new Error(command === "unban" ? "This user does not have an active ban." : "This user does not have an active timeout.");
+            }
+
+            await env.DB.prepare("DELETE FROM access_restrictions WHERE user_id = ?")
+                .bind(target.id).run();
+            await audit(env, user.id, command === "unban" ? "TERMINAL_USER_UNBANNED" : "TERMINAL_USER_UNTIMED_OUT", target.id, { discordId });
+            return json({
+                success: true,
+                output: `${command === "unban" ? "Unbanned" : "Removed timeout for"} ${target.display_name || target.global_name || target.username}.`
+            }, 200, request, env);
+        }
+
+        if (command === "userinfo") {
+            const { target, targetRole } = await findTarget(args[0]);
+            const restriction = await getActiveRestriction(target.id, env);
+            return json({
+                success: true,
+                output: [
+                    `Name: ${target.display_name || target.global_name || target.username}`,
+                    `Discord ID: ${target.discord_id}`,
+                    `Role: ${targetRole}`,
+                    `Access: ${restriction ? restriction.restriction_type : "NORMAL"}`,
+                    restriction?.expires_at ? `Expires: ${restriction.expires_at}` : ""
+                ].filter(Boolean).join("\n")
+            }, 200, request, env);
+        }
+
+        if (command === "appinfo") {
+            const appId = cleanText(args[0], 80);
+            if (!appId) throw new Error("Usage: appinfo <app_id>");
+            const app = await env.DB.prepare(`
+                SELECT apps.id, apps.name, apps.status, apps.invite_clicks,
+                       apps.created_at, users.display_name, users.username
+                FROM apps
+                LEFT JOIN users ON users.id = apps.owner_id
+                WHERE apps.id = ?
+                LIMIT 1
+            `).bind(appId).first();
+            if (!app) throw new Error("APP not found.");
+            return json({
+                success: true,
+                output: [
+                    `APP: ${app.name}`,
+                    `ID: ${app.id}`,
+                    `Creator: ${app.display_name || app.username || "Unknown"}`,
+                    `Status: ${app.status}`,
+                    `Invite clicks: ${Number(app.invite_clicks || 0)}`,
+                    `Created: ${app.created_at}`
+                ].join("\n")
+            }, 200, request, env);
+        }
+
+        if (command === "clear") {
+            return json({ success: true, output: "Terminal cleared." }, 200, request, env);
+        }
+
+        throw new Error(`Unknown command: ${command}. Type help to see available commands.`);
+    } catch (error) {
+        if (error?.status === 403) throw error;
+        return json({ error: error.message || "Command failed." }, 400, request, env);
+    }
 }
 
 /* ============================================================
