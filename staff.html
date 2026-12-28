@@ -10,6 +10,7 @@
 
     <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/staff-terminal.css">
 </head>
 
 <body class="dashboard-page">
@@ -207,6 +208,28 @@
                 </button>
 
                 <p id="ownerSettingsStatus" role="status"></p>
+            </form>
+        </section>
+
+        <!-- COMMAND TERMINAL: LAST STAFF DASHBOARD SLOT -->
+        <section id="staffTerminalCard" class="dashboard-card staff-terminal-card" hidden>
+            <div class="dashboard-card-header">
+                <div>
+                    <h3>BotForge Command Terminal</h3>
+                    <p>Run approved staff commands. Every successful action is recorded.</p>
+                </div>
+                <span class="staff-terminal-access">OWNER · MODERATOR</span>
+            </div>
+            <div id="staffTerminalOutput" class="staff-terminal-output" role="log" aria-live="polite" aria-relevant="additions">
+                <div class="staff-terminal-line staff-terminal-system">BotForge terminal ready. Type help to list commands.</div>
+            </div>
+            <form id="staffTerminalForm" class="staff-terminal-form" autocomplete="off">
+                <label for="staffTerminalInput">Command</label>
+                <div class="staff-terminal-input-row">
+                    <span aria-hidden="true">BotForge@Staff:~$</span>
+                    <input id="staffTerminalInput" name="command" type="text" maxlength="500" spellcheck="false" placeholder="help" autocomplete="off" required>
+                    <button type="submit" class="primary">Execute</button>
+                </div>
             </form>
         </section>
 
