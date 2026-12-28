@@ -935,7 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
       show(element, loggedIn && isStaff());
     });
 
-    const terminalOnlyElements = $(".terminal-only");
+    const terminalOnlyElements = $$(".terminal-only");
     terminalOnlyElements.forEach((element) => {
       show(element, loggedIn && isTerminalRole());
     });
