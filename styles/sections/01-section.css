@@ -1,0 +1,215 @@
+/* =========================================================
+   BOTFORGE THEME
+========================================================= */
+
+:root {
+    --accent: #009dff;
+    --accent-secondary: #8055ff;
+    --background: #080b16;
+    --surface: #101629;
+    --surface-hover: #151e35;
+    --surface-light: #19233a;
+    --text: #ffffff;
+    --muted: #929db5;
+    --border: #ffffff12;
+    --success: #20c997;
+    --danger: #ff596d;
+    --warning: #f5b942;
+    --flow-secondary: #8055ff;
+    --flow-tertiary: #e044a7;
+    --mist-opacity: 0.38;
+    --mist-speed: 32s;
+    --font-scale: 1;
+    --radius: 14px;
+    --content-width: 1200px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+}
+
+body {
+    min-height: 100vh;
+    position: relative;
+    isolation: isolate;
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    opacity: 0;
+    font-size: calc(16px * var(--font-scale));
+    transition: opacity 0.8s ease, color 0.3s ease;
+}
+
+body.loaded {
+    opacity: 1;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+    font-family: 'Inter', sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+    font-size: inherit;
+}
+
+button {
+    color: inherit;
+}
+
+a {
+    color: var(--accent);
+}
+
+img {
+    max-width: 100%;
+}
+
+/* =========================================================
+   ANIMATED BACKGROUND MIST
+========================================================= */
+
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-repeat: no-repeat;
+    contain: strict;
+}
+
+body::before {
+    background-image:
+        radial-gradient(ellipse at 20% 35%, color-mix(in srgb, var(--accent) 65%, transparent) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--flow-secondary) 60%, transparent) 0%, transparent 58%),
+        radial-gradient(ellipse at 55% 80%, color-mix(in srgb, var(--flow-tertiary) 50%, transparent) 0%, transparent 60%);
+    background-size: 160% 160%;
+    background-position: 0% 50%;
+    opacity: var(--mist-opacity);
+    animation: mistDrift var(--mist-speed) ease-in-out infinite alternate;
+}
+
+body::after {
+    background-image:
+        radial-gradient(ellipse at 30% 65%, color-mix(in srgb, var(--flow-secondary) 55%, transparent) 0%, transparent 58%),
+        radial-gradient(ellipse at 75% 55%, color-mix(in srgb, var(--accent) 55%, transparent) 0%, transparent 60%);
+    background-size: 170% 170%;
+    background-position: 100% 50%;
+    opacity: calc(var(--mist-opacity) * 0.65);
+    animation: mistDriftReverse calc(var(--mist-speed) * 1.2) ease-in-out infinite alternate;
+}
+
+@keyframes mistDrift {
+    from { background-position: 0% 35%; }
+    to { background-position: 100% 65%; }
+}
+
+@keyframes mistDriftReverse {
+    from { background-position: 100% 40%; }
+    to { background-position: 0% 60%; }
+}
+
+body.mist-disabled::before,
+body.mist-disabled::after {
+    display: none;
+}
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* =========================================================
+   HEADER AND NAVIGATION
+========================================================= */
+
+header {
+    min-height: 85px;
+    padding: 15px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 85%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    white-space: nowrap;
+}
+
+.logo span {
+    color: var(--accent);
+}
+
+nav,
+#mainNavigation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+nav a,
+#mainNavigation a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: color 0.25s ease;
+}
+
+nav a:hover,
+nav a.active-link,
+#mainNavigation a:hover {
+    color: var(--accent);
+}
+
+#menuToggle {
+    display: none;
+}
+
+#accountMenu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#accountAvatar,
+#dashboardAvatar {
+    width: 35px;
+    height: 35px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+}
