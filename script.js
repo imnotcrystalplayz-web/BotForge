@@ -857,7 +857,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const loggedIn = Boolean(currentUser);
 
     show($("#loginButton"), !loggedIn);
-login button visibility    show($("#accountMenu"), loggedIn);
+    show($("#accountMenu"), loggedIn);
 
     // Keep the signed-in dashboard and signed-out prompt mutually exclusive.
     show($("#dashboard"), loggedIn);
