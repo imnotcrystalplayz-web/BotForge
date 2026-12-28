@@ -73,13 +73,16 @@
       "database_id": "57612a19-adfc-4c4c-949e-74f5fc96f108"
     }
   ],
-  "preview": {
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_name": "botforge",
-        "database_id": "be9d05fe-b7b5-4bed-9d9c-6b04e6e87740"
-      }
-    ]
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "issues": {
+      "enabled": true
+    }
   }
 }
