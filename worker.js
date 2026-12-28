@@ -31,18 +31,31 @@
  * ============================================================
  */
 
-import "./worker-modules/core/ids-bps.js";
-import "./worker-modules/core/config.js";
-import "./worker-modules/developer/developer.js";
-import "./worker-modules/core/http.js";
-import "./worker-modules/auth/auth.js";
-import "./worker-modules/auth/roles.js";
-import "./worker-modules/apps/apps.js";
-import "./worker-modules/dashboard/dashboard.js";
-import "./worker-modules/notifications/notifications.js";
-import "./worker-modules/profiles/profiles.js";
-import "./worker-modules/staff/staff.js";
-import "./worker-modules/settings/settings.js";
+
+
+
+
+
+
+
+
+
+
+
+
+
+import "./worker-ids-bps.js";
+import "./worker-config.js";
+import "./worker-developer.js";
+import "./worker-http.js";
+import "./worker-auth.js";
+import "./worker-roles.js";
+import "./worker-apps.js";
+import "./worker-dashboard.js";
+import "./worker-notifications.js";
+import "./worker-profiles.js";
+import "./worker-staff.js";
+import "./worker-settings.js";
 
 export default {
     async fetch(request, env, ctx) {
