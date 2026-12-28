@@ -1535,7 +1535,7 @@ document.addEventListener("DOMContentLoaded", () => {
     show(status, true);
   }
 
-  publishForm?.addEventListener("submit", async (event) => {  publishForm?.addEventListener("submit", async (event) => {
+  publishForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!currentUser) {
