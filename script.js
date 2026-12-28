@@ -1053,10 +1053,6 @@ login button visibility    show($("#accountMenu"), loggedIn);
     window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
   });
 
-  $("#discordLoginButton")?.addEventListener("click", () => {
-    window.location.href = `${CONFIG.apiBase}/api/auth/discord`;
-  });
-
   $("#logoutButton")?.addEventListener("click", logout);
   $("#accountLogout")?.addEventListener("click", logout);
 
