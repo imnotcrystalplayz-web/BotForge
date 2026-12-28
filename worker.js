@@ -2563,7 +2563,7 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (body.acknowledgement !== true) {
+    if (body.acknowledgement !== true && body.acknowledgement !== "true") {
         return json({
             error: "Please accept the publishing acknowledgement."
         }, 400, request, env);
@@ -3218,7 +3218,7 @@ async function reviewSubmission(
 
         await env.DB.prepare("INSERT INTO apps (id,owner_id,name,invite_url,description,category,cost,app_usage,optional_category,botcon_code,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'published',?,?)")
             .bind(appId,submission.user_id,submission.app_name,submission.invite_url,submission.description,submission.category,submission.cost,submission.app_usage||"server_bot",submission.optional_category||"",submission.botcon_code||"",timestamp,timestamp).run();
-        if (submission.botcon_code) await updateBpsImageMetadata(submission.botcon_code,{appId,appName:submission.app_name},env);;
+        if (submission.botcon_code) await updateBpsImageMetadata(submission.botcon_code,{appId,appName:submission.app_name},env);
     }
 
     await env.DB.prepare(`
