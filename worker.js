@@ -126,7 +126,6 @@ function generateBpsSvg(seed) {
         shapes.push(`<path d="M ${x1} ${y1} L ${x2} ${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"/>`);
     }
 
-    const mark = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(random() * 26)];
     return `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -143,7 +142,6 @@ function generateBpsSvg(seed) {
 <circle cx="1024" cy="1024" r="920" fill="url(#glow)"/>
 <g>${shapes.join("")}</g>
 <rect x="300" y="300" width="1448" height="1448" rx="360" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".24" stroke-width="24"/>
-<text x="1024" y="1235" text-anchor="middle" font-family="Arial, sans-serif" font-size="760" font-weight="800" fill="#ffffff" fill-opacity=".92">${mark}</text>
 </svg>`;
 }
 
@@ -1021,20 +1019,38 @@ if (
 
 function corsHeaders(request, env) {
     const origin = request.headers.get("Origin");
-
-    const allowedOrigin =
-        env.FRONTEND_URL ||
-        "https://botforgesite.pages.dev";
-
     const headers = {
         "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
         "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Max-Age": "86400",
         "Vary": "Origin"
     };
 
-    if (origin === allowedOrigin) {
-        headers["Access-Control-Allow-Origin"] = origin;
+    const allowedOrigins = new Set([
+        "https://botforgesite.pages.dev"
+    ]);
+
+    for (const configuredOrigin of String(env?.FRONTEND_URL || "").split(",")) {
+        const value = configuredOrigin.trim();
+        if (!value) continue;
+
+        try {
+            allowedOrigins.add(new URL(value).origin);
+        } catch {
+            // Ignore invalid optional origin entries.
+        }
+    }
+
+    if (origin) {
+        try {
+            const normalizedOrigin = new URL(origin).origin;
+            if (allowedOrigins.has(normalizedOrigin)) {
+                headers["Access-Control-Allow-Origin"] = normalizedOrigin;
+            }
+        } catch {
+            // Invalid Origin headers receive no CORS permission.
+        }
     }
 
     return headers;

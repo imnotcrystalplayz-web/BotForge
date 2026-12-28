@@ -2515,8 +2515,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const author = create(
                 "strong",
                 "discussion-author",
+                comment.author?.displayName ||
+                comment.author?.display_name ||
                 comment.displayName ||
                 comment.display_name ||
+                comment.author?.username ||
                 comment.username ||
                 comment.authorName ||
                 "Unknown user"
