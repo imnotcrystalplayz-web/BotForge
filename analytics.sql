@@ -3,7 +3,7 @@
 -- BOTFORGE. APP ANALYTICS
 -- =========================================================
 
--- One like per Discord account per APP.-- One like per Discord account per APP.
+-- One like per Discord account per APP.
 CREATE TABLE IF NOT EXISTS app_likes (
     id TEXT PRIMARY KEY,
     app_id TEXT NOT NULL,
