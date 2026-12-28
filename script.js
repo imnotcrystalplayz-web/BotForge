@@ -865,12 +865,14 @@ document.addEventListener("DOMContentLoaded", () => {
     show($("#dashboardSignedOut"), !loggedIn);
 
     if (isStaffPage) {
-      show($("#staffPanel"), loggedIn && isStaff());
+      const staffAccess = loggedIn && isStaff();
+      const terminalAccess =
+        staffAccess && ["OWNER", "MOD"].includes(getUserRole(currentUser));
+
+      show($("#staffPanel"), staffAccess);
       show($("#staffDashboardSignedOut"), !loggedIn);
-      show(
-        $("#staffDashboardNoAccess"),
-        loggedIn && !isStaff()
-      );
+      show($("#staffDashboardNoAccess"), loggedIn && !isStaff());
+      show($("#staffTerminalCard"), terminalAccess);
     }
 
     const accountName = $("#accountDisplayName");
@@ -917,8 +919,7 @@ document.addEventListener("DOMContentLoaded", () => {
           : false);
     });
 
-    show($("#staffTab"), isStaff());
-    show($("#staffPanel"), isStaff());
+    show($("#staffTab"), loggedIn && isStaff());
 
     const staffOnlyElements = $$(".staff-only");
 
