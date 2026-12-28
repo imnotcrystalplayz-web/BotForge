@@ -1797,6 +1797,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (roleSymbol) {
         roleSymbol.textContent = roleSymbolText;
+        roleSymbol.className = roleSymbolText
+          ? `dashboard-role-symbol role-symbol-${String(role).toLowerCase()}`
+          : "dashboard-role-symbol";
         roleSymbol.hidden = !roleSymbolText;
       }
 
