@@ -2397,7 +2397,7 @@ async function createSubmission(request, env, user) {
         timestamp
     ).run();
 
-    await createStaffNotifications(    await createStaffNotifications(
+    await createStaffNotifications(
         env,
         "New APP submission",
         `${name} has been submitted for review.`
