@@ -2,7 +2,8 @@
 // Loaded as a module before the legacy page controller.
 
 const CONFIG = Object.freeze({
-  apiBase: "https://botforge-api.imnotcrystalplayz.workers.dev",
+  // Keep API calls on the Pages origin so the session cookie is first-party.
+  apiBase: "",
   communityInvite: "",
   ownerId: "1360517033984262148",
   settingsKey: "botforge_settings_v1",
