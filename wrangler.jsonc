@@ -26,6 +26,51 @@
       "database_name": "botforge",
       "database_id": "be9d05fe-b7b5-4bed-9d9c-6b04e6e87740",
       "migrations_dir": "backend/database/migrations"
+    },
+    {
+      "binding": "DB_2",
+      "database_name": "botforge_2",
+      "database_id": "32ba40f6-a70f-4490-8f50-236cdcb9422d"
+    },
+    {
+      "binding": "DB_3",
+      "database_name": "botforge_3",
+      "database_id": "ae93929f-9d17-4df2-a7f6-9a7a4b20431b"
+    },
+    {
+      "binding": "DB_4",
+      "database_name": "botforge_4",
+      "database_id": "e99925dc-f1ed-44f8-a0ca-4c0578041b18"
+    },
+    {
+      "binding": "DB_5",
+      "database_name": "botforge_5",
+      "database_id": "ff501f03-146b-45e2-bbce-f5c28a3054b1"
+    },
+    {
+      "binding": "DB_6",
+      "database_name": "botforge_6",
+      "database_id": "cd91efc0-2514-4880-9966-7f7f7b3ec8eb"
+    },
+    {
+      "binding": "DB_7",
+      "database_name": "botforge_7",
+      "database_id": "0bde2a26-3d3d-4015-bb22-ab318e42f02f"
+    },
+    {
+      "binding": "DB_8",
+      "database_name": "botforge_8",
+      "database_id": "79069c75-f1bd-4b2c-bbbd-63c3974cefb6"
+    },
+    {
+      "binding": "DB_9",
+      "database_name": "botforge_9",
+      "database_id": "00d13d4f-3f87-44aa-b87b-3076d597bb14"
+    },
+    {
+      "binding": "DB_10",
+      "database_name": "botforge_10",
+      "database_id": "57612a19-adfc-4c4c-949e-74f5fc96f108"
     }
   ],
   "preview": {
