@@ -2641,7 +2641,9 @@ async function createSubmission(request, env, user) {
             appUsage,
             cost,
             status: "pending",
-            createdAt: timestamp
+            createdAt: timestamp,
+            botconCode,
+            botconUrl: botconCode ? "https://botforge-api.pages.dev/generate?code=" + botconCode : ""
         }
     }, 201, request, env);
 }
