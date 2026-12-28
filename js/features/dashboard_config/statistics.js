@@ -1,4 +1,4 @@
-// js/features/dashboard/activity.js
+// js/features/dashboard_config/statistics.js
 // BotForge modular-refactor scaffold.
 // Move the corresponding verified implementation here during migration.
 // Keep current production scripts active until imports and tests are complete.
