@@ -1770,10 +1770,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
       setText(
         "#dashboardDisplayName",
-        currentUser.displayName || currentUser.username
+        currentUser.displayName ||
+          currentUser.globalName ||
+          currentUser.username ||
+          "Account"
       );
 
-      setText("#dashboardRole", getUserRole());
+      const role = getUserRole();
+      const roleNames = {
+        OWNER: "Owner",
+        ADMIN: "Admin",
+        MOD: "Moderator",
+        MODERATOR: "Moderator",
+        DEVELOPER: "Developer",
+        FORGER: "Forger"
+      };
+      const roleSymbols = {
+        OWNER: "♛",
+        ADMIN: "★",
+        MOD: "⛊",
+        MODERATOR: "⛊",
+        DEVELOPER: "⌘"
+      };
+      const roleSymbol = $("#dashboardRoleSymbol");
+      const roleSymbolText = roleSymbols[role] || "";
+
+      if (roleSymbol) {
+        roleSymbol.textContent = roleSymbolText;
+        roleSymbol.hidden = !roleSymbolText;
+      }
+
+      setText("#dashboardRole", roleNames[role] || "User");
+      show($("#dashboardVerifiedBadge"), isOwner());
 
       const avatar = $("#dashboardAvatar");
       const avatarUrl = escapeUrl(
