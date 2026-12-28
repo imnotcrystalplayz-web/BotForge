@@ -836,6 +836,10 @@ document.addEventListener("DOMContentLoaded", () => {
     dashboardPath === "/staff" ||
     dashboardPath === "/staff.html";
 
+  const isTerminalPage =
+    dashboardPath === "/terminal" ||
+    dashboardPath === "/terminal.html";
+
   function getUserRole(user = currentUser) {
     return String(user?.role || user?.permissions?.role || "USER")
       .toUpperCase();
@@ -853,6 +857,10 @@ document.addEventListener("DOMContentLoaded", () => {
     return getUserRole(user) === "OWNER";
   }
 
+  function isTerminalRole(user = currentUser) {
+    return ["OWNER", "MOD"].includes(getUserRole(user));
+  }
+
   function updateAccountUI() {
     const loggedIn = Boolean(currentUser);
 
@@ -867,6 +875,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const staffAccess = loggedIn && isStaff();
       show($("#staffPanel"), staffAccess);
       show($("#staffDashboardNoAccess"), loggedIn && !isStaff());
+    }
+
+    if (isTerminalPage) {
+      const terminalAccess = loggedIn && isTerminalRole();
+      show($("#terminalPanel"), terminalAccess);
+      show($("#terminalNoAccess"), !terminalAccess);
     }
 
     const accountName = $("#accountDisplayName");
@@ -919,6 +933,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     staffOnlyElements.forEach((element) => {
       show(element, loggedIn && isStaff());
+    });
+
+    const terminalOnlyElements = $(".terminal-only") ? $(".terminal-only") : [];
+    terminalOnlyElements.forEach((element) => {
+      show(element, loggedIn && isTerminalRole());
     });
 
     const ownerOnlyElements = $$(".owner-only");
@@ -2363,6 +2382,54 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadOwnerSettings();
     }
   }
+
+  /* =========================================================
+     STANDALONE STAFF TERMINAL
+  ========================================================= */
+
+  const terminalForm = $("#terminalForm");
+  const terminalInput = $("#terminalInput");
+  const terminalOutput = $("#terminalOutput");
+
+  function writeTerminalLine(message, type = "system") {
+    if (!terminalOutput) return;
+    const line = document.createElement("div");
+    line.className = `terminal-line terminal-${type}`;
+    line.textContent = String(message ?? "");
+    terminalOutput.appendChild(line);
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+  }
+
+  terminalForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!isTerminalRole()) return;
+
+    const command = terminalInput?.value.trim();
+    if (!command || terminalInput.disabled) return;
+
+    writeTerminalLine(`BotForge@Staff:~$ ${command}`, "command");
+    terminalInput.value = "";
+
+    if (command.toLowerCase() === "clear") {
+      terminalOutput?.replaceChildren();
+      writeTerminalLine("Terminal cleared.", "system");
+      return;
+    }
+
+    terminalInput.disabled = true;
+    try {
+      const result = await api("/api/admin/terminal", {
+        method: "POST",
+        body: JSON.stringify({ command })
+      });
+      writeTerminalLine(result.output || "Command completed.", "success");
+    } catch (error) {
+      writeTerminalLine(error.message || "Command failed.", "error");
+    } finally {
+      terminalInput.disabled = false;
+      terminalInput?.focus();
+    }
+  });
 
   $("#refreshStaffQueue")?.addEventListener("click", loadStaffQueue);
   $("#refreshStaffHistory")?.addEventListener("click", loadStaffHistory);
