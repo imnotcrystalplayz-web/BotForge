@@ -1,0 +1,312 @@
+/* =========================================================
+   SOUND CONTROLS
+========================================================= */
+
+.sound-toggle,
+#soundToggle {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.sound-toggle:hover,
+#soundToggle:hover {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+
+/* Match header navigation links to the Sound toggle button. */
+#mainNavigation > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 9px 14px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    transition: 0.25s ease;
+}
+
+#mainNavigation > a:hover,
+#mainNavigation > a.active-link,
+#mainNavigation > a[aria-current="page"] {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* =========================================================
+   LOADING SCREEN
+========================================================= */
+
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    isolation: isolate;
+    background: #080b16;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.loading-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.loading-gears {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.loading-gear {
+    position: absolute;
+    display: block;
+    color: #ffffff;
+    font-family: sans-serif;
+    line-height: 1;
+    opacity: var(--gear-opacity, 0.15);
+    font-size: var(--gear-size, 35px);
+    animation: gearRotation var(--gear-duration, 8s) linear infinite;
+    animation-direction: var(--gear-direction, normal);
+    will-change: transform;
+    user-select: none;
+}
+
+@keyframes gearRotation {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+#loadingParticles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.loading-content {
+    position: relative;
+    z-index: 3;
+    width: min(360px, 82vw);
+    text-align: center;
+}
+
+.loading-icon-wrap {
+    width: 150px;
+    height: 150px;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.loading-icon-wrap::before {
+    content: "";
+    position: absolute;
+    width: 120%;
+    height: 120%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #347bff22 0%, #8055ff12 45%, transparent 72%);
+    animation: iconGlow 3s ease-in-out infinite;
+}
+
+.loading-icon {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    animation: iconFloat 3s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+@keyframes iconGlow {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.8; }
+}
+
+.loading-message {
+    color: #c7d4ed;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 22px;
+}
+
+.loading-track {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    background: #ffffff15;
+    border-radius: 20px;
+    position: relative;
+    transform: translateZ(0);
+}
+
+.loading-progress {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2879ff, #a477ff);
+    transform: translateZ(0);
+    will-change: width;
+}
+
+.loading-subtitle {
+    color: #657895;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-top: 17px;
+}
+
+@keyframes loadingProgress {
+    from { width: 0%; }
+    to { width: 100%; }
+}
+
+/* =========================================================
+   APP DIRECTORY
+========================================================= */
+
+#explore {
+    width: min(var(--content-width), 92%);
+    margin: 65px auto 90px;
+    text-align: left;
+}
+
+#explore h2 {
+    font-size: clamp(30px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    margin-bottom: 12px;
+}
+
+#explore > p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.directory-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 30px 0 20px;
+    flex-wrap: wrap;
+}
+
+.directory-search {
+    flex: 1;
+    min-width: 220px;
+}
+
+#appSearch,
+#appSort,
+.directory-toolbar select {
+    width: 100%;
+    min-height: 45px;
+    padding: 12px 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    outline: none;
+    font-size: 13px;
+}
+
+#appSearch::placeholder {
+    color: #68748c;
+}
+
+#appSearch:focus,
+#appSort:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#appSort {
+    width: auto;
+    min-width: 165px;
+}
+
+#appSort option,
+select option {
+    background: #101629;
+    color: white;
+}
+
+.category-filters,
+.directory-categories {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 20px 0 25px;
+}
+
+.category-filter,
+[data-category] {
+    padding: 9px 15px;
+    border-radius: 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.category-filter:hover,
+[data-category]:hover,
+.category-filter.active,
+[data-category].active {
+    background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    color: var(--accent);
+}
+
+#directoryResultsCount {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 15px;
+}
+
+#appDirectory {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
