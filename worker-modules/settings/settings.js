@@ -121,6 +121,26 @@ async function audit(
     action,
     targetId = null,
     details = {}
+) {
+    await env.DB.prepare(`
+        INSERT INTO audit_logs (
+            id,
+            actor_id,
+            action,
+            target_id,
+            details,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+    `).bind(
+        randomCompactId(),
+        actorId,
+        action,
+        targetId,
+        JSON.stringify(details),
+        now()
+    ).run();
+}
 return { readSettings, getOwnerSettings, updateOwnerSettings, audit };
 })();
 Object.assign(globalThis, __bf);

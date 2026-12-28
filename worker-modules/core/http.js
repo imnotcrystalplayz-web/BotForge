@@ -58,7 +58,15 @@ function json(data, status = 200, request, env) {
     });
 }
 
-function redirect(url, status = 302, headers = {}
+function redirect(url, status = 302, headers = {}) {
+    return new Response(null, {
+        status,
+        headers: {
+            Location: url,
+            ...headers
+        }
+    });
+}
 
 function unauthorized(request, env) {
     return json({
