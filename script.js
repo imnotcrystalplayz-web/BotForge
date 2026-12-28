@@ -771,7 +771,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const headers = new Headers(options.headers || {});
 
-    if (options.body && !headers.has("Content-Type")) {
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+
+    if (options.body && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -1490,6 +1492,63 @@ document.addEventListener("DOMContentLoaded", () => {
   const publishForm = $("#publishForm");
   const publishButton = $("#submitAppButton");
 
+  // Custom BotCon image selection and preview.
+  const botconImageInput = $("#botconImage");
+  const botconPreviewContainer = $("#botconPreviewContainer");
+  const botconPreview = $("#botconPreview");
+  const botconPreviewInfo = $("#botconPreviewInfo");
+  const removeBotconImageButton = $("#removeBotconImage");
+  let botconPreviewUrl = "";
+
+  function clearBotconPreview() {
+    if (botconPreviewUrl) URL.revokeObjectURL(botconPreviewUrl);
+    botconPreviewUrl = "";
+    if (botconImageInput) botconImageInput.value = "";
+    if (botconPreview) botconPreview.removeAttribute("src");
+    if (botconPreviewInfo) botconPreviewInfo.textContent = "";
+    botconPreviewContainer?.classList.remove("visible");
+  }
+
+  botconImageInput?.addEventListener("change", async () => {
+    const file = botconImageInput.files?.[0];
+    if (!file) return clearBotconPreview();
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      clearBotconPreview();
+      setPublishStatus("Choose a PNG, JPG, or WebP image.", "error");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      clearBotconPreview();
+      setPublishStatus("The image must be 8 MiB or smaller.", "error");
+      return;
+    }
+
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      if (bitmap.width > 2048 || bitmap.height > 2048) {
+        bitmap.close();
+        clearBotconPreview();
+        setPublishStatus("Image dimensions cannot exceed 2048 × 2048.", "error");
+        return;
+      }
+      const dimensions = bitmap.width + " × " + bitmap.height;
+      bitmap.close();
+      if (botconPreviewUrl) URL.revokeObjectURL(botconPreviewUrl);
+      botconPreviewUrl = URL.createObjectURL(file);
+      if (botconPreview) botconPreview.src = botconPreviewUrl;
+      if (botconPreviewInfo) botconPreviewInfo.textContent =
+        file.name + " · " + dimensions + " · " + (file.size / 1024).toFixed(1) + " KiB";
+      botconPreviewContainer?.classList.add("visible");
+    } catch {
+      clearBotconPreview();
+      setPublishStatus("This image could not be previewed. Try another file.", "error");
+    }
+  });
+
+  removeBotconImageButton?.addEventListener("click", clearBotconPreview);
+
   // APP Usage controls
   const appUsageSelect = $("#appUsage");
   const appInviteGroup = $("#appInviteGroup");
@@ -1622,21 +1681,25 @@ document.addEventListener("DOMContentLoaded", () => {
     setPublishStatus("Submitting your APP...", "info");
 
     try {
+      const submissionData = new FormData();
+      submissionData.append("name", name);
+      submissionData.append("appUsage", appUsage);
+      submissionData.append("inviteUrl", inviteUrl);
+      submissionData.append("description", description);
+      submissionData.append("category", category);
+      submissionData.append("optionalCategory", optionalCategory);
+      submissionData.append("cost", cost);
+      submissionData.append("acknowledgement", acknowledgement?.checked === true ? "true" : "false");
+      const selectedBotconImage = botconImageInput?.files?.[0];
+      if (selectedBotconImage) submissionData.append("botconImage", selectedBotconImage, selectedBotconImage.name);
+
       await api("/api/apps/submissions", {
         method: "POST",
-        body: JSON.stringify({
-          name,
-          appUsage,
-          inviteUrl,
-          description,
-          category,
-          optionalCategory,
-          cost,
-          acknowledgement: acknowledgement?.checked === true
-        })
+        body: submissionData
       });
 
       publishForm.reset();
+      clearBotconPreview();
 
       // Restore the default conditional fields after submission.
       updateAppUsageFields();
