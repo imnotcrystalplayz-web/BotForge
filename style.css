@@ -2854,16 +2854,21 @@ body.settings-page main:not(#dashboard).settings-layout {
 }
 .dashboard-page .dashboard-name-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
-  gap: 10px;
+  column-gap: 9px;
+  row-gap: 2px;
   min-width: 0;
 }
 .dashboard-page .dashboard-name-row h1 {
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   margin: 5px 0 3px;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .dashboard-page .dashboard-role-symbol {
   display: inline-flex;
@@ -2902,20 +2907,21 @@ body.settings-page main:not(#dashboard).settings-layout {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
   overflow: hidden;
 }
 .dashboard-page .verified-square {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 10px;
-  height: 10px;
+  width: 15px;
+  height: 15px;
   box-sizing: border-box;
-  border: 2px solid rgba(255,255,255,.72);
+  border: 2px solid rgba(255,255,255,.82);
   border-radius: 2px;
+  background: transparent;
   transform: translate(-50%, -50%);
 }
 .dashboard-page .verified-square-one {
