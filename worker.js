@@ -33,6 +33,138 @@
 
 const DEFAULT_SESSION_DAYS = 30;
 
+const BASE62_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const APP_ID_WIDTH = 5;
+const APP_ID_MAX_VALUE = 916132831;
+
+function encodeBase62(value, width = 0) {
+    let number = BigInt(value);
+    if (number < 0n) throw new Error("Base62 cannot encode negative values.");
+    let encoded = "";
+    do {
+        encoded = BASE62_ALPHABET[Number(number % 62n)] + encoded;
+        number /= 62n;
+    } while (number > 0n);
+    return encoded.padStart(width, "0");
+}
+
+function decodeBase62(value) {
+    let number = 0n;
+    for (const character of String(value)) {
+        const digit = BASE62_ALPHABET.indexOf(character);
+        if (digit < 0) throw new Error("Invalid Base62 value.");
+        number = number * 62n + BigInt(digit);
+    }
+    return number;
+}
+
+function randomCompactId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    let value = 0n;
+    for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+    return encodeBase62(value, 22);
+}
+
+async function allocateAppId(env) {
+    const row = await env.DB.prepare(`
+        UPDATE app_id_sequence
+        SET last_value = last_value + 1
+        WHERE singleton = 1
+        AND last_value < ?
+        RETURNING last_value
+    `).bind(APP_ID_MAX_VALUE).first();
+
+    if (!row) throw new Error("BotForge has reached its 5-character APP ID capacity.");
+    return encodeBase62(row.last_value, APP_ID_WIDTH);
+}
+
+function seededRandom(seed) {
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+        hash ^= seed.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    let state = hash >>> 0 || 1;
+    return () => {
+        state += 0x6D2B79F5;
+        let value = state;
+        value = Math.imul(value ^ (value >>> 15), value | 1);
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function bpsColor(random) {
+    const packed = Math.floor(random() * 0x1000000);
+    const encoded = encodeBase62(packed, 5);
+    const decoded = Number(decodeBase62(encoded));
+    return "#" + decoded.toString(16).padStart(6, "0");
+}
+
+function generateBpsSvg(seed) {
+    const random = seededRandom(seed);
+    const colors = [bpsColor(random), bpsColor(random), bpsColor(random)];
+    const shapes = [];
+
+    for (let i = 0; i < 18; i++) {
+        const x = Math.round(random() * 2048);
+        const y = Math.round(random() * 2048);
+        const radius = Math.round(70 + random() * 430);
+        const color = colors[Math.floor(random() * colors.length)];
+        const opacity = (0.08 + random() * 0.24).toFixed(2);
+        shapes.push(`<circle cx="${x}" cy="${y}" r="${radius}" fill="${color}" opacity="${opacity}"/>`);
+    }
+
+    for (let i = 0; i < 7; i++) {
+        const x1 = Math.round(random() * 2048);
+        const y1 = Math.round(random() * 2048);
+        const x2 = Math.round(random() * 2048);
+        const y2 = Math.round(random() * 2048);
+        const color = colors[Math.floor(random() * colors.length)];
+        const opacity = (0.12 + random() * 0.28).toFixed(2);
+        const width = Math.round(18 + random() * 42);
+        shapes.push(`<path d="M ${x1} ${y1} L ${x2} ${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"/>`);
+    }
+
+    const mark = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(random() * 26)];
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="${colors[0]}"/>
+    <stop offset="0.55" stop-color="${colors[1]}"/>
+    <stop offset="1" stop-color="${colors[2]}"/>
+  </linearGradient>
+  <radialGradient id="glow">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<rect width="2048" height="2048" rx="360" fill="url(#bg)"/>
+<circle cx="1024" cy="1024" r="920" fill="url(#glow)"/>
+<g>${shapes.join("")}</g>
+<rect x="300" y="300" width="1448" height="1448" rx="360" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".24" stroke-width="24"/>
+<text x="1024" y="1235" text-anchor="middle" font-family="Arial, sans-serif" font-size="760" font-weight="800" fill="#ffffff" fill-opacity=".92">${mark}</text>
+</svg>`;
+}
+
+function bpsImageResponse(seed, request, env) {
+    const normalized = typeof seed === "string" ? seed.trim() : "";
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(normalized)) {
+        return json({ error: "A valid image seed is required." }, 400, request, env);
+    }
+
+    return new Response(generateBpsSvg(normalized), {
+        status: 200,
+        headers: {
+            "Content-Type": "image/svg+xml; charset=utf-8",
+            "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
+            "X-Content-Type-Options": "nosniff",
+            "Access-Control-Allow-Origin": "*"
+        }
+    });
+}
+
+
 const ALLOWED_CATEGORIES = [
           "fun",
           "moderation",
@@ -322,7 +454,7 @@ async function submitDeveloperRequest(request, env, user) {
     const old = await env.DB.prepare("SELECT id, status FROM developer_requests WHERE user_id = ?").bind(user.id).first();
     if (old && old.status === "pending") return json({ error: "Your Developer Request is already pending." }, 409, request, env);
     if (old && old.status === "accepted") return json({ error: "Your Developer Request has already been accepted." }, 409, request, env);
-    const id = crypto.randomUUID(); const timestamp = now();
+    const id = randomCompactId(); const timestamp = now();
     if (old) await env.DB.prepare("UPDATE developer_requests SET id = ?, full_name = ?, reason = ?, capabilities = ?, status = 'pending', review_message = NULL, created_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE user_id = ?").bind(id, fullName, reason, capabilities, timestamp, user.id).run();
     else await env.DB.prepare("INSERT INTO developer_requests (id, user_id, full_name, reason, capabilities, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)").bind(id, user.id, fullName, reason, capabilities, timestamp).run();
     await createStaffNotifications(env, "New Developer Request", (user.display_name || user.username) + " submitted a Developer Request.");
@@ -473,6 +605,10 @@ export default {
                     status: 204,
                     headers: corsHeaders(request, env)
                 });
+            }
+
+            if (url.pathname === "/bps/generate" && method === "GET") {
+                return bpsImageResponse(url.searchParams.get("seed"), request, env);
             }
 
             if (!url.pathname.startsWith("/api/")) {
@@ -1599,10 +1735,12 @@ async function listApps(request, env) {
 
 async function trackAppInvite(id, request, env) {
     const app = await env.DB.prepare(`
-        SELECT invite_url
-        FROM apps
+        UPDATE apps
+        SET invite_clicks = invite_clicks + 1
         WHERE id = ?
         AND status = 'published'
+        AND invite_url != ''
+        RETURNING invite_url
     `).bind(id).first();
 
     if (!app || !app.invite_url) {
@@ -1611,97 +1749,12 @@ async function trackAppInvite(id, request, env) {
         }, 404, request, env);
     }
 
-    await env.DB.prepare(`
-        INSERT INTO app_invite_clicks (
-            id,
-            app_id,
-            created_at
-        )
-        VALUES (?, ?, ?)
-    `).bind(
-        crypto.randomUUID(),
-        id,
-        now()
-    ).run();
-
     return Response.redirect(app.invite_url, 302);
 }
 
 async function getAppImage(id, kind, request, env) {
-    const imageConfig = {
-        botcon: {
-            table: "botcon_images",
-            chunks: "botcon_image_chunks"
-        },
-        showcase: {
-            table: "showcase_images",
-            chunks: "showcase_image_chunks"
-        }
-    };
-
-    const config = imageConfig[kind];
-
-    if (!config) {
-        return json({ error: "Invalid image type." }, 400, request, env);
-    }
-
-    const image = await env.DB.prepare(`
-        SELECT *
-        FROM ${config.table}
-        WHERE submission_id = ?
-    `).bind(id).first();
-
-    if (!image) {
-        return json({ error: "Image not found." }, 404, request, env);
-    }
-
-    // BotCon without an uploaded image uses the creator's profile picture.
-    if (kind === "botcon" && image.source_type === "pfpic") {
-        if (!image.avatar_url) {
-            return json({ error: "Profile picture unavailable." }, 404, request, env);
-        }
-
-        return Response.redirect(image.avatar_url, 302);
-    }
-
-    const result = await env.DB.prepare(`
-        SELECT chunk_index, data
-        FROM ${config.chunks}
-        WHERE image_id = ?
-        ORDER BY chunk_index ASC
-    `).bind(image.id).all();
-
-    const chunks = result.results || [];
-
-    if (!chunks.length) {
-        return json({ error: "Image data unavailable." }, 404, request, env);
-    }
-
-    const base64 = chunks.map(chunk => chunk.data).join("");
-
-    let binary;
-
-    try {
-        binary = atob(base64);
-    } catch {
-        return json({ error: "Invalid stored image data." }, 500, request, env);
-    }
-
-    const bytes = new Uint8Array(binary.length);
-
-    for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-
-    return new Response(bytes, {
-        status: 200,
-        headers: {
-            "Content-Type": "image/png",
-            "Content-Length": String(bytes.length),
-            "Cache-Control": "public, max-age=86400",
-            "X-Content-Type-Options": "nosniff"
-        }
-    });
+    if (kind === "botcon") return bpsImageResponse(id, request, env);
+    return json({ error: "Showcase images are no longer supported." }, 404, request, env);
 }
 
 async function getApp(id, request, env) {
@@ -1781,9 +1834,8 @@ function publicApp(app) {
         invite: app.invite_url || "",
         owner: app.owner_name || app.owner_username || "BotForge Developer",
         ownerName: app.owner_name || app.owner_username || "BotForge Developer",
-        icon: app.icon || "",
-        iconUrl: `/api/apps/${encodeURIComponent(app.id)}/images/botcon`,
-        showcaseImageUrl: `/api/apps/${encodeURIComponent(app.id)}/images/showcase`,
+        icon: "",
+        iconUrl: `/bps/generate?seed=${encodeURIComponent(app.id)}`,
         createdAt: app.created_at
     };
 }
@@ -1965,7 +2017,7 @@ async function createAppComment(
         }
     }
 
-    const id = crypto.randomUUID();
+    const id = randomCompactId();
     const timestamp = now();
 
     await env.DB.prepare(`
@@ -2149,7 +2201,7 @@ async function voteAppComment(
                 vote = excluded.vote,
                 created_at = excluded.created_at
         `).bind(
-            crypto.randomUUID(),
+            randomCompactId(),
             commentId,
             user.id,
             body.vote,
@@ -2214,211 +2266,6 @@ function validDiscordInvite(value) {
     }
 }
 
-
-function validateBpsImagePayload(
-    payload,
-    imageType,
-    user
-) {
-    if (imageType === "showcase" && payload == null) {
-        return null;
-    }
-
-    if (!payload || typeof payload !== "object") {
-        throw new Error(`${imageType} image payload is missing.`);
-    }
-
-    const resolution = Number(payload.resolution);
-
-    if (![64, 128, 256, 512].includes(resolution)) {
-        throw new Error(`${imageType} image has an unsupported resolution.`);
-    }
-
-    if (
-        Number(payload.width) !== resolution ||
-        Number(payload.height) !== resolution
-    ) {
-        throw new Error(`${imageType} image dimensions do not match its resolution.`);
-    }
-
-    const sourceType = payload.sourceType;
-
-    if (
-        imageType === "botcon" &&
-        !["upload", "pfpic"].includes(sourceType)
-    ) {
-        throw new Error("Invalid BotCon image source.");
-    }
-
-    if (
-        imageType === "showcase" &&
-        sourceType !== "upload"
-    ) {
-        throw new Error("Invalid Showcasing image source.");
-    }
-
-    let data = null;
-
-    if (sourceType === "upload") {
-        if (
-            payload.encoding !== "png-data-url" ||
-            payload.mimeType !== "image/png" ||
-            typeof payload.dataUrl !== "string"
-        ) {
-            throw new Error(`${imageType} image must be a prepared PNG image.`);
-        }
-
-        const match = payload.dataUrl.match(
-            /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/
-        );
-
-        if (!match) {
-            throw new Error(`${imageType} image data is invalid.`);
-        }
-
-        const base64 = match[1];
-
-        if (
-            base64.length > 4 * 1024 * 1024 ||
-            base64.length % 4 !== 0
-        ) {
-            throw new Error(`${imageType} image is too large.`);
-        }
-
-        data = base64;
-    }
-
-    let avatarUrl = "";
-
-    if (imageType === "botcon" && sourceType === "pfpic") {
-        if (user.discord_id && user.avatar) {
-            avatarUrl =
-                `https://cdn.discordapp.com/avatars/` +
-                `${encodeURIComponent(user.discord_id)}/` +
-                `${encodeURIComponent(user.avatar)}.png?size=512`;
-        }
-    }
-
-    return {
-        sourceType,
-        mimeType: sourceType === "upload" ? "image/png" : null,
-        resolution,
-        width: resolution,
-        height: resolution,
-        originalName: sourceType === "upload"
-            ? cleanText(payload.originalName || "uploaded-image.png", 255)
-            : null,
-        data,
-        byteLength: data
-            ? Math.floor(data.length * 3 / 4)
-            : 0,
-        avatarUrl
-    };
-}
-
-async function storeBpsImage(
-    env,
-    submissionId,
-    userId,
-    imageType,
-    image
-) {
-    if (!image) return;
-
-    const imageId = crypto.randomUUID();
-    const timestamp = now();
-
-    const metadataTable = imageType === "botcon"
-        ? "botcon_images"
-        : "showcase_images";
-
-    const chunksTable = imageType === "botcon"
-        ? "botcon_image_chunks"
-        : "showcase_image_chunks";
-
-    await env.DB.prepare(`
-        INSERT INTO ${metadataTable} (
-            id,
-            submission_id,
-            user_id,
-            source_type,
-            mime_type,
-            resolution,
-            width,
-            height,
-            original_name,
-            byte_length,
-            avatar_url,
-            created_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
-        imageId,
-        submissionId,
-        userId,
-        image.sourceType,
-        image.mimeType,
-        image.resolution,
-        image.width,
-        image.height,
-        image.originalName,
-        image.byteLength,
-        image.avatarUrl || null,
-        timestamp
-    ).run();
-
-    if (!image.data) return;
-
-    const chunkSize = 48000;
-    const statements = [];
-
-    for (
-        let offset = 0, chunkIndex = 0;
-        offset < image.data.length;
-        offset += chunkSize, chunkIndex++
-    ) {
-        const chunk = image.data.slice(
-            offset,
-            offset + chunkSize
-        );
-
-        statements.push(
-            env.DB.prepare(`
-                INSERT INTO ${chunksTable} (
-                    image_id,
-                    chunk_index,
-                    data
-                )
-                VALUES (?, ?, ?)
-            `).bind(
-                imageId,
-                chunkIndex,
-                chunk
-            )
-        );
-    }
-
-    try {
-        const batchSize = 50;
-
-        for (
-            let index = 0;
-            index < statements.length;
-            index += batchSize
-        ) {
-            await env.DB.batch(
-                statements.slice(index, index + batchSize)
-            );
-        }
-    } catch (error) {
-        await env.DB.prepare(`
-            DELETE FROM ${metadataTable}
-            WHERE id = ?
-        `).bind(imageId).run();
-
-        throw error;
-    }
-}
 
 async function createSubmission(request, env, user) {
     if (!isDeveloperOrHigher(await getRole(user, env))) return json({ error: "Developer access is required to publish or manage APPs." }, 403, request, env);
@@ -2494,27 +2341,6 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    let botconImage;
-    let showcaseImage;
-
-    try {
-        botconImage = validateBpsImagePayload(
-            body.botconImage,
-            "botcon",
-            user
-        );
-
-        showcaseImage = validateBpsImagePayload(
-            body.showcaseImage,
-            "showcase",
-            user
-        );
-    } catch (error) {
-        return json({
-            error: error.message || "Invalid BPS image payload."
-        }, 400, request, env);
-    }
-
     const existing = await env.DB.prepare(`
         SELECT id
         FROM submissions
@@ -2540,7 +2366,7 @@ async function createSubmission(request, env, user) {
         }, 409, request, env);
     }
 
-    const id = crypto.randomUUID();
+    const id = randomCompactId();
     const timestamp = now();
 
     await env.DB.prepare(`
@@ -2571,33 +2397,6 @@ async function createSubmission(request, env, user) {
         timestamp
     ).run();
 
-    try {
-        await storeBpsImage(
-            env,
-            id,
-            user.id,
-            "botcon",
-            botconImage
-        );
-
-        await storeBpsImage(
-            env,
-            id,
-            user.id,
-            "showcase",
-            showcaseImage
-        );
-    } catch (error) {
-        await env.DB.prepare(`
-            DELETE FROM submissions
-            WHERE id = ?
-        `).bind(id).run();
-
-        return json({
-            error: "Your APP was not submitted because its images could not be stored. Please try again."
-        }, 500, request, env);
-    }
-
     await createStaffNotifications(
         env,
         "New APP submission",
@@ -2613,11 +2412,7 @@ async function createSubmission(request, env, user) {
             name,
             category,
             appUsage,
-            optionalCategory,
-            botconImage: botconImage.sourceType,
-            showcaseImage: showcaseImage
-                ? showcaseImage.sourceType
-                : "default"
+            optionalCategory
         }
     );
 
@@ -2650,13 +2445,7 @@ async function getAppAnalytics(request, env, user) {
         SELECT
             apps.id,
             apps.name,
-
-            (
-                SELECT COUNT(*)
-                FROM app_invite_clicks
-                WHERE app_invite_clicks.app_id = apps.id
-            ) AS invite_clicks,
-
+            apps.invite_clicks AS invite_clicks,
             (
                 SELECT COUNT(*)
                 FROM app_likes
@@ -2801,7 +2590,7 @@ async function createNotification(
         )
         VALUES (?, ?, ?, ?, 0, ?)
     `).bind(
-        crypto.randomUUID(),
+        randomCompactId(),
         userId,
         cleanText(title, 100),
         cleanText(message, 1000),
@@ -2987,7 +2776,7 @@ async function requestAccountDeletion(request, env, user) {
         }, 200, request, env);
     }
 
-    const id = crypto.randomUUID();
+    const id = randomCompactId();
     const timestamp = now();
 
     await env.DB.prepare(`
@@ -3172,6 +2961,13 @@ async function reviewSubmission(
         : "declined";
 
     if (action === "accept") {
+        let appId;
+        try {
+            appId = await allocateAppId(env);
+        } catch (error) {
+            return json({ error: error.message || "Unable to allocate an APP ID." }, 503, request, env);
+        }
+
         await env.DB.prepare(`
             INSERT INTO apps (
                 id,
@@ -3189,7 +2985,7 @@ async function reviewSubmission(
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
         `).bind(
-            submission.id,
+            appId,
             submission.user_id,
             submission.app_name,
             submission.invite_url,
@@ -3647,7 +3443,7 @@ async function audit(
         )
         VALUES (?, ?, ?, ?, ?, ?)
     `).bind(
-        crypto.randomUUID(),
+        randomCompactId(),
         actorId,
         action,
         targetId,

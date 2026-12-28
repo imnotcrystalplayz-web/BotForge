@@ -48,11 +48,22 @@ CREATE TABLE IF NOT EXISTS apps (
     app_usage TEXT NOT NULL DEFAULT 'server_bot',
     optional_category TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'published',
-    icon TEXT,
+    invite_clicks INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     FOREIGN KEY (owner_id) REFERENCES users(id)
 );
+
+-- APP ID SEQUENCE
+-- One counter row allocates unique 5-character Base62 APP IDs.
+CREATE TABLE IF NOT EXISTS app_id_sequence (
+    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+    last_value INTEGER NOT NULL DEFAULT 0
+        CHECK (last_value >= 0 AND last_value <= 916132831)
+);
+
+INSERT OR IGNORE INTO app_id_sequence (singleton, last_value)
+VALUES (1, 0);
 
 -- 5. APP SUBMISSIONS
 CREATE TABLE IF NOT EXISTS submissions (
@@ -75,71 +86,7 @@ CREATE TABLE IF NOT EXISTS submissions (
     FOREIGN KEY (reviewed_by) REFERENCES users(id)
 );
 
--- 6. BOTCON IMAGE METADATA
-CREATE TABLE IF NOT EXISTS botcon_images (
-    id TEXT PRIMARY KEY,
-    submission_id TEXT NOT NULL UNIQUE,
-    user_id TEXT NOT NULL,
-    source_type TEXT NOT NULL
-        CHECK (source_type IN ('upload', 'pfpic')),
-    mime_type TEXT,
-    resolution INTEGER NOT NULL
-        CHECK (resolution IN (64, 128, 256, 512)),
-    width INTEGER NOT NULL,
-    height INTEGER NOT NULL,
-    original_name TEXT,
-    byte_length INTEGER NOT NULL DEFAULT 0,
-    avatar_url TEXT,
-    created_at INTEGER NOT NULL,
-    FOREIGN KEY (submission_id) REFERENCES submissions(id)
-        ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-        ON DELETE CASCADE
-);
-
--- 7. BOTCON IMAGE DATA CHUNKS
-CREATE TABLE IF NOT EXISTS botcon_image_chunks (
-    image_id TEXT NOT NULL,
-    chunk_index INTEGER NOT NULL,
-    data TEXT NOT NULL,
-    PRIMARY KEY (image_id, chunk_index),
-    FOREIGN KEY (image_id) REFERENCES botcon_images(id)
-        ON DELETE CASCADE
-);
-
--- 8. SHOWCASING IMAGE METADATA
-CREATE TABLE IF NOT EXISTS showcase_images (
-    id TEXT PRIMARY KEY,
-    submission_id TEXT NOT NULL UNIQUE,
-    user_id TEXT NOT NULL,
-    source_type TEXT NOT NULL
-        CHECK (source_type = 'upload'),
-    mime_type TEXT NOT NULL,
-    resolution INTEGER NOT NULL
-        CHECK (resolution IN (64, 128, 256, 512)),
-    width INTEGER NOT NULL,
-    height INTEGER NOT NULL,
-    original_name TEXT,
-    byte_length INTEGER NOT NULL DEFAULT 0,
-    avatar_url TEXT,
-    created_at INTEGER NOT NULL,
-    FOREIGN KEY (submission_id) REFERENCES submissions(id)
-        ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-        ON DELETE CASCADE
-);
-
--- 9. SHOWCASING IMAGE DATA CHUNKS
-CREATE TABLE IF NOT EXISTS showcase_image_chunks (
-    image_id TEXT NOT NULL,
-    chunk_index INTEGER NOT NULL,
-    data TEXT NOT NULL,
-    PRIMARY KEY (image_id, chunk_index),
-    FOREIGN KEY (image_id) REFERENCES showcase_images(id)
-        ON DELETE CASCADE
-);
-
--- 10. STAFF ROLES
+-- 6. STAFF ROLES-- 10. STAFF ROLES
 CREATE TABLE IF NOT EXISTS roles (
     user_id TEXT PRIMARY KEY,
     role TEXT NOT NULL
@@ -244,29 +191,7 @@ ON submissions(user_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_created_at
 ON submissions(created_at);
 
--- BotCon images
-CREATE INDEX IF NOT EXISTS idx_botcon_images_submission
-ON botcon_images(submission_id);
-
-CREATE INDEX IF NOT EXISTS idx_botcon_images_user
-ON botcon_images(user_id);
-
--- BotCon chunks
-CREATE INDEX IF NOT EXISTS idx_botcon_chunks_image
-ON botcon_image_chunks(image_id, chunk_index);
-
--- Showcasing images
-CREATE INDEX IF NOT EXISTS idx_showcase_images_submission
-ON showcase_images(submission_id);
-
-CREATE INDEX IF NOT EXISTS idx_showcase_images_user
-ON showcase_images(user_id);
-
--- Showcasing chunks
-CREATE INDEX IF NOT EXISTS idx_showcase_chunks_image
-ON showcase_image_chunks(image_id, chunk_index);
-
--- Roles
+-- Roles-- Roles
 CREATE INDEX IF NOT EXISTS idx_roles_role
 ON roles(role);
 

@@ -1,31 +1,19 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080b16">
-    <meta name="description" content="View APP details on BotForge.">
-
+    <meta name="description" content="Explore this Discord application on BotForge.">
     <title>APP Details | BotForge</title>
-
     <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/detail.css?v=1">
 </head>
-
-<body class="dashboard-page">
-
-    <!-- HEADER -->
+<body class="dashboard-page app-detail-page">
     <header>
-        <a href="/" class="logo">
-            BotForge<span>.</span>
-        </a>
-
-        <button id="menuToggle"
-            type="button"
-            aria-label="Open navigation"
-            aria-expanded="false">☰</button>
-
+        <a href="/" class="logo">BotForge<span>.</span></a>
+        <button id="menuToggle" type="button" aria-label="Open navigation" aria-controls="mainNavigation" aria-expanded="false">☰</button>
         <nav id="mainNavigation">
             <a href="/">Home</a>
             <a href="/directory">APP Directory</a>
@@ -33,227 +21,131 @@
             <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
             <a href="/community">Community</a>
             <a href="/settings">Settings</a>
-
-            <button id="loginButton" class="primary" type="button">
-                Login with Discord
-            </button>
-
+            <button id="soundToggle" class="sound-toggle" type="button">Sound: OFF</button>
+            <button id="loginButton" class="primary" type="button">Login with Discord</button>
             <div id="accountMenu" class="account-menu" hidden>
-                <img id="accountAvatar"
-                    src="/assets/botforge-icon.png"
-                    alt="Account avatar">
-
+                <img id="accountAvatar" src="/assets/botforge-icon.png" alt="Account avatar">
                 <span id="accountDisplayName">Account</span>
-
-                <button id="accountMenuToggle"
-                    type="button"
-                    aria-label="Account menu"
-                    aria-expanded="false"
-                    aria-controls="accountDropdown">⌄</button>
-
+                <button id="accountMenuToggle" type="button" aria-label="Account menu" aria-expanded="false" aria-controls="accountDropdown">⌄</button>
                 <div id="accountDropdown" hidden>
-                    <a href="/staff"
-                        class="staff-only"
-                        hidden>
-                        Staff Dashboard
-                    </a>
-
+                    <a href="/staff" class="staff-only" hidden>Staff Dashboard</a>
                     <a href="/dashboard">Dashboard</a>
                     <a href="/settings">Settings</a>
-
-                    <button id="logoutButton" type="button">
-                        Log Out
-                    </button>
+                    <button id="logoutButton" type="button">Log Out</button>
                 </div>
             </div>
         </nav>
     </header>
 
-    <!-- APP DETAILS -->
     <main class="app-detail-main">
+        <div class="detail-page-width">
+            <a href="/directory" class="detail-back-link">← <span>Back to APP Directory</span></a>
 
-        <section id="appDetailSection">
-
-            <a href="/directory" class="secondary">
-                ← Back to APP Directory
-            </a>
-
-            <!-- LOADING -->
-            <div id="appDetailLoading">
+            <div id="appDetailLoading" class="detail-state-card">
+                <div class="detail-loading-spinner"></div>
                 <p>Loading APP details...</p>
             </div>
 
-            <!-- ERROR -->
-            <div id="appDetailError" hidden>
-                <h2>APP Not Found</h2>
+            <section id="appDetailError" class="detail-state-card" hidden>
+                <div class="detail-error-mark">!</div>
+                <h1>APP Not Found</h1>
                 <p>This APP could not be found or is no longer available.</p>
+                <a href="/directory" class="primary detail-button">Return to Directory</a>
+            </section>
 
-                <a href="/directory" class="primary">
-                    Return to Directory
-                </a>
-            </div>
-
-            <!-- APP CONTENT -->
             <div id="appDetailContent" hidden>
-
-                <div class="dashboard-card">
-
-                    <div class="app-detail-header">
-
-                        <img id="detailAppIcon"
-                            src="/assets/botforge-icon.png"
-                            alt="APP icon">
-
-                        <div>
+                <section class="detail-hero-card">
+                    <div class="detail-hero-glow"></div>
+                    <div class="detail-hero-content">
+                        <img id="detailAppIcon" class="detail-app-icon" src="/assets/botforge-icon.png" alt="APP icon">
+                        <div class="detail-identity">
+                            <div class="detail-eyebrow">BOTFORGE APP</div>
                             <h1 id="detailAppName">APP Name</h1>
-
-                            <p>
-                                Created by
-                                <strong id="detailAppCreator">
-                                    Creator
-                                </strong>
-                            </p>
+                            <p class="detail-creator-line">Created by <strong id="detailAppCreator">Creator</strong></p>
+                            <div class="detail-quick-tags">
+                                <span id="detailAppUsage" class="detail-pill">Server Bot</span>
+                                <span id="detailAppCategory" class="detail-pill detail-pill-muted">Category</span>
+                            </div>
                         </div>
-
-                    </div>
-
-                    <div class="app-detail-information">
-
-                        <h2>Showcase</h2>
-
-                        <div id="detailShowcaseContainer" hidden>
-                            <img
-                                id="detailAppShowcase"
-                                src=""
-                                alt="APP showcase image"
-                                style="width: 100%; max-width: 720px; height: auto; border-radius: 12px; object-fit: contain;"
-                            >
+                        <div class="detail-hero-actions">
+                            <div id="detailInviteContainer" hidden>
+                                <a id="detailInviteButton" class="primary detail-button" href="#" target="_blank" rel="noopener noreferrer">Add to Discord <span aria-hidden="true">↗</span></a>
+                            </div>
                         </div>
-
-                        <h2>About this APP</h2>
-
-                        <p id="detailAppDescription"></p>
-
-                        <div class="app-detail-metadata">
-
-                            <p>
-                                <strong>Category:</strong>
-                                <span id="detailAppCategory"></span>
-                            </p>
-
-                            <p>
-                                <strong>APP Usage:</strong>
-                                <span id="detailAppUsage"></span>
-                            </p>
-
-                            <p>
-                                <strong>Cost:</strong>
-                                <span id="detailAppCost"></span>
-                            </p>
-
-                            <p>
-                                <strong>Published:</strong>
-                                <span id="detailAppDate"></span>
-                            </p>
-
-                        </div>
-
                     </div>
-
-                    <!-- INVITE BUTTON -->
-                    <div id="detailInviteContainer" hidden>
-                        <a id="detailInviteButton"
-                            class="primary"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer">
-                            Invite APP
-                        </a>
-                    </div>
-
-                <!-- DISCUSSION -->
-                <section id="appDiscussion"
-                    class="dashboard-card">
-
-                    <h2>Discussion</h2>
-
-                    <p>
-                        Discuss this APP with its creator and other users.
-                    </p>
-
-                    <!-- SIGNED OUT -->
-                    <div id="discussionSignIn" hidden>
-                        <p>
-                            Sign in to start discussing about the APP!
-                        </p>
-
-                        <button id="discussionLoginButton"
-                            class="primary"
-                            type="button">
-                            Sign in with Discord
-                        </button>
-                    </div>
-
-
-                    <!-- DISCUSSION COMPOSER -->
-                    <form id="discussionComposer" hidden>
-
-                        <textarea
-                            id="discussionInput"
-                            rows="4"
-                            maxlength="3000"
-                            placeholder="Write something about this APP...">
-                        </textarea>
-
-                        <button id="discussionSubmit"
-                            class="primary"
-                            type="submit">
-                            Post Comment
-                        </button>
-
-                    </form>
-
-
-                    <!-- DISCUSSION LIST -->
-                    <div id="discussionList">
-
-                        <div id="discussionEmpty">
-                            <p>
-                                No discussions yet. Be the first to start one!
-                            </p>
-                        </div>
-
-                    </div>
-
                 </section>
 
+                <div class="detail-layout">
+                    <div class="detail-main-column">
+<section class="detail-panel detail-about-panel">
+                            <div class="detail-panel-heading">
+                                <div>
+                                    <span class="detail-section-kicker">OVERVIEW</span>
+                                    <h2>About this APP</h2>
+                                </div>
+                            </div>
+                            <p id="detailAppDescription" class="detail-description">No description provided.</p>
+                        </section>
+
+                        <section id="appDiscussion" class="detail-panel detail-discussion-panel">
+                            <div class="detail-panel-heading">
+                                <div>
+                                    <span class="detail-section-kicker">COMMUNITY</span>
+                                    <h2>Discussion</h2>
+                                    <p>Ask questions and share your thoughts about this APP.</p>
+                                </div>
+                            </div>
+
+                            <div id="discussionSignIn" class="detail-signin-prompt" hidden>
+                                <p>Sign in with Discord to join the discussion.</p>
+                                <button id="discussionLoginButton" class="primary detail-button" type="button">Sign in with Discord</button>
+                            </div>
+
+                            <form id="discussionComposer" class="detail-discussion-composer" hidden>
+                                <textarea id="discussionInput" rows="4" maxlength="3000" placeholder="Write a comment..."></textarea>
+                                <button id="discussionSubmit" class="primary detail-button" type="submit">Post Comment</button>
+                            </form>
+
+                            <div id="discussionList" class="detail-discussion-list">
+                                <div id="discussionEmpty" class="detail-discussion-empty">
+                                    <p>No discussions yet. Be the first to start one!</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="detail-sidebar">
+                        <section class="detail-panel detail-info-panel">
+                            <span class="detail-section-kicker">APP INFORMATION</span>
+                            <h2>Details</h2>
+                            <dl class="detail-info-list">
+                                <div><dt>Category</dt><dd id="detailAppCategoryInfo">—</dd></div>
+                                <div><dt>APP Usage</dt><dd id="detailAppUsageInfo">—</dd></div>
+                                <div><dt>Cost</dt><dd id="detailAppCost">Not specified</dd></div>
+                                <div><dt>Published</dt><dd id="detailAppDate">—</dd></div>
+                            </dl>
+                            <div class="detail-sidebar-invite" id="detailSidebarInvite" hidden>
+                                <a id="detailSidebarInviteButton" class="primary detail-button" href="#" target="_blank" rel="noopener noreferrer">Add to Discord <span aria-hidden="true">↗</span></a>
+                            </div>
+                        </section>
+                        <div class="detail-sidebar-note">
+                            <span class="detail-note-icon">✦</span>
+                            <div><strong>Discover on BotForge</strong><p>Find tools and communities built by developers.</p></div>
+                        </div>
+                    </aside>
+                </div>
             </div>
-
-        </section>
-
+        </div>
     </main>
 
-    <!-- TOASTS -->
-    <div id="toastContainer"
-        aria-live="polite"
-        aria-atomic="true">
-    </div>
+    <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- FOOTER -->
     <footer class="site-footer">
         <p>BotForge — Build, publish and discover Discord bots.</p>
-
-        <p>
-            <a href="/">Home</a>
-            ·
-            <a href="/directory">APP Directory</a>
-            ·
-            <a href="/dashboard">Dashboard</a>
-        </p>
+        <p><a href="/">Home</a> · <a href="/directory">APP Directory</a> · <a href="/dashboard">Dashboard</a></p>
     </footer>
 
     <script src="/js/core/runtime.js"></script>
     <script src="/script.js"></script>
-
-</body>
+/body>
 </html>
