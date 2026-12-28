@@ -1,8 +1,6 @@
 /*.html
   Cache-Control: no-cache, no-store, must-revalidate
 
-/dashboard
-  Cache-Control: no-cache, no-store, must-revalidate
 
 /detail
   Cache-Control: no-cache, no-store, must-revalidate
