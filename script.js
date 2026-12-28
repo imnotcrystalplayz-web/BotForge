@@ -1945,7 +1945,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const visibility = $("#profileVisibility");
       if (visibility) {
         visibility.value =
-          profile.visibility || settings.profileVisibility;
+          profile.profileVisibility || profile.visibility || settings.profileVisibility;
       }
 
       const showOnline = $("#profileShowOnline");
@@ -1956,6 +1956,50 @@ document.addEventListener("DOMContentLoaded", () => {
       setText("#profileStatus", error.message);
     }
   }
+
+  $("#profileForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!currentUser) {
+      setText("#profileStatus", "Sign in to update your profile.");
+      return;
+    }
+
+    const form = $("#profileForm");
+    const submitButton = form?.querySelector('button[type="submit"]');
+    const displayName = $("#profileDisplayName")?.value.trim() || "";
+    const profileVisibility = $("#profileVisibility")?.value || "public";
+    const showOnline = $("#profileShowOnline")?.checked !== false;
+
+    if (displayName.length < 2) {
+      setText("#profileStatus", "Display name must contain at least 2 characters.");
+      return;
+    }
+
+    if (submitButton) submitButton.disabled = true;
+    setText("#profileStatus", "Saving profile...");
+
+    try {
+      await api("/api/me/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          displayName,
+          profileVisibility,
+          showOnline
+        })
+      });
+
+      currentUser.displayName = displayName;
+      updateAccountUI();
+      setText("#dashboardDisplayName", displayName);
+      setText("#profileStatus", "Profile saved successfully.");
+      toast("Profile updated.", "success");
+    } catch (error) {
+      setText("#profileStatus", error.message);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
 
   /* =========================================================
      STAFF: SUBMISSION REVIEW
