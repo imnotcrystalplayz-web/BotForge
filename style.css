@@ -2873,6 +2873,11 @@ body.settings-page main:not(#dashboard).settings-layout {
   font-size: 25px;
   line-height: 1;
 }
+.dashboard-page .role-symbol-owner { color: #FFD700; text-shadow: 0 0 10px rgba(255,215,0,.38); }
+.dashboard-page .role-symbol-admin { color: #FF5252; text-shadow: 0 0 9px rgba(255,82,82,.32); }
+.dashboard-page .role-symbol-mod,
+.dashboard-page .role-symbol-moderator { color: #B388FF; text-shadow: 0 0 9px rgba(179,136,255,.35); }
+.dashboard-page .role-symbol-developer { color: #00D9FF; text-shadow: 0 0 9px rgba(0,217,255,.35); }
 .dashboard-page .account-role {
   display: table;
   width: fit-content;
