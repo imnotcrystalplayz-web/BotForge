@@ -6,26 +6,41 @@ async function getAppAnalytics(request, env, user) {
 
     const result = await env.DB.prepare(`
         SELECT
-            apps.id,
-            apps.name,
-            apps.invite_clicks AS invite_clicks,
-            (
-                SELECT COUNT(*)
-                FROM app_likes
-                WHERE app_likes.app_id = apps.id
-            ) AS likes
-
+            id,
+            name,
+            invite_clicks
         FROM apps
-        WHERE apps.owner_id = ?
-        AND apps.status = 'published'
-        ORDER BY apps.created_at DESC
+        WHERE owner_id = ?
+        AND status = 'published'
+        ORDER BY created_at DESC
     `).bind(user.id).all();
+
+    let likesByApp = new Map();
+
+    // Older production databases may not have the optional likes table yet.
+    // Keep analytics available and report zero likes until that table exists.
+    try {
+        const likesResult = await env.DB.prepare(`
+            SELECT app_id, COUNT(*) AS likes
+            FROM app_likes
+            GROUP BY app_id
+        `).all();
+
+        likesByApp = new Map(
+            (likesResult.results || []).map(item => [
+                item.app_id,
+                Number(item.likes || 0)
+            ])
+        );
+    } catch (error) {
+        console.warn("APP likes are unavailable in this database:", error?.message || error);
+    }
 
     const apps = (result.results || []).map(app => ({
         id: app.id,
         name: app.name,
         inviteClicks: Number(app.invite_clicks || 0),
-        likes: Number(app.likes || 0)
+        likes: likesByApp.get(app.id) || 0
     }));
 
     const totalInviteClicks = apps.reduce(
