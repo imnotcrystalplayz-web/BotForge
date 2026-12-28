@@ -3005,3 +3005,22 @@ body.settings-page main:not(#dashboard).settings-layout {
     animation: none !important;
   }
 }
+
+
+/* Dashboard role symbol colours */
+.dashboard-page .dashboard-role-symbol.role-symbol-owner {
+  color: #FFD700;
+  text-shadow: 0 0 8px rgba(255, 215, 0, 0.45);
+}
+.dashboard-page .dashboard-role-symbol.role-symbol-admin {
+  color: #FF5252;
+  text-shadow: 0 0 8px rgba(255, 82, 82, 0.4);
+}
+.dashboard-page .dashboard-role-symbol.role-symbol-moderator {
+  color: #B388FF;
+  text-shadow: 0 0 8px rgba(179, 136, 255, 0.4);
+}
+.dashboard-page .dashboard-role-symbol.role-symbol-developer {
+  color: #00D9FF;
+  text-shadow: 0 0 8px rgba(0, 217, 255, 0.4);
+}
