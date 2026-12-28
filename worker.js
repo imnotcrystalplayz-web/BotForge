@@ -2057,7 +2057,7 @@ function publicApp(app) {
         owner: app.owner_name || app.owner_username || "BotForge Developer",
         ownerName: app.owner_name || app.owner_username || "BotForge Developer",
         icon: "",
-        iconUrl: app.botcon_code ? `/generate?code=${encodeURIComponent(app.botcon_code)}` : `/bps/generate?seed=${encodeURIComponent(app.id)}`,
+        iconUrl: app.botcon_code ? `https://botforge-api.pages.dev/generate?code=${encodeURIComponent(app.botcon_code)}` : `https://botforge-api.pages.dev/bps/generate?seed=${encodeURIComponent(app.id)}`,
         createdAt: app.created_at
     };
 }
