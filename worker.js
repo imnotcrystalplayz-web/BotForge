@@ -426,7 +426,7 @@ const COOKIE_NAME = "botforge_session";
 
 let developerSchemaPromise = null;
 
-moderation schemaasync function ensureDeveloperSchema(env) {
+async function ensureDeveloperSchema(env) {
     if (!developerSchemaPromise) {
         developerSchemaPromise = Promise.all([
             env.DB.prepare("CREATE TABLE IF NOT EXISTS developer_requests (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, reason TEXT NOT NULL, capabilities TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', review_message TEXT, created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT)").run(),
@@ -664,7 +664,7 @@ export default {
 
             const user = await getCurrentUser(request, env);
 
-moderation access gates            /* Account session management */
+            /* Account session management */
 
             if (
                 url.pathname === "/api/auth/sessions" &&
@@ -912,7 +912,7 @@ if (
                     return forbidden(request, env);
                 }
 
-terminal API route                if (url.pathname === "/api/admin/developer-requests" && method === "GET") return listDeveloperRequests(request, env, user, role);
+                if (url.pathname === "/api/admin/developer-requests" && method === "GET") return listDeveloperRequests(request, env, user, role);
                 if (url.pathname.startsWith("/api/admin/developer-requests/") && method === "POST") return reviewDeveloperRequest(url.pathname.split("/")[4], request, env, user, role);
                 if (url.pathname === "/api/admin/developer-blocks" && method === "GET") return listDeveloperBlocks(request, env, user, role);
                 if (url.pathname.startsWith("/api/admin/developer-blocks/") && method === "DELETE") return unblockDeveloperUser(url.pathname.split("/")[4], request, env, user, role);
