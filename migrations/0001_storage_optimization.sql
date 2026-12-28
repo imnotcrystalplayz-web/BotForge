@@ -39,6 +39,17 @@ SET invite_clicks = (
 
 DROP TABLE IF EXISTS app_invite_clicks;
 
+-- This is an intentional pre-launch catalog reset: remove every existing
+-- published APP and its dependent app-specific records. User accounts,
+-- sessions, roles, settings, notifications, and audit logs remain untouched.
+-- Cascading foreign keys clean up likes, comments, and comment votes.
+DELETE FROM apps;
+
+-- No published IDs remain, so begin the new 5-character sequence at 00001.
+UPDATE app_id_sequence
+SET last_value = 0
+WHERE singleton = 1;
+
 -- Uploaded image payloads are no longer accepted or served. All app icons
 -- and BotCon visuals are generated deterministically from the APP ID.
 DROP TABLE IF EXISTS botcon_image_chunks;
