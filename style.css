@@ -2836,3 +2836,172 @@ body.settings-page main:not(#dashboard).settings-layout {
   .dashboard-page .multi-status-totals { flex-direction: column; gap: 14px; }
   .dashboard-page .multi-status-total { text-align: left; }
 }
+
+
+/* DASHBOARD ROLE SYMBOLS AND OWNER VERIFICATION */
+.dashboard-page .dashboard-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 28px;
+  row-gap: 18px;
+}
+.dashboard-page .dashboard-profile {
+  min-width: 0;
+}
+.dashboard-page .dashboard-identity {
+  min-width: 0;
+}
+.dashboard-page .dashboard-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.dashboard-page .dashboard-name-row h1 {
+  min-width: 0;
+  margin: 5px 0 3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.dashboard-page .dashboard-role-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-size: 25px;
+  line-height: 1;
+}
+.dashboard-page .account-role {
+  display: table;
+  width: fit-content;
+  margin-top: 7px;
+}
+.dashboard-page .verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 6px 13px 6px 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #009dff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dashboard-page .verified-symbol {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+}
+.dashboard-page .verified-square {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255,255,255,.72);
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+}
+.dashboard-page .verified-square-one {
+  animation: verifiedSquareClockwise 3s linear infinite;
+}
+.dashboard-page .verified-square-two {
+  border-color: rgba(205,239,255,.58);
+  animation: verifiedSquareCounter 3s linear infinite;
+}
+.dashboard-page .verified-check {
+  position: relative;
+  z-index: 2;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(0,65,130,.35);
+}
+@keyframes verifiedSquareClockwise {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes verifiedSquareCounter {
+  from { transform: translate(-50%, -50%) rotate(360deg); }
+  to { transform: translate(-50%, -50%) rotate(0deg); }
+}
+.dashboard-page .dashboard-status-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 245px;
+  padding: 19px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.dashboard-page .dashboard-status-summary h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.dashboard-page .dashboard-status-summary .multi-status-totals {
+  justify-content: flex-start;
+  gap: 24px;
+}
+.dashboard-page .dashboard-status-summary .multi-status-total {
+  min-width: 0;
+  text-align: left;
+}
+.dashboard-page .dashboard-status-summary .multi-status-total span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.dashboard-page .dashboard-status-summary .multi-status-total strong {
+  font-size: 23px;
+  font-weight: 900;
+}
+.dashboard-page .dashboard-welcome-copy {
+  grid-column: 1 / -1;
+  max-width: none;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 700px) {
+  .dashboard-page .dashboard-welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-page .dashboard-status-summary {
+    grid-column: 1;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 420px) {
+  .dashboard-page .dashboard-status-summary .multi-status-totals {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .verified-square {
+    animation: none !important;
+  }
+}
