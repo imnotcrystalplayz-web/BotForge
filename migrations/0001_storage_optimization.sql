@@ -46,4 +46,7 @@ DROP TABLE IF EXISTS botcon_images;
 DROP TABLE IF EXISTS showcase_image_chunks;
 DROP TABLE IF EXISTS showcase_images;
 
+-- The icon is now derived from apps.id and is no longer stored as a URL.
+ALTER TABLE apps DROP COLUMN icon;
+
 DROP INDEX IF EXISTS idx_app_likes_app;
