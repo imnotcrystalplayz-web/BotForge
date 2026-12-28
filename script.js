@@ -1764,6 +1764,8 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadDashboard() {
     if (!currentUser) return;
 
+    show($("#dashboard"), true);
+
     try {
       const result = await api("/api/me/dashboard");
       const data = result.dashboard || result.data || result;
@@ -2550,7 +2552,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             authorInfo.append(author, date);
-            header.append(authorInfo, avatar);
+            header.append(avatar, authorInfo);
 
             const content = create(
                 "p",
