@@ -42,8 +42,29 @@
         <img id="dashboardAvatar" src="/assets/botforge-icon.png" alt="Your Discord profile picture">
         <div class="dashboard-identity">
           <p class="section-label">YOUR WORKSPACE</p>
-          <h1 id="dashboardDisplayName">Loading account...</h1>
-          <span id="dashboardRole" class="account-role">USER</span>
+          <div class="dashboard-name-row">
+            <span id="dashboardRoleSymbol" class="dashboard-role-symbol" aria-hidden="true" hidden></span>
+            <h1 id="dashboardDisplayName">Loading account...</h1>
+          </div>
+          <span id="dashboardRole" class="account-role">User</span>
+          <span id="dashboardVerifiedBadge" class="verified-badge" hidden>
+            <span class="verified-symbol" aria-hidden="true">
+              <span class="verified-square verified-square-one"></span>
+              <span class="verified-square verified-square-two"></span>
+              <span class="verified-check">✓</span>
+            </span>
+            <span>Verified</span>
+          </span>
+        </div>
+      </div>
+      <div class="dashboard-status-summary">
+        <div>
+          <span class="dashboard-eyebrow">YOUR TOTALS</span>
+          <h3>Multi-Status</h3>
+        </div>
+        <div class="multi-status-totals">
+          <div class="multi-status-total"><span>Total Likes</span><strong id="totalLikes">0</strong></div>
+          <div class="multi-status-total"><span>Total Link Used</span><strong id="totalLinkUsed">0</strong></div>
         </div>
       </div>
       <div class="dashboard-welcome-copy">
@@ -69,17 +90,6 @@
           <p class="section-description">Track invitation activity and likes across your published Discord APPs.</p>
         </div>
         <a href="/publish" class="primary dashboard-action-button">Publish APP</a>
-      </div>
-
-      <div class="dashboard-card multi-status-card">
-        <div class="multi-status-heading">
-          <div><span class="dashboard-eyebrow">YOUR TOTALS</span><h3>Multi-Status</h3></div>
-          <div class="multi-status-totals">
-            <div class="multi-status-total"><span>Total Likes</span><strong id="totalLikes">0</strong></div>
-            <div class="multi-status-total"><span>Total Link Used</span><strong id="totalLinkUsed">0</strong></div>
-          </div>
-        </div>
-        <div class="multi-status-actions"><a class="primary dashboard-action-button" href="/publish">Publish APP</a></div>
       </div>
 
       <div class="dashboard-card" id="analyticsAppSelector">
