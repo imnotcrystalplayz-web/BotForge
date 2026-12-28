@@ -265,3 +265,15 @@ CREATE TABLE IF NOT EXISTS developer_authorizations (
 
 CREATE INDEX IF NOT EXISTS idx_developer_requests_status ON developer_requests(status);
 CREATE INDEX IF NOT EXISTS idx_developer_blocks_expiry ON developer_blocks(blocked_until);
+
+
+-- Optional APP likes used by dashboard analytics.
+CREATE TABLE IF NOT EXISTS app_likes (
+    id TEXT PRIMARY KEY,
+    app_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (app_id, user_id),
+    FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
