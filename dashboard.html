@@ -1,319 +1,164 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080b16">
-    <meta name="description" content="Manage your BotForge Discord applications and projects.">
-    <title>Dashboard | BotForge</title>
-    <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
-    <link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b16">
+  <meta name="description" content="Your BotForge workspace: manage projects, analytics, notifications and profile.">
+  <title>Dashboard | BotForge</title>
+  <link rel="icon" type="image/png" href="/assets/botforge-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css">
 </head>
-
 <body class="dashboard-page">
-
-    <header>
-        <a href="/" class="logo">BotForge<span>.</span></a>
-
-        <button id="menuToggle" type="button"
-            aria-label="Open navigation" aria-expanded="false">☰</button>
-
-        <nav id="mainNavigation">
-            <a href="/">Home</a>
-            <a href="/directory">APP Directory</a>
-            <a href="/devmenu" class="developer-nav-slot">Developer<br>Menu</a>
-            <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
-            <a href="/community">Community</a>
-            <a href="/settings">Settings</a>
-
-            <button id="soundToggle" class="sound-toggle" type="button" aria-pressed="false">Sound: OFF</button>
-
-            <button id="loginButton" class="primary" type="button">
-                Login with Discord
-            </button>
-
-            <div id="accountMenu" class="account-menu" hidden>
-                <img id="accountAvatar"
-                    src="/assets/botforge-icon.png"
-                    alt="Account avatar">
-
-                <span id="accountDisplayName">Account</span>
-
-                <button id="accountMenuToggle" type="button"
-                    aria-label="Account menu"
-                    aria-expanded="false"
-                    aria-controls="accountDropdown">⌄</button>
-
-                <div id="accountDropdown" hidden>
-                    <a href="/staff" class="staff-only" hidden>
-                        Staff Dashboard
-                    </a>
-                    <a href="/dashboard">Dashboard</a>
-                    <a href="/settings">Settings</a>
-                    <button id="logoutButton" type="button">Log Out</button>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main id="dashboard" class="dashboard-section" hidden>
-
-        <!-- DASHBOARD HEADER -->
-        <div class="dashboard-header">
-            <div class="dashboard-profile">
-                <img id="dashboardAvatar"
-                    src="/assets/botforge-icon.png"
-                    alt="Your Discord profile picture">
-
-                <div>
-                    <p class="section-label">YOUR WORKSPACE</p>
-                    <h2 id="dashboardDisplayName">Loading account...</h2>
-                    <span id="dashboardRole" class="account-role">USER</span>
-                </div>
-            </div>
+  <header>
+    <a href="/" class="logo">BotForge<span>.</span></a>
+    <button id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <nav id="mainNavigation">
+      <a href="/">Home</a>
+      <a href="/directory">APP Directory</a>
+      <a href="/devmenu" class="developer-nav-slot">Developer<br>Menu</a>
+      <a href="/devreq" class="developer-nav-slot">Development<br>Request</a>
+      <a href="/community">Community</a>
+      <a href="/settings">Settings</a>
+      <button id="soundToggle" class="sound-toggle" type="button" aria-pressed="false">Sound: OFF</button>
+      <button id="loginButton" class="primary" type="button">Login with Discord</button>
+      <div id="accountMenu" class="account-menu" hidden>
+        <img id="accountAvatar" src="/assets/botforge-icon.png" alt="Account avatar">
+        <span id="accountDisplayName">Account</span>
+        <button id="accountMenuToggle" type="button" aria-label="Account menu" aria-expanded="false" aria-controls="accountDropdown">⌄</button>
+        <div id="accountDropdown" hidden>
+          <a href="/staff" class="staff-only" hidden>Staff Dashboard</a>
+          <a href="/dashboard">Dashboard</a>
+          <a href="/settings">Settings</a>
+          <button id="logoutButton" type="button">Log Out</button>
         </div>
+      </div>
+    </nav>
+  </header>
 
-        <p id="dashboardStatus" class="form-status" role="status"></p>
-
-        <!-- DASHBOARD NAVIGATION -->
-        <div class="dashboard-tabs" role="tablist"
-            aria-label="Dashboard sections">
-
-            <button type="button" class="active"
-                data-dashboard-tab="overview"
-                role="tab" aria-selected="true">
-                Overview
-            </button>
-
-            <button type="button"
-                data-dashboard-tab="submissions"
-                role="tab" aria-selected="false">
-                My Projects
-            </button>
-
-            <button type="button"
-                data-dashboard-tab="notifications"
-                role="tab" aria-selected="false">
-                Notifications
-            </button>
-
-            <button type="button"
-                data-dashboard-tab="profile"
-                role="tab" aria-selected="false">
-                Profile
-            </button>
+  <main id="dashboard" class="dashboard-section" hidden>
+    <section class="dashboard-welcome">
+      <div class="dashboard-profile">
+        <img id="dashboardAvatar" src="/assets/botforge-icon.png" alt="Your Discord profile picture">
+        <div class="dashboard-identity">
+          <p class="section-label">YOUR WORKSPACE</p>
+          <h1 id="dashboardDisplayName">Loading account...</h1>
+          <span id="dashboardRole" class="account-role">USER</span>
         </div>
-
-        <!-- APP ANALYTICS OVERVIEW -->
-        <section class="dashboard-panel"
-            data-dashboard-panel="overview">
-
-            <h3>APP Analytics</h3>
-
-            <p class="section-description">
-                Track invitation activity and likes across your published Discord APPs.
-            </p>
-
-            <div class="dashboard-card multi-status-card">
-                <div class="multi-status-heading">
-                    <h3>Multi-Status</h3>
-                    <div class="multi-status-totals">
-                        <div class="multi-status-total"><span>Total Likes</span><strong id="totalLikes">0</strong></div>
-                        <div class="multi-status-total"><span>Total Link Used</span><strong id="totalLinkUsed">0</strong></div>
-                    </div>
-                </div>
-                <div class="multi-status-actions"><a class="primary dashboard-action-button" href="/publish">Publish APP</a></div>
-            </div>
-
-            <!-- APP SELECTOR -->
-            <div class="dashboard-card" id="analyticsAppSelector">
-                <h3>APP Selected</h3>
-
-                <label for="analyticsAppSelect">
-                    Select a published APP
-                </label>
-
-                <select id="analyticsAppSelect">
-                    <option value="">Loading APPs...</option>
-                </select>
-
-                <p id="analyticsStatus"
-                    class="form-status"
-                    role="status"></p>
-            </div>
-
-            <!-- NO PUBLISHED APPS -->
-            <div id="analyticsNoApps"
-                class="dashboard-card"
-                hidden>
-
-                <p>
-                    You don't have any Discord APPs published.
-                    Try requesting a publish!
-                </p>
-
-                <a href="/publish" class="primary">
-                    Request a Publish
-                </a>
-            </div>
-
-            <!-- ANALYTICS CONTENT -->
-            <div id="analyticsContent" hidden>
-
-                <!-- SELECTED APP STATUS -->
-                <div class="dashboard-card">
-                    <h3>STATUS — Selected APP</h3>
-
-                    <div class="dashboard-stats">
-
-                        <article class="stat-card">
-                            <p>OAuth Invitation Accepted</p>
-                            <strong id="selectedInviteClicks">0</strong>
-                        </article>
-
-                        <article class="stat-card">
-                            <p>Likes</p>
-                            <strong id="selectedLikes">0</strong>
-                        </article>
-
-                    </div>
-                </div>
-
-
-            </div>
-        </section>
-
-        <!-- MY PROJECTS -->
-        <section class="dashboard-panel"
-            data-dashboard-panel="submissions" hidden>
-
-            <div class="dashboard-panel-heading">
-                <div>
-                    <h3>My Projects</h3>
-                    <p class="section-description">
-                        Your submitted and reviewed Discord applications.
-                    </p>
-                </div>
-
-                <a href="/publish" class="primary dashboard-action-button">
-                    Publish APP
-                </a>
-            </div>
-
-            <div id="mySubmissions">
-                <p class="empty-state">Loading your projects...</p>
-            </div>
-        </section>
-
-        <!-- NOTIFICATIONS -->
-        <section class="dashboard-panel"
-            data-dashboard-panel="notifications" hidden>
-
-            <h3>Notifications</h3>
-
-            <p class="section-description">
-                Updates about your projects and BotForge account.
-            </p>
-
-            <div id="notificationsList">
-                <p class="empty-state">Loading notifications...</p>
-            </div>
-        </section>
-
-        <!-- PROFILE -->
-        <section class="dashboard-panel"
-            data-dashboard-panel="profile" hidden>
-
-            <h3>Your Profile</h3>
-
-            <p class="section-description">
-                Manage how your BotForge profile appears.
-            </p>
-
-            <form id="profileForm">
-
-                <label for="profileDisplayName">Display Name</label>
-                <input type="text" id="profileDisplayName"
-                    maxlength="32" placeholder="Your display name">
-
-                <label for="profileVisibility">Profile Visibility</label>
-                <select id="profileVisibility">
-                    <option value="public">Public</option>
-                    <option value="private">Private</option>
-                </select>
-
-                <label class="switch-row" for="profileShowOnline">
-                    <span>Show online status</span>
-                    <span class="switch">
-                        <input type="checkbox"
-                            id="profileShowOnline" checked>
-                        <span class="switch-slider"></span>
-                    </span>
-                </label>
-
-                <button type="submit" class="primary dashboard-action-button">
-                    Save Profile
-                </button>
-
-                <p id="profileStatus"
-                    class="form-status" role="status"></p>
-
-            </form>
-        </section>
-    </main>
-
-    <!-- SIGNED-OUT VIEW -->
-    <section id="dashboardSignedOut" class="community-section">
-        <div class="dashboard-card">
-            <h1>Sign in to BotForge</h1>
-            <p>
-                Your Dashboard is available after signing in.
-                Sign in with Discord to manage your projects,
-                submissions, notifications and profile.
-            </p>
-
-            <button id="discordLoginButton" type="button">
-                Continue with Discord
-            </button>
-        </div>
+      </div>
+      <div class="dashboard-welcome-copy">
+        <span class="dashboard-eyebrow">BOTFORGE DASHBOARD</span>
+        <p>Everything you need to manage your published APPs and BotForge profile.</p>
+      </div>
     </section>
 
-    <!-- Toast Notifications -->
-    <div id="toastContainer" aria-live="polite"></div>
+    <p id="dashboardStatus" class="form-status" role="status" aria-live="polite"></p>
 
-    <!-- Footer -->
-    <footer class="site-footer">
-        <p>BotForge — Build, publish and discover Discord bots.</p>
-        <p>
-            <a href="/">Home</a>
-            ·
-            <a href="/settings">Settings</a>
-        </p>
-    </footer>
+    <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+      <button type="button" class="active" data-dashboard-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button type="button" data-dashboard-tab="submissions" role="tab" aria-selected="false">My Projects</button>
+      <button type="button" data-dashboard-tab="notifications" role="tab" aria-selected="false">Notifications</button>
+      <button type="button" data-dashboard-tab="profile" role="tab" aria-selected="false">Profile</button>
+    </nav>
 
-    <script>
-        // Keep the signed-out view in sync with the dashboard.
-        (() => {
-            const dashboard = document.getElementById("dashboard");
-            const signedOut = document.getElementById("dashboardSignedOut");
+    <section class="dashboard-panel" data-dashboard-panel="overview">
+      <div class="dashboard-panel-heading">
+        <div>
+          <span class="dashboard-eyebrow">PERFORMANCE</span>
+          <h2>APP Analytics</h2>
+          <p class="section-description">Track invitation activity and likes across your published Discord APPs.</p>
+        </div>
+        <a href="/publish" class="primary dashboard-action-button">Publish APP</a>
+      </div>
 
-            if (!dashboard || !signedOut) return;
+      <div class="dashboard-card multi-status-card">
+        <div class="multi-status-heading">
+          <div><span class="dashboard-eyebrow">YOUR TOTALS</span><h3>Multi-Status</h3></div>
+          <div class="multi-status-totals">
+            <div class="multi-status-total"><span>Total Likes</span><strong id="totalLikes">0</strong></div>
+            <div class="multi-status-total"><span>Total Link Used</span><strong id="totalLinkUsed">0</strong></div>
+          </div>
+        </div>
+        <div class="multi-status-actions"><a class="primary dashboard-action-button" href="/publish">Publish APP</a></div>
+      </div>
 
-            const updateView = () => {
-                signedOut.hidden = !dashboard.hidden;
-            };
+      <div class="dashboard-card" id="analyticsAppSelector">
+        <h3>Choose an APP</h3>
+        <label for="analyticsAppSelect">Select a published APP</label>
+        <select id="analyticsAppSelect"><option value="">Loading APPs...</option></select>
+        <p id="analyticsStatus" class="form-status" role="status" aria-live="polite"></p>
+      </div>
 
-            updateView();
+      <div id="analyticsNoApps" class="dashboard-card" hidden>
+        <h3>No published APPs yet</h3>
+        <p>You don't have any Discord APPs published. Submit one to start tracking its activity.</p>
+        <a href="/publish" class="primary">Request a Publish</a>
+      </div>
 
-            new MutationObserver(updateView).observe(dashboard, {
-                attributes: true,
-                attributeFilter: ["hidden"]
-            });
-        })();
-    </script>
+      <div id="analyticsContent" class="analytics-content" hidden>
+        <div class="dashboard-card">
+          <div class="dashboard-panel-heading">
+            <div><span class="dashboard-eyebrow">SELECTED APP</span><h3>Performance</h3></div>
+          </div>
+          <div class="dashboard-stats">
+            <article class="stat-card"><p>OAuth Invitation Accepted</p><strong id="selectedInviteClicks">0</strong></article>
+            <article class="stat-card"><p>Likes</p><strong id="selectedLikes">0</strong></article>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <script src="/js/core/runtime.js"></script>
-    <script src="/script.js"></script>
+    <section class="dashboard-panel" data-dashboard-panel="submissions" hidden>
+      <div class="dashboard-panel-heading">
+        <div><span class="dashboard-eyebrow">YOUR APP ACTIVITY</span><h2>My Projects</h2><p class="section-description">Your submitted and reviewed Discord applications.</p></div>
+        <a href="/publish" class="primary dashboard-action-button">Publish APP</a>
+      </div>
+      <div id="mySubmissions"><p class="empty-state">Loading your projects...</p></div>
+    </section>
+
+    <section class="dashboard-panel" data-dashboard-panel="notifications" hidden>
+      <div><span class="dashboard-eyebrow">LATEST UPDATES</span><h2>Notifications</h2><p class="section-description">Updates about your projects and BotForge account.</p></div>
+      <div id="notificationsList"><p class="empty-state">Loading notifications...</p></div>
+    </section>
+
+    <section class="dashboard-panel" data-dashboard-panel="profile" hidden>
+      <div><span class="dashboard-eyebrow">ACCOUNT DETAILS</span><h2>Your Profile</h2><p class="section-description">Manage how your BotForge profile appears.</p></div>
+      <form id="profileForm" class="dashboard-profile-form">
+        <label for="profileDisplayName">Display Name</label>
+        <input type="text" id="profileDisplayName" maxlength="32" minlength="2" placeholder="Your display name" required>
+        <label for="profileVisibility">Profile Visibility</label>
+        <select id="profileVisibility">
+          <option value="public">Public</option>
+          <option value="private">Private</option>
+        </select>
+        <label class="switch-row" for="profileShowOnline">
+          <span>Show online status</span>
+          <span class="switch"><input type="checkbox" id="profileShowOnline" checked><span class="switch-slider"></span></span>
+        </label>
+        <div class="dashboard-form-actions">
+          <button type="submit" class="primary dashboard-action-button">Save Profile</button>
+        </div>
+        <p id="profileStatus" class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <section id="dashboardSignedOut" class="community-section dashboard-signed-out">
+    <div class="dashboard-card">
+      <span class="dashboard-eyebrow">YOUR BOTFORGE WORKSPACE</span>
+      <h1>Sign in to BotForge</h1>
+      <p>Your Dashboard is available after signing in. Manage your projects, submissions, notifications and profile in one place.</p>
+      <button id="discordLoginButton" type="button" class="primary">Continue with Discord</button>
+    </div>
+  </section>
+
+  <div id="toastContainer" aria-live="polite"></div>
+  <footer class="site-footer">
+    <p>BotForge — Build, publish and discover Discord bots.</p>
+    <p><a href="/">Home</a> · <a href="/settings">Settings</a></p>
+  </footer>
+
+  <script src="/js/core/runtime.js"></script>
+  <script src="/script.js"></script>
 </body>
 </html>
