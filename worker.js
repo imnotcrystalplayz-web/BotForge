@@ -3507,6 +3507,17 @@ async function executeStaffCommand(request, env, user, role) {
             if (requestedRole === "USER") {
                 await env.DB.prepare("DELETE FROM roles WHERE user_id = ?")
                     .bind(target.id).run();
+
+                if (targetRole === "DEVELOPER") {
+                    await env.DB.prepare(`
+                        UPDATE developer_requests
+                        SET status = 'rejected',
+                            review_message = 'Developer access removed through the staff terminal.',
+                            reviewed_by = ?,
+                            reviewed_at = ?
+                        WHERE user_id = ? AND status = 'accepted'
+                    `).bind(user.id, now(), target.id).run();
+                }
             } else {
                 await env.DB.prepare(`
                     INSERT INTO roles (user_id, role, assigned_by, created_at)
