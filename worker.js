@@ -1004,11 +1004,30 @@ if (
             }, 404, request, env);
 
         } catch (error) {
-            console.error("BotForge API error:", error);
+            console.error("BotForge API error:", {
+                name: error?.name ?? null,
+                message: error?.message ?? String(error),
+                stack: error?.stack ?? null,
+                path: url.pathname,
+                method,
+                colo: request.cf?.colo ?? null,
+                ray: request.headers.get("cf-ray")
+            });
 
-            return json({
-                error: "An internal server error occurred."
-            }, 500, request, env);
+            // Fix A: keep the error response path from throwing again.
+            try {
+                return json({
+                    error: "An internal server error occurred."
+                }, 500, request, env);
+            } catch (handlerError) {
+                console.error("BotForge API error handler failed:", handlerError?.stack || handlerError);
+                return new Response(JSON.stringify({
+                    error: "An internal server error occurred."
+                }), {
+                    status: 500,
+                    headers: { "Content-Type": "application/json" }
+                });
+            }
         }
     }
 };
