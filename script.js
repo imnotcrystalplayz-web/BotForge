@@ -763,15 +763,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function api(path, options = {}) {
     const controller = new AbortController();
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
 
     const timeout = window.setTimeout(
       () => controller.abort(),
-      CONFIG.requestTimeout
+      isFormData ? 60000 : CONFIG.requestTimeout
     );
 
     const headers = new Headers(options.headers || {});
-
-    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
 
     if (options.body && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
