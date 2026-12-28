@@ -48,7 +48,6 @@ CREATE TABLE IF NOT EXISTS apps (
     app_usage TEXT NOT NULL DEFAULT 'server_bot',
     optional_category TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'published',
-    icon TEXT,
     invite_clicks INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
