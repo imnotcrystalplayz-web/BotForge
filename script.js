@@ -1159,7 +1159,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const iconUrl = escapeUrl(
       app.iconUrl
-          ? `${CONFIG.apiBase}${app.iconUrl}`
+          ? new URL(app.iconUrl, window.location.origin).href
           : app.icon || ""
     );
     if (iconUrl) {
@@ -2420,7 +2420,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const icon = $("#detailAppIcon");
         const iconUrl = escapeUrl(
             app.iconUrl
-                ? `${CONFIG.apiBase}${app.iconUrl}`
+                ? new URL(app.iconUrl, window.location.origin).href
                 : app.icon || ""
         );
 
