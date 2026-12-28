@@ -2428,7 +2428,7 @@ document.addEventListener("DOMContentLoaded", () => {
                       icon.src = iconUrl;
         }
 
-        const inviteContainer = $("#detailInviteContainer");        const inviteContainer = $("#detailInviteContainer");
+        const inviteContainer = $("#detailInviteContainer");
         const inviteButton = $("#detailInviteButton");
         const sidebarInvite = $("#detailSidebarInvite");
         const sidebarInviteButton = $("#detailSidebarInviteButton");
