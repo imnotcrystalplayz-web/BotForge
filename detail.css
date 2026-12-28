@@ -738,3 +738,100 @@
         transition: none;
     }
 }
+
+
+/* APP DISCUSSION — compact cards with author identity at the top-right */
+.app-detail-page .discussion-comment {
+    padding: 13px 15px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+}
+
+.app-detail-page .discussion-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    min-height: 34px;
+}
+
+.app-detail-page .discussion-author-info {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+}
+
+.app-detail-page .discussion-author {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.app-detail-page .discussion-avatar {
+    display: block;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--surface-light);
+}
+
+.app-detail-page .discussion-avatar-fallback {
+    opacity: .75;
+}
+
+.app-detail-page .discussion-content {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.app-detail-page .discussion-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    margin-top: 11px;
+}
+
+.app-detail-page .discussion-votes,
+.app-detail-page .discussion-comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.app-detail-page .discussion-vote-button,
+.app-detail-page .discussion-reply-button,
+.app-detail-page .discussion-edit-button,
+.app-detail-page .discussion-delete-button {
+    min-height: 28px;
+    padding: 5px 9px;
+    font-size: 10px;
+    line-height: 1.2;
+}
+
+.app-detail-page .discussion-replies {
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .app-detail-page .discussion-comment {
+        padding: 12px;
+    }
+
+    .app-detail-page .discussion-action-bar {
+        gap: 6px;
+    }
+}

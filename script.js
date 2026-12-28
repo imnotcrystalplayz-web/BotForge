@@ -2512,6 +2512,8 @@ document.addEventListener("DOMContentLoaded", () => {
         function renderComment(comment, parent) {
             const card = create("article", "discussion-comment");
 
+            const header = create("div", "discussion-header");
+            const authorInfo = create("div", "discussion-author-info");
             const author = create(
                 "strong",
                 "discussion-author",
@@ -2528,11 +2530,27 @@ document.addEventListener("DOMContentLoaded", () => {
             const date = create(
                 "small",
                 "discussion-date",
-                formatDate(
-                    comment.created_at ||
-                    comment.createdAt
-                )
+                formatDate(comment.created_at || comment.createdAt)
             );
+
+            const avatarUrl = escapeUrl(
+                comment.author?.avatar ||
+                comment.author?.avatarUrl ||
+                comment.avatar ||
+                ""
+            );
+            const avatar = create("img", "discussion-avatar");
+            avatar.alt = "";
+            avatar.loading = "lazy";
+            if (avatarUrl) {
+                avatar.src = avatarUrl;
+            } else {
+                avatar.src = "/assets/botforge-icon.png";
+                avatar.classList.add("discussion-avatar-fallback");
+            }
+
+            authorInfo.append(author, date);
+            header.append(authorInfo, avatar);
 
             const content = create(
                 "p",
@@ -2599,7 +2617,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             votes.append(upvoteButton, downvoteButton);
 
-            card.append(author, date, content, votes);
+            const actionBar = create("div", "discussion-action-bar");
+            actionBar.appendChild(votes);
+
+            card.append(header, content, actionBar);
             parent.appendChild(card);
 
             if (comment.isMine) {
@@ -2701,7 +2722,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 actions.append(editButton, deleteButton);
-                card.appendChild(actions);
+                actionBar.appendChild(actions);
             }
 
             if (currentUser) {
@@ -2760,7 +2781,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                 });
 
-                card.appendChild(replyButton);
+                actionBar.appendChild(replyButton);
             }
 
             if (comment.replies?.length) {

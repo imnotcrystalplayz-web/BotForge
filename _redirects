@@ -7,7 +7,6 @@
 /settings /setting.html 200
 /setting.html /settings 301
 /dashboard /dashboard.html 200
-/dashboard.html /dashboard 301
 /staff /staff.html 200
 /staff.html /staff 301
 /detail /detail.html 200
