@@ -4,7 +4,14 @@
   "private": true,
   "type": "module",
   "description": "BotForge Data Management Discord bot",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node src/index.js" },
-  "dependencies": { "discord.js": "^14.22.1" }
-}
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.22.1",
+    "sharp": "^0.34.5"
+  }
+}\n
