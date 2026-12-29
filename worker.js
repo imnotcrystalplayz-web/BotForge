@@ -1592,7 +1592,7 @@ async function discordCallback(request, env) {
         }
         await env.DB.prepare("INSERT INTO bfdm_account_events (id, user_id, account_id, event_type, display_name, username, discord_id, login_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(
             randomCompactId(), user.id, accountId, eventType,
-            user.display_name || user.global_name || user.username,
+            user.global_name || user.username,
             user.username, user.discord_id, loginCount, timestamp
         ).run();
     } catch (bfdmError) {
