@@ -9,7 +9,12 @@
     "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
     "FRONTEND_URL": "https://botforgesite.pages.dev",
     "SESSION_DURATION_DAYS": "30",
-    "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback"
+    "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback",
+    "BFDM_GUILD_ID": "1584210524151873538",
+    "BFDM_CHANNEL_LOGIN_SIGNUP_ID": "1587307493699092510",
+    "BFDM_CHANNEL_APP_ACCEPTED_ID": "1587308455142887595",
+    "BFDM_CHANNEL_ROLE_ID": "1587310030661615676",
+    "BFDM_STAFF_REFRESH_INTERVAL_MS": "300000"
   },
   "previews": {
     "vars": {
@@ -17,7 +22,12 @@
       "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
       "FRONTEND_URL": "https://botforgesite.pages.dev",
       "SESSION_DURATION_DAYS": "30",
-      "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback"
+      "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback",
+      "BFDM_GUILD_ID": "1584210524151873538",
+      "BFDM_CHANNEL_LOGIN_SIGNUP_ID": "1587307493699092510",
+      "BFDM_CHANNEL_APP_ACCEPTED_ID": "1587308455142887595",
+      "BFDM_CHANNEL_ROLE_ID": "1587310030661615676",
+      "BFDM_STAFF_REFRESH_INTERVAL_MS": "300000"
     }
   },
   "d1_databases": [

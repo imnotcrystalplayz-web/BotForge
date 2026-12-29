@@ -627,6 +627,127 @@ async function getDeveloperRequest(request, env, user) {
     return json({ application: application || null, blocked: Boolean(active), blockedUntil: active ? active.blocked_until : null, blockMessage: active ? "CS Team has blocked you from requesting more developer requests. Will be removed in 7 days." : "" }, 200, request, env);
 }
 
+
+/* ============================================================
+   BFDM INTEGRATION
+============================================================ */
+async function ensureBfdmSchema(env) {
+    await env.DB.batch([
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_sequence (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), last_value INTEGER NOT NULL DEFAULT 0 CHECK (last_value >= 0 AND last_value <= 916132831)"),
+        env.DB.prepare("INSERT OR IGNORE INTO bfdm_account_sequence (singleton, last_value) VALUES (1, 0)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_ids (user_id TEXT PRIMARY KEY, account_id TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_activity (user_id TEXT PRIMARY KEY, login_count INTEGER NOT NULL DEFAULT 0, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_events (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, account_id TEXT NOT NULL, event_type TEXT NOT NULL CHECK (event_type IN ('SIGNUP', 'LOGIN')), display_name TEXT NOT NULL, username TEXT NOT NULL, discord_id TEXT NOT NULL, login_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, delivered_at INTEGER, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"),
+        env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_bfdm_account_events_pending ON bfdm_account_events(delivered_at, created_at)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_app_records (app_id TEXT PRIMARY KEY, seed TEXT NOT NULL UNIQUE, discord_message_id TEXT, created_at INTEGER NOT NULL, FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_state (state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL, updated_at INTEGER NOT NULL)")
+    ]);
+}
+async function getOrCreateBfdmAccountId(userId, env) {
+    const existing = await env.DB.prepare("SELECT account_id FROM bfdm_account_ids WHERE user_id = ?").bind(userId).first();
+    if (existing && existing.account_id) return existing.account_id;
+    const sequence = await env.DB.prepare("UPDATE bfdm_account_sequence SET last_value = last_value + 1 WHERE singleton = 1 AND last_value < 916132831 RETURNING last_value").first();
+    if (!sequence) throw new Error("BotForge account ID capacity reached.");
+    const accountId = encodeBase62(sequence.last_value, 5);
+    await env.DB.prepare("INSERT OR IGNORE INTO bfdm_account_ids (user_id, account_id, created_at) VALUES (?, ?, ?)").bind(userId, accountId, now()).run();
+    const saved = await env.DB.prepare("SELECT account_id FROM bfdm_account_ids WHERE user_id = ?").bind(userId).first();
+    if (!saved || !saved.account_id) throw new Error("Unable to allocate a BotForge account ID.");
+    return saved.account_id;
+}
+function createBfdmSeed() {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    let value = 0n;
+    for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+    return encodeBase62(value % 916132832n, 5);
+}
+async function getOrCreateBfdmAppRecord(appId, env) {
+    const existing = await env.DB.prepare("SELECT app_id, seed, discord_message_id FROM bfdm_app_records WHERE app_id = ?").bind(appId).first();
+    if (existing) return existing;
+    for (let attempt = 0; attempt < 12; attempt++) {
+        const seed = createBfdmSeed();
+        try {
+            await env.DB.prepare("INSERT OR IGNORE INTO bfdm_app_records (app_id, seed, created_at) VALUES (?, ?, ?)").bind(appId, seed, now()).run();
+            const saved = await env.DB.prepare("SELECT app_id, seed, discord_message_id FROM bfdm_app_records WHERE app_id = ?").bind(appId).first();
+            if (saved) return saved;
+        } catch (error) {
+            if (attempt === 11) throw error;
+        }
+    }
+    throw new Error("Unable to allocate a unique BFDM app seed.");
+}
+function bfdmAuthorized(request, env) {
+    const expected = String(env.BFDM_API_SECRET || "");
+    const supplied = String(request.headers.get("Authorization") || "");
+    if (!expected || !supplied.startsWith("Bearer ")) return false;
+    const actual = supplied.slice(7);
+    if (actual.length !== expected.length) return false;
+    let difference = 0;
+    for (let i = 0; i < expected.length; i++) difference |= expected.charCodeAt(i) ^ actual.charCodeAt(i);
+    return difference === 0;
+}
+async function bfdmSync(request, env) {
+    if (!bfdmAuthorized(request, env)) return json({ error: "Unauthorized." }, 401, request, env);
+    await ensureBfdmSchema(env);
+    await ensureDeveloperSchema(env);
+    const accounts = await env.DB.prepare("SELECT users.id FROM users LEFT JOIN bfdm_account_ids ON bfdm_account_ids.user_id = users.id WHERE bfdm_account_ids.user_id IS NULL ORDER BY users.created_at ASC LIMIT 100").all();
+    for (const account of accounts.results || []) await getOrCreateBfdmAccountId(account.id, env);
+    const appRows = await env.DB.prepare("SELECT apps.id FROM apps LEFT JOIN bfdm_app_records ON bfdm_app_records.app_id = apps.id WHERE apps.status = 'published' AND bfdm_app_records.app_id IS NULL ORDER BY apps.created_at ASC LIMIT 100").all();
+    for (const app of appRows.results || []) await getOrCreateBfdmAppRecord(app.id, env);
+    const events = await env.DB.prepare("SELECT id, account_id, event_type, display_name, username, discord_id, login_count, created_at FROM bfdm_account_events WHERE delivered_at IS NULL ORDER BY created_at ASC LIMIT 50").all();
+    const apps = await env.DB.prepare("SELECT apps.id AS app_id, apps.name, apps.description, apps.category, apps.app_usage, apps.created_at, users.display_name AS owner_display_name, users.global_name AS owner_global_name, users.username AS owner_username, users.discord_id AS owner_discord_id, bfdm_app_records.seed, bfdm_app_records.discord_message_id, CASE WHEN bps.state_value IS NULL THEN 0 ELSE 1 END AS chunks_stored FROM apps JOIN bfdm_app_records ON bfdm_app_records.app_id = apps.id LEFT JOIN users ON users.id = apps.owner_id LEFT JOIN bfdm_state bps ON bps.state_key = ('bps_chunks:' || bfdm_app_records.seed) WHERE apps.status = 'published' AND (bfdm_app_records.discord_message_id IS NULL OR bps.state_value IS NULL) ORDER BY apps.created_at ASC LIMIT 100").all();
+    const staffResult = await env.DB.prepare("SELECT users.discord_id, users.username, users.global_name, users.display_name, CASE WHEN users.discord_id = ? THEN 'OWNER' WHEN roles.role = 'MOD' THEN 'MOD' WHEN roles.role = 'ADMIN' THEN 'ADMIN' WHEN developer_requests.status = 'accepted' THEN 'DEVELOPER' ELSE 'USER' END AS staff_role FROM users LEFT JOIN roles ON roles.user_id = users.id LEFT JOIN developer_requests ON developer_requests.user_id = users.id AND developer_requests.status = 'accepted' WHERE users.discord_id = ? OR roles.role IN ('ADMIN', 'MOD') OR developer_requests.status = 'accepted' ORDER BY CASE WHEN users.discord_id = ? THEN 0 WHEN roles.role = 'MOD' THEN 1 WHEN roles.role = 'ADMIN' THEN 2 WHEN developer_requests.status = 'accepted' THEN 3 ELSE 4 END, users.username COLLATE NOCASE ASC").bind(String(env.OWNER_ID || ""), String(env.OWNER_ID || ""), String(env.OWNER_ID || "")).all();
+    const state = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = 'staff_message_id'").first();
+    const statusState = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = 'status_message_id'").first();
+    const staff = (staffResult.results || []).map(person => ({
+        discordId: person.discord_id, username: person.username || "",
+        displayName: person.display_name || person.global_name || person.username || "Unknown",
+        role: person.staff_role
+    }));
+    return json({
+        success: true, events: events.results || [],
+        apps: (apps.results || []).map(app => ({
+            appId: app.app_id, name: app.name, description: app.description || "",
+            category: app.category || "", appUsage: app.app_usage || "server_bot",
+            seed: app.seed, ownerDisplayName: app.owner_display_name || app.owner_global_name || app.owner_username || "Unknown",
+            ownerUsername: app.owner_username || "unknown", ownerDiscordId: app.owner_discord_id || "",
+            chunksStored: Boolean(app.chunks_stored)
+        })),
+        staff, staffMessageId: state ? state.state_value : null,
+        statusMessageId: statusState ? statusState.state_value : null,
+        staffRefreshIntervalMs: Math.max(60000, Number(env.BFDM_STAFF_REFRESH_INTERVAL_MS) || 300000),
+        timestamp: now()
+    }, 200, request, env);
+}
+async function bfdmAck(request, env) {
+    if (!bfdmAuthorized(request, env)) return json({ error: "Unauthorized." }, 401, request, env);
+    await ensureBfdmSchema(env);
+    const body = await readJSON(request);
+    if (!body || typeof body !== "object") return json({ error: "Invalid acknowledgement body." }, 400, request, env);
+    const deliveredAt = now();
+    const eventIds = Array.isArray(body.eventIds) ? body.eventIds.slice(0, 100) : [];
+    const appMessages = Array.isArray(body.appMessages) ? body.appMessages.slice(0, 100) : [];
+    const appChunkMessages = Array.isArray(body.appChunkMessages) ? body.appChunkMessages.slice(0, 100) : [];
+    for (const id of eventIds) {
+        if (typeof id === "string" && id.length <= 100) {
+            await env.DB.prepare("UPDATE bfdm_account_events SET delivered_at = ? WHERE id = ?").bind(deliveredAt, id).run();
+        }
+    }
+    for (const item of appMessages) {
+        if (item && typeof item.appId === "string" && typeof item.messageId === "string") {
+            await env.DB.prepare("UPDATE bfdm_app_records SET discord_message_id = ? WHERE app_id = ?").bind(item.messageId, item.appId).run();
+        }
+    }
+    for (const item of appChunkMessages) {
+        if (item && typeof item.seed === "string" && /^[0-9a-zA-Z]{5}$/.test(item.seed) && Array.isArray(item.messageIds) && item.messageIds.length === 2 && item.messageIds.every(id => typeof id === "string" && id.length <= 100)) {
+            await env.DB.prepare("INSERT INTO bfdm_state (state_key, state_value, updated_at) VALUES (?, ?, ?) ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at").bind("bps_chunks:" + item.seed, JSON.stringify(item.messageIds), deliveredAt).run();
+        }
+    }
+    if (typeof body.staffMessageId === "string" && body.staffMessageId.length <= 100) {
+        await env.DB.prepare("INSERT INTO bfdm_state (state_key, state_value, updated_at) VALUES ('staff_message_id', ?, ?) ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at").bind(body.staffMessageId, deliveredAt).run();
+    }
+    return json({ success: true }, 200, request, env);
+}
+
 const DEFAULT_SETTINGS = {
     maintenance: false,
     submissionsEnabled: true,
@@ -681,6 +802,17 @@ export default {
                 return json({
                     error: "Database binding DB is not configured."
                 }, 500, request, env);
+            }
+
+            if (url.pathname === "/api/bfdm/sync" && method === "GET") return bfdmSync(request, env);
+            if (url.pathname === "/api/bfdm/ack" && method === "POST") return bfdmAck(request, env);
+            if (url.pathname.startsWith("/api/bfdm/chunks/") && method === "GET") {
+                if (!bfdmAuthorized(request, env)) return json({ error: "Unauthorized." }, 401, request, env);
+                const seed = url.pathname.split("/")[4] || "";
+                if (!/^[0-9a-zA-Z]{5}$/.test(seed)) return json({ error: "Invalid BPS seed." }, 400, request, env);
+                const saved = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = ?").bind("bps_chunks:" + seed).first();
+                if (!saved) return json({ error: "BPS chunks not found." }, 404, request, env);
+                return json({ success: true, seed, messageIds: JSON.parse(saved.state_value) }, 200, request, env);
             }
 
             /* Discord authentication */
@@ -1420,6 +1552,7 @@ async function discordCallback(request, env) {
     }
 
     const timestamp = now();
+    const existingAccount = await env.DB.prepare("SELECT id FROM users WHERE discord_id = ?").bind(discordUser.id).first();
 
     await env.DB.prepare(`
         INSERT INTO users (
@@ -1458,7 +1591,31 @@ async function discordCallback(request, env) {
     `).bind(discordUser.id).first();
 
     if (!user) {
-        return redirect(`${frontend}/?login=failed`);
+        return redirect(frontend + "/?login=failed");
+    }
+
+    // BFDM activity logging must never interrupt a successful OAuth login.
+    try {
+        await ensureBfdmSchema(env);
+        const accountId = await getOrCreateBfdmAccountId(user.id, env);
+        let eventType;
+        let loginCount;
+        if (!existingAccount) {
+            await env.DB.prepare("INSERT OR IGNORE INTO bfdm_account_activity (user_id, login_count) VALUES (?, 0)").bind(user.id).run();
+            eventType = "SIGNUP";
+            loginCount = 0;
+        } else {
+            const activity = await env.DB.prepare("INSERT INTO bfdm_account_activity (user_id, login_count) VALUES (?, 1) ON CONFLICT(user_id) DO UPDATE SET login_count = bfdm_account_activity.login_count + 1 RETURNING login_count").bind(user.id).first();
+            eventType = "LOGIN";
+            loginCount = Number(activity && activity.login_count || 1);
+        }
+        await env.DB.prepare("INSERT INTO bfdm_account_events (id, user_id, account_id, event_type, display_name, username, discord_id, login_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(
+            randomCompactId(), user.id, accountId, eventType,
+            user.global_name || user.username,
+            user.username, user.discord_id, loginCount, timestamp
+        ).run();
+    } catch (bfdmError) {
+        console.error("BFDM account event logging failed:", bfdmError);
     }
 
     const token = randomToken(32);
