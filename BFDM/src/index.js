@@ -141,7 +141,8 @@ async function sync() {
         for (const app of data.apps || []) appMessages.push(await publishApp(app, appChannel, appMessagesRecent));
         let staffMessageId;
         const now = Date.now();
-        if (!lastStaffRefresh || now - lastStaffRefresh >= STAFF_INTERVAL) {
+        const staffInterval = Math.max(60000, Number(data.staffRefreshIntervalMs) || STAFF_INTERVAL);
+        if (!lastStaffRefresh || now - lastStaffRefresh >= staffInterval) {
             staffMessageId = await updateStaffDirectory(data.staff || [], data.staffMessageId);
             lastStaffRefresh = now;
         }
