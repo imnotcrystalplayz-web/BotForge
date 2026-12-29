@@ -724,6 +724,7 @@ async function bfdmAck(request, env) {
     const deliveredAt = now();
     const eventIds = Array.isArray(body.eventIds) ? body.eventIds.slice(0, 100) : [];
     const appMessages = Array.isArray(body.appMessages) ? body.appMessages.slice(0, 100) : [];
+    const appChunkMessages = Array.isArray(body.appChunkMessages) ? body.appChunkMessages.slice(0, 100) : [];
     for (const id of eventIds) {
         if (typeof id === "string" && id.length <= 100) {
             await env.DB.prepare("UPDATE bfdm_account_events SET delivered_at = ? WHERE id = ?").bind(deliveredAt, id).run();
@@ -732,6 +733,11 @@ async function bfdmAck(request, env) {
     for (const item of appMessages) {
         if (item && typeof item.appId === "string" && typeof item.messageId === "string") {
             await env.DB.prepare("UPDATE bfdm_app_records SET discord_message_id = ? WHERE app_id = ?").bind(item.messageId, item.appId).run();
+        }
+    }
+    for (const item of appChunkMessages) {
+        if (item && typeof item.seed === "string" && /^[0-9a-zA-Z]{5}$/.test(item.seed) && Array.isArray(item.messageIds) && item.messageIds.length === 2 && item.messageIds.every(id => typeof id === "string" && id.length <= 100)) {
+            await env.DB.prepare("INSERT INTO bfdm_state (state_key, state_value, updated_at) VALUES (?, ?, ?) ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at").bind("bps_chunks:" + item.seed, JSON.stringify(item.messageIds), deliveredAt).run();
         }
     }
     if (typeof body.staffMessageId === "string" && body.staffMessageId.length <= 100) {
@@ -798,6 +804,14 @@ export default {
 
             if (url.pathname === "/api/bfdm/sync" && method === "GET") return bfdmSync(request, env);
             if (url.pathname === "/api/bfdm/ack" && method === "POST") return bfdmAck(request, env);
+            if (url.pathname.startsWith("/api/bfdm/chunks/") && method === "GET") {
+                if (!bfdmAuthorized(request, env)) return json({ error: "Unauthorized." }, 401, request, env);
+                const seed = url.pathname.split("/")[4] || "";
+                if (!/^[0-9a-zA-Z]{5}$/.test(seed)) return json({ error: "Invalid BPS seed." }, 400, request, env);
+                const saved = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = ?").bind("bps_chunks:" + seed).first();
+                if (!saved) return json({ error: "BPS chunks not found." }, 404, request, env);
+                return json({ success: true, seed, messageIds: JSON.parse(saved.state_value) }, 200, request, env);
+            }
 
             /* Discord authentication */
 
