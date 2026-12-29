@@ -891,17 +891,23 @@ function createBfdmSeed() {
 async function getOrCreateBfdmAppRecord(appId, env) {
     const existing = await env.DB.prepare("SELECT app_id, seed, discord_message_id FROM bfdm_app_records WHERE app_id = ?").bind(appId).first();
     if (existing) return existing;
-    for (let attempt = 0; attempt < 12; attempt++) {
-        const seed = createBfdmSeed();
-        try {
-            await env.DB.prepare("INSERT OR IGNORE INTO bfdm_app_records (app_id, seed, created_at) VALUES (?, ?, ?)").bind(appId, seed, now()).run();
-            const saved = await env.DB.prepare("SELECT app_id, seed, discord_message_id FROM bfdm_app_records WHERE app_id = ?").bind(appId).first();
-            if (saved) return saved;
-        } catch (error) {
-            if (attempt === 11) throw error;
+
+    const seedRows = await env.DB.prepare("SELECT seed FROM bfdm_app_records").all();
+    const existingSeeds = new Set((seedRows.results || []).map(row => row.seed));
+
+    while (true) {
+        let seed = createBfdmSeed();
+        while (existingSeeds.has(seed)) {
+            seed = createBfdmSeed();
         }
+
+        await env.DB.prepare("INSERT OR IGNORE INTO bfdm_app_records (app_id, seed, created_at) VALUES (?, ?, ?)").bind(appId, seed, now()).run();
+        const saved = await env.DB.prepare("SELECT app_id, seed, discord_message_id FROM bfdm_app_records WHERE app_id = ?").bind(appId).first();
+        if (saved) return saved;
+
+        // Another request may have claimed this seed after our initial lookup.
+        existingSeeds.add(seed);
     }
-    throw new Error("Unable to allocate a unique BFDM app seed.");
 }
 function bfdmAuthorized(request, env) {
     const expected = String(env.BFDM_API_SECRET || "");
