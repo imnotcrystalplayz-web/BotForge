@@ -3,6 +3,9 @@ name: Deploy BotForge API
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "BFDM/**"
+      - ".github/workflows/deploy-bfdm-runner.yml"
   workflow_dispatch:
 
 jobs:
