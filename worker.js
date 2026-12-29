@@ -33,6 +33,8 @@
 
 const DEFAULT_SESSION_DAYS = 30;
 
+let sharedMemorySchemaPromise = null;
+
 const BASE62_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const APP_ID_WIDTH = 5;
 const APP_ID_MAX_VALUE = 916132831;
@@ -631,6 +633,232 @@ async function getDeveloperRequest(request, env, user) {
 /* ============================================================
    BFDM INTEGRATION
 ============================================================ */
+const SHARED_MEMORY_DATABASE_COUNT = 10;
+
+function sharedMemoryDatabases(env) {
+    return [
+        env.DB, env.DB_2, env.DB_3, env.DB_4, env.DB_5,
+        env.DB_6, env.DB_7, env.DB_8, env.DB_9, env.DB_10
+    ];
+}
+
+function sharedMemoryShardFor(ownerId, memoryKey) {
+    const value = String(ownerId) + ":" + String(memoryKey);
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) {
+        hash ^= value.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0) % SHARED_MEMORY_DATABASE_COUNT;
+}
+
+async function ensureSharedMemorySchema(env) {
+    if (!sharedMemorySchemaPromise) {
+        const databases = sharedMemoryDatabases(env);
+        if (databases.some(database => !database)) {
+            throw new Error("Shared memory requires all D1 bindings DB through DB_10.");
+        }
+
+        sharedMemorySchemaPromise = Promise.all(databases.map(async (database, shardId) => {
+            const statements = [
+                database.prepare("CREATE TABLE IF NOT EXISTS shared_memory_entries (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, memory_key TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general', content TEXT NOT NULL, tags_json TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(owner_id, memory_key))"),
+                database.prepare("CREATE INDEX IF NOT EXISTS idx_shared_memory_owner_updated ON shared_memory_entries(owner_id, updated_at DESC)"),
+                database.prepare("CREATE INDEX IF NOT EXISTS idx_shared_memory_owner_category ON shared_memory_entries(owner_id, category)")
+            ];
+
+            if (shardId === 0) {
+                statements.push(
+                    database.prepare("CREATE TABLE IF NOT EXISTS shared_memory_index (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, memory_key TEXT NOT NULL, shard_id INTEGER NOT NULL CHECK (shard_id >= 0 AND shard_id < 10), category TEXT NOT NULL DEFAULT 'general', content TEXT NOT NULL, tags_json TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(owner_id, memory_key))"),
+                    database.prepare("CREATE INDEX IF NOT EXISTS idx_shared_memory_index_owner_updated ON shared_memory_index(owner_id, updated_at DESC)")
+                );
+            }
+
+            await database.batch(statements);
+        })).catch(error => {
+            sharedMemorySchemaPromise = null;
+            throw error;
+        });
+    }
+
+    return sharedMemorySchemaPromise;
+}
+
+function sharedMemoryItem(row) {
+    let tags = [];
+    try {
+        const parsed = JSON.parse(row.tags_json || "[]");
+        if (Array.isArray(parsed)) tags = parsed;
+    } catch {
+        tags = [];
+    }
+
+    return {
+        id: row.id,
+        key: row.memory_key,
+        category: row.category,
+        content: row.content,
+        tags,
+        shard: Number(row.shard_id ?? 0),
+        createdAt: Number(row.created_at),
+        updatedAt: Number(row.updated_at)
+    };
+}
+
+async function sharedMemoryEndpoint(request, env, url) {
+    const user = await getCurrentUser(request, env);
+    if (!user) return unauthorized(request, env);
+
+    try {
+        await ensureSharedMemorySchema(env);
+    } catch (error) {
+        console.error("Shared memory schema initialization failed:", error);
+        return json({ error: "Shared memory databases are not ready." }, 503, request, env);
+    }
+
+    const databases = sharedMemoryDatabases(env);
+    const method = request.method.toUpperCase();
+
+    if (method === "GET") {
+        const query = cleanText(url.searchParams.get("q") || "", 120);
+        const category = cleanText(url.searchParams.get("category") || "", 60);
+        const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 100);
+        const conditions = ["owner_id = ?"];
+        const bindings = [user.id];
+
+        if (category) {
+            conditions.push("category = ?");
+            bindings.push(category);
+        }
+        if (query) {
+            conditions.push("instr(lower(memory_key || ' ' || category || ' ' || content || ' ' || tags_json), lower(?)) > 0");
+            bindings.push(query);
+        }
+
+        const where = conditions.join(" AND ");
+        try {
+            const shardResults = await Promise.all(databases.map(database =>
+                database.prepare(
+                    "SELECT id, owner_id, memory_key, category, content, tags_json, created_at, updated_at FROM shared_memory_entries WHERE " +
+                    where + " ORDER BY updated_at DESC LIMIT 100"
+                ).bind(...bindings).all()
+            ));
+
+            const indexResult = await env.DB.prepare(
+                "SELECT id, owner_id, memory_key, shard_id, category, content, tags_json, created_at, updated_at FROM shared_memory_index WHERE " +
+                where + " ORDER BY updated_at DESC LIMIT 100"
+            ).bind(...bindings).all();
+
+            const merged = new Map();
+            for (let shardId = 0; shardId < shardResults.length; shardId++) {
+                for (const row of shardResults[shardId].results || []) {
+                    merged.set(row.id, { ...row, shard_id: shardId });
+                }
+            }
+            for (const row of indexResult.results || []) merged.set(row.id, row);
+
+            const memories = Array.from(merged.values())
+                .sort((a, b) => Number(b.updated_at) - Number(a.updated_at))
+                .slice(0, limit)
+                .map(sharedMemoryItem);
+
+            return json({ success: true, memories, total: memories.length, databasesSearched: SHARED_MEMORY_DATABASE_COUNT }, 200, request, env);
+        } catch (error) {
+            console.error("Shared memory read failed:", error);
+            return json({ error: "Unable to read shared memory." }, 500, request, env);
+        }
+    }
+
+    if (method === "POST") {
+        const body = await readJSON(request);
+        if (!body || typeof body !== "object") return json({ error: "Invalid memory payload." }, 400, request, env);
+
+        const memoryKey = cleanText(body.key || "", 120);
+        const category = cleanText(body.category || "general", 60) || "general";
+        const memoryContent = typeof body.content === "string" ? body.content.trim() : "";
+        const tags = Array.isArray(body.tags)
+            ? body.tags.slice(0, 20).filter(tag => typeof tag === "string").map(tag => cleanText(tag, 40)).filter(Boolean)
+            : [];
+
+        if (!memoryKey) return json({ error: "A memory key is required." }, 400, request, env);
+        if (!memoryContent || memoryContent.length > 12000) {
+            return json({ error: "Memory content must contain 1–12000 characters." }, 400, request, env);
+        }
+
+        let existing = await env.DB.prepare(
+            "SELECT id, shard_id, created_at FROM shared_memory_index WHERE owner_id = ? AND memory_key = ? LIMIT 1"
+        ).bind(user.id, memoryKey).first();
+
+        if (!existing) {
+            const shardMatches = await Promise.all(databases.map(async (database, shardId) => {
+                const row = await database.prepare(
+                    "SELECT id, created_at FROM shared_memory_entries WHERE owner_id = ? AND memory_key = ? LIMIT 1"
+                ).bind(user.id, memoryKey).first();
+                return row ? { ...row, shard_id: shardId } : null;
+            }));
+            existing = shardMatches.find(Boolean) || null;
+        }
+
+        const id = existing?.id || randomCompactId();
+        const storedShardId = Number(existing?.shard_id);
+        const shardId = existing && Number.isInteger(storedShardId) && storedShardId >= 0 && storedShardId < SHARED_MEMORY_DATABASE_COUNT
+            ? storedShardId
+            : sharedMemoryShardFor(user.id, memoryKey);
+        const timestamp = now();
+        const tagsJson = JSON.stringify(tags);
+        const shard = databases[shardId];
+
+        try {
+            await shard.prepare("INSERT INTO shared_memory_entries (id, owner_id, memory_key, category, content, tags_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, memory_key) DO UPDATE SET id = excluded.id, category = excluded.category, content = excluded.content, tags_json = excluded.tags_json, updated_at = excluded.updated_at")
+                .bind(id, user.id, memoryKey, category, memoryContent, tagsJson, existing?.created_at || timestamp, timestamp).run();
+
+            await env.DB.prepare("INSERT INTO shared_memory_index (id, owner_id, memory_key, shard_id, category, content, tags_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, memory_key) DO UPDATE SET id = excluded.id, shard_id = excluded.shard_id, category = excluded.category, content = excluded.content, tags_json = excluded.tags_json, updated_at = excluded.updated_at")
+                .bind(id, user.id, memoryKey, shardId, category, memoryContent, tagsJson, existing?.created_at || timestamp, timestamp).run();
+
+            return json({
+                success: true,
+                memory: {
+                    id, key: memoryKey, category, content: memoryContent,
+                    tags, shard: shardId, createdAt: existing?.created_at || timestamp,
+                    updatedAt: timestamp
+                },
+                sharedAcross: SHARED_MEMORY_DATABASE_COUNT
+            }, 200, request, env);
+        } catch (error) {
+            console.error("Shared memory write failed:", error);
+            return json({ error: "Unable to save shared memory." }, 500, request, env);
+        }
+    }
+
+    if (method === "DELETE") {
+        let memoryKey;
+        try {
+            memoryKey = decodeURIComponent(url.pathname.slice("/api/shared-memory/".length));
+        } catch {
+            return json({ error: "Invalid memory key." }, 400, request, env);
+        }
+        memoryKey = cleanText(memoryKey, 120);
+        if (!memoryKey) return json({ error: "A memory key is required." }, 400, request, env);
+
+        try {
+            const deletions = await Promise.all(databases.map(database =>
+                database.prepare("DELETE FROM shared_memory_entries WHERE owner_id = ? AND memory_key = ?")
+                    .bind(user.id, memoryKey).run()
+            ));
+            const indexDeletion = await env.DB.prepare("DELETE FROM shared_memory_index WHERE owner_id = ? AND memory_key = ?")
+                .bind(user.id, memoryKey).run();
+
+            const changed = deletions.reduce((total, result) => total + Number(result.meta?.changes || 0), 0)
+                + Number(indexDeletion.meta?.changes || 0);
+            return json({ success: true, deleted: changed > 0, key: memoryKey }, 200, request, env);
+        } catch (error) {
+            console.error("Shared memory delete failed:", error);
+            return json({ error: "Unable to delete shared memory." }, 500, request, env);
+        }
+    }
+
+    return json({ error: "Method not allowed." }, 405, request, env);
+}
+
 async function ensureBfdmSchema(env) {
     await env.DB.batch([
         env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_sequence (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), last_value INTEGER NOT NULL DEFAULT 0 CHECK (last_value >= 0 AND last_value <= 916132831))"),
@@ -803,6 +1031,9 @@ export default {
                     error: "Database binding DB is not configured."
                 }, 500, request, env);
             }
+
+            if (url.pathname === "/api/shared-memory" && (method === "GET" || method === "POST")) return sharedMemoryEndpoint(request, env, url);
+            if (url.pathname.startsWith("/api/shared-memory/") && method === "DELETE") return sharedMemoryEndpoint(request, env, url);
 
             if (url.pathname === "/api/bfdm/sync" && method === "GET") return bfdmSync(request, env);
             if (url.pathname === "/api/bfdm/ack" && method === "POST") return bfdmAck(request, env);
