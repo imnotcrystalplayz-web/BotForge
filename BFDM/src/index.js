@@ -32,7 +32,7 @@ async function findRecentMarker(channel, marker, recentMessages = null) {
 async function getChannel(id) {
     const channel = await client.channels.fetch(id);
     if (!channel || !channel.isTextBased() || !("send" in channel)) throw new Error("Configured channel is missing or is not a text channel: " + id);
-    if (channel.guildId && channel.guildId !== process.env.DISCORD_GUILD_ID) throw new Error("Configured channel belongs to a different Discord server: " + id);
+    if (channel.guildId !== process.env.DISCORD_GUILD_ID) throw new Error("Configured channel does not belong to the configured Discord server: " + id);
     return channel;
 }
 async function api(path, options = {}) {
