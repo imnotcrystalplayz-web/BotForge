@@ -868,7 +868,7 @@ document.addEventListener("DOMContentLoaded", () => {
     show($("#accountMenu"), loggedIn);
 
     // Keep the signed-in dashboard and signed-out prompt mutually exclusive.
-    show($("#dashboard"), loggedIn);
+    show($("#dashboard"), loggedIn && isDashboardPage);
     show($("#dashboardSignedOut"), !loggedIn);
 
     if (isStaffPage) {
