@@ -1,0 +1,28 @@
+name: BFDM Checks
+
+on:
+  pull_request:
+    paths:
+      - "BFDM/**"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - "backend/database/migrations/**"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check worker.js
+      - name: Check BFDM syntax
+        run: node --check BFDM/src/index.js
+      - name: Check Wrangler configuration
+        run: node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8')); console.log('wrangler.jsonc is valid JSON')"
+      - name: Install BFDM dependencies
+        working-directory: BFDM
+        run: npm install --ignore-scripts --no-audit --no-fund
