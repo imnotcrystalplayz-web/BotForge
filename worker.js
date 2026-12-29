@@ -784,13 +784,24 @@ async function sharedMemoryEndpoint(request, env, url) {
             return json({ error: "Memory content must contain 1–12000 characters." }, 400, request, env);
         }
 
-        const existing = await env.DB.prepare(
+        let existing = await env.DB.prepare(
             "SELECT id, shard_id, created_at FROM shared_memory_index WHERE owner_id = ? AND memory_key = ? LIMIT 1"
         ).bind(user.id, memoryKey).first();
 
+        if (!existing) {
+            const shardMatches = await Promise.all(databases.map(async (database, shardId) => {
+                const row = await database.prepare(
+                    "SELECT id, created_at FROM shared_memory_entries WHERE owner_id = ? AND memory_key = ? LIMIT 1"
+                ).bind(user.id, memoryKey).first();
+                return row ? { ...row, shard_id: shardId } : null;
+            }));
+            existing = shardMatches.find(Boolean) || null;
+        }
+
         const id = existing?.id || randomCompactId();
-        const shardId = existing
-            ? Number(existing.shard_id)
+        const storedShardId = Number(existing?.shard_id);
+        const shardId = existing && Number.isInteger(storedShardId) && storedShardId >= 0 && storedShardId < SHARED_MEMORY_DATABASE_COUNT
+            ? storedShardId
             : sharedMemoryShardFor(user.id, memoryKey);
         const timestamp = now();
         const tagsJson = JSON.stringify(tags);
