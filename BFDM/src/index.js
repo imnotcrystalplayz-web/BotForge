@@ -62,7 +62,8 @@ async function publishAccountEvent(event, channel) {
     return event.id;
 }
 function appTable(seed) {
-    const cells = Array.from({ length: 16 }, (_, index) => "\`/" + seed + "/" + (index + 1) + "\`");
+    const tick = String.fromCharCode(96);
+    const cells = Array.from({ length: 16 }, (_, index) => tick + "/" + seed + "/" + (index + 1) + tick);
     const rows = [];
     for (let row = 0; row < 4; row++) rows.push("| " + cells.slice(row * 4, row * 4 + 4).join(" | ") + " |");
     return ["| Chunk 1 | Chunk 2 | Chunk 3 | Chunk 4 |", "| --- | --- | --- | --- |", ...rows].join("\n");
