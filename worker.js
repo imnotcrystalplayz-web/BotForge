@@ -633,7 +633,7 @@ async function getDeveloperRequest(request, env, user) {
 ============================================================ */
 async function ensureBfdmSchema(env) {
     await env.DB.batch([
-        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_sequence (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), last_value INTEGER NOT NULL DEFAULT 0 CHECK (last_value >= 0 AND last_value <= 916132831)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_sequence (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), last_value INTEGER NOT NULL DEFAULT 0 CHECK (last_value >= 0 AND last_value <= 916132831))"),
         env.DB.prepare("INSERT OR IGNORE INTO bfdm_account_sequence (singleton, last_value) VALUES (1, 0)"),
         env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_ids (user_id TEXT PRIMARY KEY, account_id TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"),
         env.DB.prepare("CREATE TABLE IF NOT EXISTS bfdm_account_activity (user_id TEXT PRIMARY KEY, login_count INTEGER NOT NULL DEFAULT 0, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"),
