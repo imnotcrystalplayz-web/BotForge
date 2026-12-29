@@ -712,7 +712,7 @@ async function sharedMemoryEndpoint(request, env, url) {
         await ensureSharedMemorySchema(env);
     } catch (error) {
         console.error("Shared memory schema initialization failed:", error);
-        return json({ error: "Shared memory databases are not ready.", detail: error.message }, 503, request, env);
+        return json({ error: "Shared memory databases are not ready." }, 503, request, env);
     }
 
     const databases = sharedMemoryDatabases(env);
@@ -764,7 +764,7 @@ async function sharedMemoryEndpoint(request, env, url) {
             return json({ success: true, memories, total: memories.length, databasesSearched: SHARED_MEMORY_DATABASE_COUNT }, 200, request, env);
         } catch (error) {
             console.error("Shared memory read failed:", error);
-            return json({ error: "Unable to read shared memory.", detail: error.message }, 500, request, env);
+            return json({ error: "Unable to read shared memory." }, 500, request, env);
         }
     }
 
@@ -814,7 +814,7 @@ async function sharedMemoryEndpoint(request, env, url) {
             }, 200, request, env);
         } catch (error) {
             console.error("Shared memory write failed:", error);
-            return json({ error: "Unable to save shared memory.", detail: error.message }, 500, request, env);
+            return json({ error: "Unable to save shared memory." }, 500, request, env);
         }
     }
 
@@ -833,10 +833,11 @@ async function sharedMemoryEndpoint(request, env, url) {
                 database.prepare("DELETE FROM shared_memory_entries WHERE owner_id = ? AND memory_key = ?")
                     .bind(user.id, memoryKey).run()
             ));
-            await env.DB.prepare("DELETE FROM shared_memory_index WHERE owner_id = ? AND memory_key = ?")
+            const indexDeletion = await env.DB.prepare("DELETE FROM shared_memory_index WHERE owner_id = ? AND memory_key = ?")
                 .bind(user.id, memoryKey).run();
 
-            const changed = deletions.reduce((total, result) => total + Number(result.meta?.changes || 0), 0);
+            const changed = deletions.reduce((total, result) => total + Number(result.meta?.changes || 0), 0)
+                + Number(indexDeletion.meta?.changes || 0);
             return json({ success: true, deleted: changed > 0, key: memoryKey }, 200, request, env);
         } catch (error) {
             console.error("Shared memory delete failed:", error);
