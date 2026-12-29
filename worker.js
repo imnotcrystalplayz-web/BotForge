@@ -697,6 +697,7 @@ async function bfdmSync(request, env) {
     const apps = await env.DB.prepare("SELECT apps.id AS app_id, apps.name, apps.description, apps.category, apps.app_usage, apps.created_at, users.display_name AS owner_display_name, users.global_name AS owner_global_name, users.username AS owner_username, users.discord_id AS owner_discord_id, bfdm_app_records.seed, bfdm_app_records.discord_message_id, CASE WHEN bps.state_value IS NULL THEN 0 ELSE 1 END AS chunks_stored FROM apps JOIN bfdm_app_records ON bfdm_app_records.app_id = apps.id LEFT JOIN users ON users.id = apps.owner_id LEFT JOIN bfdm_state bps ON bps.state_key = ('bps_chunks:' || bfdm_app_records.seed) WHERE apps.status = 'published' AND (bfdm_app_records.discord_message_id IS NULL OR bps.state_value IS NULL) ORDER BY apps.created_at ASC LIMIT 100").all();
     const staffResult = await env.DB.prepare("SELECT users.discord_id, users.username, users.global_name, users.display_name, CASE WHEN users.discord_id = ? THEN 'OWNER' WHEN roles.role = 'MOD' THEN 'MOD' WHEN roles.role = 'ADMIN' THEN 'ADMIN' WHEN developer_requests.status = 'accepted' THEN 'DEVELOPER' ELSE 'USER' END AS staff_role FROM users LEFT JOIN roles ON roles.user_id = users.id LEFT JOIN developer_requests ON developer_requests.user_id = users.id AND developer_requests.status = 'accepted' WHERE users.discord_id = ? OR roles.role IN ('ADMIN', 'MOD') OR developer_requests.status = 'accepted' ORDER BY CASE WHEN users.discord_id = ? THEN 0 WHEN roles.role = 'MOD' THEN 1 WHEN roles.role = 'ADMIN' THEN 2 WHEN developer_requests.status = 'accepted' THEN 3 ELSE 4 END, users.username COLLATE NOCASE ASC").bind(String(env.OWNER_ID || ""), String(env.OWNER_ID || ""), String(env.OWNER_ID || "")).all();
     const state = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = 'staff_message_id'").first();
+    const statusState = await env.DB.prepare("SELECT state_value FROM bfdm_state WHERE state_key = 'status_message_id'").first();
     const staff = (staffResult.results || []).map(person => ({
         discordId: person.discord_id, username: person.username || "",
         displayName: person.display_name || person.global_name || person.username || "Unknown",
@@ -712,6 +713,7 @@ async function bfdmSync(request, env) {
             chunksStored: Boolean(app.chunks_stored)
         })),
         staff, staffMessageId: state ? state.state_value : null,
+        statusMessageId: statusState ? statusState.state_value : null,
         staffRefreshIntervalMs: Math.max(60000, Number(env.BFDM_STAFF_REFRESH_INTERVAL_MS) || 300000),
         timestamp: now()
     }, 200, request, env);
