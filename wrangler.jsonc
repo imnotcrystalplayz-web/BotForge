@@ -7,7 +7,7 @@
   "vars": {
     "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
     "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
-    "FRONTEND_URL": "https://botforgesite.pages.dev",
+    "FRONTEND_URL": "https://botforgeweb.pages.dev",
     "SESSION_DURATION_DAYS": "30",
     "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback",
     "BFDM_GUILD_ID": "1584210524151873538",
@@ -20,7 +20,7 @@
     "vars": {
       "COMMUNITY_INVITE": "https://discord.gg/zSEF7NmZw",
       "DEVELOPER_DISCORD_CLIENT_ID": "1586745916369543201",
-      "FRONTEND_URL": "https://botforgesite.pages.dev",
+      "FRONTEND_URL": "https://botforgeweb.pages.dev",
       "SESSION_DURATION_DAYS": "30",
       "DEVELOPER_DISCORD_REDIRECT_URI": "https://botforge-api.imnotcrystalplayz.workers.dev/api/auth/developer/callback",
       "BFDM_GUILD_ID": "1584210524151873538",
