@@ -11,7 +11,7 @@ let syncing = false;
 let lastStaffRefresh = 0;
 
 function clean(value) {
-    return String(value ?? "").replace(/[\`*_{}[\]()<>|~]/g, "\\$&").slice(0, 180);
+    return String(value ?? "").replace(/[\r\n]/g, " ").replace(/@everyone|@here/g, "").slice(0, 180);
 }
 function v2(content) {
     return { flags: MessageFlags.IsComponentsV2, components: [{ type: 17, components: [{ type: 10, content }] }] };
