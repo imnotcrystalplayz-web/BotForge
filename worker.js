@@ -710,7 +710,9 @@ async function bfdmSync(request, env) {
             seed: app.seed, ownerDisplayName: app.owner_display_name || app.owner_global_name || app.owner_username || "Unknown",
             ownerUsername: app.owner_username || "unknown", ownerDiscordId: app.owner_discord_id || ""
         })),
-        staff, staffMessageId: state ? state.state_value : null, timestamp: now()
+        staff, staffMessageId: state ? state.state_value : null,
+        staffRefreshIntervalMs: Math.max(60000, Number(env.BFDM_STAFF_REFRESH_INTERVAL_MS) || 300000),
+        timestamp: now()
     }, 200, request, env);
 }
 async function bfdmAck(request, env) {
