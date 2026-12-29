@@ -43,7 +43,6 @@ export class BfdmRunner {
     this.socket = null;
     this.heartbeatTimer = null;
     this.heartbeatTimeout = null;
-    this.reconnectTimer = null;
     this.syncTimer = null;
     this.sequence = null;
     this.sessionId = null;
@@ -66,6 +65,10 @@ export class BfdmRunner {
     return json({ error: "Not found" }, 404);
   }
 
+  async alarm() {
+    await this.ensureConnected();
+  }
+
   status() {
     return {
       service: "BFDM Runner",
@@ -82,8 +85,6 @@ export class BfdmRunner {
   async ensureConnected() {
     if (!this.env.DISCORD_BOT_TOKEN) throw new Error("Missing secret: DISCORD_BOT_TOKEN");
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    this.reconnectTimer = null;
     await this.connectGateway();
   }
 
@@ -117,8 +118,11 @@ export class BfdmRunner {
   }
 
   async handleGatewayMessage(raw) {
-    const packet = JSON.parse(typeof raw === "string" ? raw : await raw.text());
-    if (Number.isInteger(packet.s)) this.sequence = packet.s;
+    const packet = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw));
+    if (Number.isInteger(packet.s)) {
+      this.sequence = packet.s;
+      await this.state.storage.put("sequence", this.sequence);
+    }
     this.lastGatewayEventAt = new Date().toISOString();
 
     if (packet.op === 10) {
@@ -143,7 +147,7 @@ export class BfdmRunner {
         this.sessionId = null;
         this.resumeUrl = null;
         this.sequence = null;
-        await this.state.storage.delete(["sessionId", "resumeUrl"]);
+        await this.state.storage.delete(["sessionId", "resumeUrl", "sequence"]);
       }
       this.closeSocket(4001, "Invalid session");
       return;
@@ -167,9 +171,10 @@ export class BfdmRunner {
   }
 
   async identifyOrResume() {
-    const saved = await this.state.storage.get(["sessionId", "resumeUrl"]);
+    const saved = await this.state.storage.get(["sessionId", "resumeUrl", "sequence"]);
     if (!this.sessionId && saved.sessionId) this.sessionId = saved.sessionId;
     if (!this.resumeUrl && saved.resumeUrl) this.resumeUrl = saved.resumeUrl;
+    if (!Number.isInteger(this.sequence) && Number.isInteger(saved.sequence)) this.sequence = saved.sequence;
 
     if (this.sessionId && Number.isInteger(this.sequence) && this.resumeUrl) {
       this.sendGateway({ op: 6, d: { token: this.env.DISCORD_BOT_TOKEN, session_id: this.sessionId, seq: this.sequence } });
@@ -234,14 +239,12 @@ export class BfdmRunner {
   }
 
   scheduleReconnect(reason) {
-    if (this.reconnectTimer) return;
     this.lastError = reason || this.lastError;
     this.reconnectAttempts++;
     const delay = Math.min(60000, 2000 * Math.pow(2, Math.min(this.reconnectAttempts - 1, 5)));
-    this.reconnectTimer = setTimeout(async () => {
-      this.reconnectTimer = null;
-      await this.connectGateway();
-    }, delay);
+    this.state.storage.setAlarm(Date.now() + delay).catch(error => {
+      this.lastError = "Unable to schedule reconnect: " + (error?.message || String(error));
+    });
   }
 
   fail(error) {
