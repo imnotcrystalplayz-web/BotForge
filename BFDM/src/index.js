@@ -83,7 +83,7 @@ async function publishApp(app, channel) {
             "",
             "-# " + marker
         ].join("\n");
-        message = await channel.send(v2(content));
+        message = await channel.send({ ...v2(content), allowedMentions: { parse: [] } });
     }
     return { appId: app.appId, messageId: message.id };
 }
@@ -114,8 +114,8 @@ async function updateStaffDirectory(staff, knownId) {
         try { message = await channel.messages.fetch(knownId); } catch { message = null; }
     }
     if (!message) message = await findRecentMarker(channel, "BFDM_STAFF_DIRECTORY");
-    if (message) await message.edit({ components: v2(content).components });
-    else message = await channel.send(v2(content));
+    if (message) await message.edit({ components: v2(content).components, allowedMentions: { parse: [] } });
+    else message = await channel.send({ ...v2(content), allowedMentions: { parse: [] } });
     return message.id;
 }
 async function sync() {
