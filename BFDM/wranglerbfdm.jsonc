@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bfdm-runner",
+  "main": "workerbfdm.js",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BFDM_RUNNER",
+        "class_name": "BfdmRunner"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BfdmRunner"]
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "BOTFORGE_API_URL": "https://botforge-api.imnotcrystalplayz.workers.dev",
+    "DISCORD_GUILD_ID": "1584210524151873538",
+    "CHANNEL_LOGIN_SIGNUP_ID": "1587307493699092510",
+    "CHANNEL_APP_ACCEPTED_ID": "1587308455142887595",
+    "CHANNEL_BOTFORGE_ROLE_ID": "1587310030661615676",
+    "BOTFORGE_SYNC_INTERVAL_MS": "15000",
+    "STAFF_REFRESH_INTERVAL_MS": "300000"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
+}

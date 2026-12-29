@@ -1,0 +1,31 @@
+name: Deploy BFDM Runner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "BFDM/workerbfdm.js"
+      - "BFDM/wranglerbfdm.jsonc"
+      - ".github/workflows/deploy-bfdm-runner.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Validate BFDM Worker configuration
+        run: wrangler deploy --dry-run --config BFDM/wranglerbfdm.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy BFDM Runner
+        run: wrangler deploy --config BFDM/wranglerbfdm.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
