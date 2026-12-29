@@ -5,31 +5,35 @@ BFDM mirrors selected BotForge account, published-app, and staff-directory event
 ## Requirements
 - Node.js 20 or newer
 - A Discord bot token
-- View Channels, Send Messages, Read Message History permissions
-- The BotForge API Worker configured with the \`BFDM_API_SECRET\` secret
+- View Channels, Send Messages, Read Message History, and Attach Files permissions
+- The BotForge API Worker configured with the BFDM_API_SECRET secret
 
 ## Install
-1. Install dependencies with \`npm install\`.
-2. Add the values from \`.env.example\` to your hosting provider's environment settings.
-3. Set \`DISCORD_BOT_TOKEN\`.
-4. Set \`BOTFORGE_API_SECRET\` to exactly the same value as the API Worker secret \`BFDM_API_SECRET\`.
-5. Start with \`npm start\`.
+1. Run npm install inside BFDM.
+2. Add the values from .env.example to your hosting provider's environment settings.
+3. Set DISCORD_BOT_TOKEN.
+4. Set BOTFORGE_API_SECRET to exactly the same value as the API Worker secret BFDM_API_SECRET.
+5. Start with npm start.
 
-Never commit a real \`.env\` file or secret values.
+Never commit a real .env file or secret values.
 
 ## Features
 - Account sign-up and subsequent login messages.
 - Sequential five-character account IDs, independent of app IDs.
 - Unique five-character seeds for all published apps, including existing published apps.
-- One accepted-app message per app with sixteen 4×4 BPS chunk paths.
-- One staff-directory message refreshed every five minutes.
-- Persistent delivery records and message markers to reduce duplicate messages after restarts.
-- API polling every fifteen seconds by default.
+- Components V2 app cards with a readable 4×4 BPS path map.
+- Rasterizes each generated BPS image to a 256×256 PNG, then extracts sixteen real 64×64 PNG chunks in row-major order.
+- Stores the sixteen lossless PNG chunks as two Discord messages with eight PNG attachments each.
+- Persists the two Discord message IDs in D1 and exposes an authenticated chunk-reference endpoint.
+- Exports retrieveBpsPng(seed, appChannel) to retrieve the Discord attachments and reconstruct the original 256×256 PNG.
+- One staff-directory card and one live BFDM status dashboard in the staff channel.
+- Persistent message markers and delivery records to reduce duplicate messages after restarts.
 
 ## Protected API
-- \`GET /api/bfdm/sync\`
-- \`POST /api/bfdm/ack\`
+- GET /api/bfdm/sync
+- POST /api/bfdm/ack
+- GET /api/bfdm/chunks/:seed
 
-Both require \`Authorization: Bearer <BFDM_API_SECRET>\`.
+All endpoints require Authorization: Bearer <BFDM_API_SECRET>.
 
-The sixteen chunk paths are references; this bot does not itself upload or store image bytes. Actual BPS chunk transport/storage must be provided by the BPS service.
+Discord attachment access is performed by BFDM using its bot permissions. The API returns message references, not public attachment URLs.
