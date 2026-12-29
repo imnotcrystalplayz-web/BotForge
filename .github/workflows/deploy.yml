@@ -7,6 +7,7 @@ on:
       - "BFDM/**"
       - ".github/workflows/deploy-bfdm-runner.yml"
       - ".github/workflows/bfdm-checks.yml"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 jobs:
