@@ -305,10 +305,10 @@ export class BfdmRunner {
 
   componentMessage(content, extra = {}) {
     return {
-      ...extra,
       flags: 32768,
       components: [{ type: 17, accent_color: 0x009dff, components: [{ type: 10, content }] }],
-      allowed_mentions: { parse: [] }
+      allowed_mentions: { parse: [] },
+      ...extra
     };
   }
 
@@ -335,7 +335,10 @@ export class BfdmRunner {
     if (message) {
       await this.discord("/channels/" + channelId + "/messages/" + message.id, {
         method: "PATCH",
-        body: JSON.stringify(this.componentMessage(content))
+        body: JSON.stringify({
+          components: this.componentMessage(content).components,
+          allowed_mentions: { parse: [] }
+        })
       });
       return message.id;
     }
@@ -372,6 +375,24 @@ export class BfdmRunner {
     return ["┌──────────┬──────────┬──────────┬──────────┐", ...rows, "└──────────┴──────────┴──────────┴──────────┘"].join("\n");
   }
 
+  async verifyChannels() {
+    if (await this.state.storage.get("channelsVerified")) return;
+    const guildId = String(this.env.DISCORD_GUILD_ID || "");
+    const channelIds = [
+      this.env.CHANNEL_LOGIN_SIGNUP_ID,
+      this.env.CHANNEL_APP_ACCEPTED_ID,
+      this.env.CHANNEL_BOTFORGE_ROLE_ID
+    ];
+    if (!guildId || channelIds.some(id => !id)) throw new Error("Missing BFDM guild or channel ID configuration.");
+    for (const channelId of channelIds) {
+      const channel = await this.discord("/channels/" + channelId);
+      if (String(channel.guild_id || "") !== guildId) {
+        throw new Error("Configured BFDM channel is not in DISCORD_GUILD_ID: " + channelId);
+      }
+    }
+    await this.state.storage.put("channelsVerified", true);
+  }
+
   async sync() {
     if (this.syncRunning || this.socket?.readyState !== WebSocket.OPEN) return;
     this.syncRunning = true;
@@ -381,6 +402,7 @@ export class BfdmRunner {
       const staffChannel = this.env.CHANNEL_BOTFORGE_ROLE_ID;
       if (!loginChannel || !appChannel || !staffChannel) throw new Error("Missing BFDM channel ID configuration.");
 
+      await this.verifyChannels();
       const data = await this.api("/api/bfdm/sync");
       const [recent, appRecent] = await Promise.all([
         this.recentMessages(loginChannel),
