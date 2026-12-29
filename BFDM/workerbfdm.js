@@ -360,16 +360,32 @@ export class BfdmRunner {
     return lines.join("\n");
   }
 
+  appTable(seed) {
+    const rows = [];
+    for (let row = 0; row < 4; row++) {
+      const cells = Array.from({ length: 4 }, (_, col) => ("/" + seed + "/" + (row * 4 + col + 1)).padEnd(8, " "));
+      rows.push("│ " + cells.join(" │ ") + " │");
+    }
+    return ["┌──────────┬──────────┬──────────┬──────────┐", ...rows, "└──────────┴──────────┴──────────┴──────────┘"].join("\n");
+  }
+
   async sync() {
     if (this.syncRunning || this.socket?.readyState !== WebSocket.OPEN) return;
     this.syncRunning = true;
     try {
       const loginChannel = this.env.CHANNEL_LOGIN_SIGNUP_ID;
+      const appChannel = this.env.CHANNEL_APP_ACCEPTED_ID;
       const staffChannel = this.env.CHANNEL_BOTFORGE_ROLE_ID;
-      if (!loginChannel || !staffChannel) throw new Error("Missing BFDM channel ID configuration.");
+      if (!loginChannel || !appChannel || !staffChannel) throw new Error("Missing BFDM channel ID configuration.");
+
       const data = await this.api("/api/bfdm/sync");
-      const recent = await this.recentMessages(loginChannel);
+      const [recent, appRecent] = await Promise.all([
+        this.recentMessages(loginChannel),
+        this.recentMessages(appChannel)
+      ]);
       const eventIds = [];
+      const appMessages = [];
+
       for (const event of data.events || []) {
         const marker = "BFDM_EVENT_ID:" + event.id;
         if (!this.findMarker(recent, marker)) {
@@ -395,6 +411,31 @@ export class BfdmRunner {
         eventIds.push(event.id);
       }
 
+      for (const app of data.apps || []) {
+        const marker = "BFDM_APP_ID:" + app.appId;
+        let message = this.findMarker(appRecent, marker);
+        if (!message) {
+          const content = [
+            "# " + this.clean(app.name) + " · " + this.clean(app.seed),
+            "",
+            "**App ID**  " + this.clean(app.appId),
+            "**Owner**  " + this.clean(app.ownerDisplayName) + " · @" + this.clean(app.ownerUsername),
+            "",
+            "## BPS IMAGE MAP",
+            "",
+            this.appTable(app.seed),
+            "",
+            "-# BPS PNG chunk storage is pending · " + marker
+          ].join("\n");
+          message = await this.discord("/channels/" + appChannel + "/messages", {
+            method: "POST",
+            body: JSON.stringify(this.componentMessage(content))
+          });
+          appRecent.unshift(message);
+        }
+        appMessages.push({ appId: app.appId, messageId: message.id });
+      }
+
       const now = Date.now();
       let staffMessageId = null;
       const staffRefresh = Math.max(60000, Number(data.staffRefreshIntervalMs) || 300000);
@@ -409,16 +450,15 @@ export class BfdmRunner {
         await this.state.storage.put("lastStaffRefresh", now);
       }
 
-      const gateway = this.socket?.readyState === WebSocket.OPEN ? "CONNECTED" : "DISCONNECTED";
       const content = [
         "# BFDM · LIVE SYSTEM STATUS",
         "",
         "**BFDM Process** · ONLINE",
-        "**Discord Gateway** · " + gateway,
+        "**Discord Gateway** · CONNECTED",
         "**BotForge API** · ONLINE",
         "**Last Successful Sync** · " + new Date().toISOString(),
         "**Pending Account Events** · " + (data.events || []).length,
-        "**Apps Awaiting Processing** · " + (data.apps || []).length,
+        "**Apps Awaiting BPS PNG Storage** · " + (data.apps || []).filter(app => !app.chunksStored).length,
         "-# BFDM_LIVE_STATUS"
       ].join("\n");
       const statusMessageId = await this.upsertMarkedMessage(
@@ -429,11 +469,11 @@ export class BfdmRunner {
       );
       await this.state.storage.put("statusMessageId", statusMessageId);
 
-      if (eventIds.length || staffMessageId) {
+      if (eventIds.length || appMessages.length || staffMessageId) {
         await this.api("/api/bfdm/ack", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ eventIds, staffMessageId })
+          body: JSON.stringify({ eventIds, appMessages, staffMessageId })
         });
       }
       this.lastError = "";
@@ -444,4 +484,5 @@ export class BfdmRunner {
       this.syncRunning = false;
     }
   }
+}
 }
