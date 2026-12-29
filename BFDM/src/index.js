@@ -32,6 +32,7 @@ async function findRecentMarker(channel, marker) {
 async function getChannel(id) {
     const channel = await client.channels.fetch(id);
     if (!channel || !channel.isTextBased() || !("send" in channel)) throw new Error("Configured channel is missing or is not a text channel: " + id);
+    if (channel.guildId && channel.guildId !== process.env.DISCORD_GUILD_ID) throw new Error("Configured channel belongs to a different Discord server: " + id);
     return channel;
 }
 async function api(path, options = {}) {
@@ -69,7 +70,8 @@ function appTable(seed) {
 async function publishApp(app, channel) {
     const marker = "BFDM_APP_ID:" + app.appId;
     const existing = await findRecentMarker(channel, marker);
-    if (!existing) {
+    let message = existing;
+    if (!message) {
         const content = [
             "# " + clean(app.name) + " - " + app.seed,
             "",
@@ -80,9 +82,9 @@ async function publishApp(app, channel) {
             "",
             "-# " + marker
         ].join("\n");
-        await channel.send(v2(content));
+        message = await channel.send(v2(content));
     }
-    return { appId: app.appId, messageId: existing ? existing.id : (await findRecentMarker(channel, marker))?.id };
+    return { appId: app.appId, messageId: message.id };
 }
 function formatStaff(staff) {
     const owner = staff.find(person => person.role === "OWNER");
