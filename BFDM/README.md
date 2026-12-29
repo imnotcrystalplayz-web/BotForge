@@ -11,7 +11,9 @@ The Cloudflare runtime is deployed independently as **bfdm-runner**. Its files a
 
 The root `worker.js` and root `wrangler.jsonc` are not used by the BFDM deployment. The existing Node.js implementation in `src/index.js` remains in the repository as the reference implementation; it is not the Cloudflare Worker entry point.
 
-The Worker uses a SQLite-backed Durable Object to hold the outbound Discord Gateway WebSocket connection. Cloudflare's Free plan supports SQLite-backed Durable Objects. A scheduled trigger checks the connection once per minute, and the Durable Object reconnects after Gateway disconnects.
+The Worker uses a SQLite-backed Durable Object to hold the outbound Discord Gateway WebSocket connection. Cloudflare's Free plan supports SQLite-backed Durable Objects. A scheduled trigger checks the connection once per minute, and a Durable Object alarm schedules reconnects after Gateway disconnects.
+
+The Free plan has a daily Durable Object compute-duration allowance (13,000 GB-s/day in the current pricing documentation). Keeping a Gateway connection open continuously consumes part of that shared account allowance. If the account exceeds its Free limits, Durable Object operations may stop until the allowance resets; this setup does not require enabling the Paid plan.
 
 ## Required secrets
 
