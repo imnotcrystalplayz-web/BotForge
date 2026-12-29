@@ -25,8 +25,8 @@ function textFromComponents(components = []) {
     }
     return output;
 }
-async function findRecentMarker(channel, marker) {
-    const messages = await channel.messages.fetch({ limit: 100 });
+async function findRecentMarker(channel, marker, recentMessages = null) {
+    const messages = recentMessages || [...(await channel.messages.fetch({ limit: 100 })).values()];
     return messages.find(message => textFromComponents(message.components).includes(marker)) || null;
 }
 async function getChannel(id) {
@@ -44,9 +44,9 @@ async function api(path, options = {}) {
     if (!response.ok) throw new Error("BotForge API " + response.status + ": " + (payload.error || response.statusText));
     return payload;
 }
-async function publishAccountEvent(event, channel) {
+async function publishAccountEvent(event, channel, recentMessages) {
     const marker = "BFDM_EVENT_ID:" + event.id;
-    const existing = await findRecentMarker(channel, marker);
+    const existing = await findRecentMarker(channel, marker, recentMessages);
     if (!existing) {
         const signup = event.event_type === "SIGNUP";
         const lines = [
@@ -57,7 +57,8 @@ async function publishAccountEvent(event, channel) {
         ];
         if (!signup) lines.push("Login Count: " + Number(event.login_count || 0));
         lines.push("-# " + marker);
-        await channel.send({ ...v2(lines.join("\n")), allowedMentions: { parse: [], users: [event.discord_id] } });
+        const sent = await channel.send({ ...v2(lines.join("\n")), allowedMentions: { parse: [], users: [event.discord_id] } });
+        recentMessages.unshift(sent);
     }
     return event.id;
 }
@@ -68,9 +69,9 @@ function appTable(seed) {
     for (let row = 0; row < 4; row++) rows.push("| " + cells.slice(row * 4, row * 4 + 4).join(" | ") + " |");
     return ["| Chunk 1 | Chunk 2 | Chunk 3 | Chunk 4 |", "| --- | --- | --- | --- |", ...rows].join("\n");
 }
-async function publishApp(app, channel) {
+async function publishApp(app, channel, recentMessages) {
     const marker = "BFDM_APP_ID:" + app.appId;
-    const existing = await findRecentMarker(channel, marker);
+    const existing = await findRecentMarker(channel, marker, recentMessages);
     let message = existing;
     if (!message) {
         const content = [
@@ -84,6 +85,7 @@ async function publishApp(app, channel) {
             "-# " + marker
         ].join("\n");
         message = await channel.send({ ...v2(content), allowedMentions: { parse: [] } });
+        recentMessages.unshift(message);
     }
     return { appId: app.appId, messageId: message.id };
 }
@@ -127,10 +129,16 @@ async function sync() {
             getChannel(process.env.CHANNEL_APP_ACCEPTED_ID)
         ]);
         const data = await api("/api/bfdm/sync");
+        const [loginRecent, appRecent] = await Promise.all([
+            loginChannel.messages.fetch({ limit: 100 }),
+            appChannel.messages.fetch({ limit: 100 })
+        ]);
+        const loginMessages = [...loginRecent.values()];
+        const appMessagesRecent = [...appRecent.values()];
         const eventIds = [];
         const appMessages = [];
-        for (const event of data.events || []) eventIds.push(await publishAccountEvent(event, loginChannel));
-        for (const app of data.apps || []) appMessages.push(await publishApp(app, appChannel));
+        for (const event of data.events || []) eventIds.push(await publishAccountEvent(event, loginChannel, loginMessages));
+        for (const app of data.apps || []) appMessages.push(await publishApp(app, appChannel, appMessagesRecent));
         let staffMessageId;
         const now = Date.now();
         if (!lastStaffRefresh || now - lastStaffRefresh >= STAFF_INTERVAL) {
