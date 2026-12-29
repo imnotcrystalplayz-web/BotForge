@@ -19,6 +19,10 @@ export default {
       return runner.fetch("https://bfdm.internal/status");
     }
 
+    if (url.pathname.startsWith("/bps/chunks/") && request.method === "GET") {
+      return runner.fetch("https://bfdm.internal" + url.pathname);
+    }
+
     if (url.pathname === "/start" && request.method === "POST") {
       const expected = String(env.BFDM_RUNNER_CONTROL_SECRET || "");
       const supplied = String(request.headers.get("authorization") || "");
@@ -62,6 +66,7 @@ export class BfdmRunner {
       return json({ success: true, status: this.status() });
     }
     if (path === "/status") return json(this.status());
+    if (path.startsWith("/bps/chunks/")) return this.getBpsChunks(path.split("/")[3] || "");
     return json({ error: "Not found" }, 404);
   }
 
@@ -297,6 +302,37 @@ export class BfdmRunner {
 
   async recentMessages(channelId) {
     return this.discord("/channels/" + channelId + "/messages?limit=100");
+  }
+
+  async getBpsChunks(seed) {
+    if (!/^[0-9A-Za-z]{5}$/.test(seed)) return json({ error: "Invalid BPS seed." }, 400);
+    try {
+      const stored = await this.api("/api/bfdm/chunks/" + encodeURIComponent(seed));
+      const channelId = String(this.env.CHANNEL_APP_ACCEPTED_ID || "");
+      if (!channelId) return json({ error: "BPS storage channel is not configured." }, 503);
+
+      const chunks = [];
+      for (const messageId of stored.messageIds || []) {
+        const message = await this.discord("/channels/" + channelId + "/messages/" + encodeURIComponent(messageId));
+        for (const attachment of message.attachments || []) {
+          const match = String(attachment.filename || "").match(new RegExp("^" + seed + "-([0-9]{2})\\.png$", "i"));
+          if (!match) continue;
+          const index = Number(match[1]);
+          if (index >= 1 && index <= 16) {
+            chunks.push({ index, url: attachment.url });
+          }
+        }
+      }
+
+      chunks.sort((a, b) => a.index - b.index);
+      if (chunks.length !== 16 || new Set(chunks.map(chunk => chunk.index)).size !== 16) {
+        return json({ error: "BPS image is incomplete. Expected 16 unique PNG chunks.", found: chunks.length }, 404);
+      }
+      return json({ seed, width: 256, height: 256, chunkSize: 64, chunks });
+    } catch (error) {
+      console.error("[BPS delivery]", error);
+      return json({ error: "Unable to retrieve BPS image." }, 502);
+    }
   }
 
   findMarker(messages, marker) {
