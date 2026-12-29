@@ -1,6 +1,6 @@
 const DISCORD_API = "https://discord.com/api/v10";
 const GATEWAY_VERSION = 10;
-const GATEWAY_INTENTS = 1; // GUILDS only
+const GATEWAY_INTENTS = 0; // No Gateway event subscriptions are needed; BFDM uses Discord REST for messaging.
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
