@@ -25,4 +25,4 @@ jobs:
         run: node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8')); console.log('wrangler.jsonc is valid JSON')"
       - name: Install BFDM dependencies
         working-directory: BFDM
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --no-audit --no-fund
