@@ -147,6 +147,105 @@ function generateBpsSvg(seed) {
 </svg>`;
 }
 
+
+const BPS_SHARD_BINDINGS = ["DB","DB_2","DB_3","DB_4","DB_5","DB_6","DB_7","DB_8","DB_9","DB_10"];
+const BPS_CODE_VERSION = 1;
+const BPS_SEQUENCE_MAX = 0xFFFFFF;
+const BPS_CHUNK_SIZE = 65536;
+const BPS_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+function decodeBpsImageCode(code) {
+    const text = String(code || "").trim();
+    if (!/^[0-9A-Za-z]{6}$/.test(text)) return null;
+    let value; try { value = Number(decodeBase62(text)); } catch { return null; }
+    if (!Number.isSafeInteger(value) || value < 0 || value >= 0x40000000) return null;
+    const version = Math.floor(value / 0x10000000);
+    const shard = Math.floor(value / 0x1000000) % 16;
+    const sequence = value % 0x1000000;
+    return version === 1 && shard < 10 && sequence > 0 ? { numeric:value, version, shard, sequence } : null;
+}
+function getBpsShard(env, shard) { return env[BPS_SHARD_BINDINGS[shard]]; }
+async function ensureBpsShardSchema(db) {
+    await db.prepare("CREATE TABLE IF NOT EXISTS bps_image_sequence (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), last_value INTEGER NOT NULL DEFAULT 0)").run();
+    await db.prepare("INSERT OR IGNORE INTO bps_image_sequence (singleton,last_value) VALUES (1,0)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS bps_images (code INTEGER PRIMARY KEY, metadata TEXT NOT NULL, content_type TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, byte_length INTEGER NOT NULL, created_at INTEGER NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS bps_image_chunks (code INTEGER NOT NULL, chunk_index INTEGER NOT NULL, chunk_data BLOB NOT NULL, PRIMARY KEY(code,chunk_index))").run();
+}
+function getBpsImageDimensions(b,type) {
+    const le16=i=>b[i]|(b[i+1]<<8), le24=i=>b[i]|(b[i+1]<<8)|(b[i+2]<<16);
+    const be32=i=>b[i]*0x1000000+(b[i+1]<<16)+(b[i+2]<<8)+b[i+3];
+    if(type==="image/png") return b.length>=24&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71?{width:be32(16),height:be32(20)}:null;
+    if(type==="image/jpeg") {
+        if(b.length<4||b[0]!==255||b[1]!==216)return null;
+        let p=2;
+        while(p+9<b.length){
+            if(b[p]!==255){p++;continue;}
+            const marker=b[p+1];p+=2;
+            if(marker===216||marker===217||(marker>=208&&marker<=215))continue;
+            if(p+2>b.length)break;
+            const len=(b[p]<<8)|b[p+1];if(len<2||p+len>b.length)break;
+            if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(marker))return{height:(b[p+3]<<8)|b[p+4],width:(b[p+5]<<8)|b[p+6]};
+            p+=len;
+        }
+        return null;
+    }
+    if(type==="image/webp"&&b.length>=25&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP"){
+        const chunk=String.fromCharCode(...b.slice(12,16));
+        if(chunk==="VP8X"&&b.length>=30)return{width:1+le24(24),height:1+le24(27)};
+        if(chunk==="VP8 "&&b.length>=30&&b[23]===157&&b[24]===1&&b[25]===42)return{width:le16(26)&16383,height:le16(28)&16383};
+        if(chunk==="VP8L"&&b[20]===47)return{width:1+(((b[22]&63)<<8)|b[21]),height:1+(((b[24]&15)<<10)|(b[23]<<2)|((b[22]&192)>>6))};
+    }
+    return null;
+}
+async function storeBpsImage(file,metadata,env) {
+    if(!file||typeof file.arrayBuffer!=="function")throw new Error("Choose a PNG, JPG, or WebP image.");
+    const type=String(file.type||"").toLowerCase();
+    if(!["image/png","image/jpeg","image/webp"].includes(type))throw new Error("Only PNG, JPG, and WebP images are supported.");
+    if(file.size<1||file.size>BPS_MAX_IMAGE_BYTES)throw new Error("Image must be 8 MiB or smaller.");
+    const bytes=new Uint8Array(await file.arrayBuffer()), dim=getBpsImageDimensions(bytes,type);
+    if(!dim||!dim.width||!dim.height)throw new Error("The uploaded image could not be recognized.");
+    if(dim.width>2048||dim.height>2048)throw new Error("Image dimensions cannot exceed 2048 × 2048.");
+    const shard=Math.floor(Math.random()*10), db=getBpsShard(env,shard);
+    if(!db)throw new Error("BPS image storage is not fully configured.");
+    await ensureBpsShardSchema(db);
+    const seqRow=await db.prepare("UPDATE bps_image_sequence SET last_value=last_value+1 WHERE singleton=1 AND last_value<? RETURNING last_value").bind(BPS_SEQUENCE_MAX).first();
+    if(!seqRow)throw new Error("This BPS storage shard is full.");
+    const sequence=Number(seqRow.last_value), numericCode=0x10000000+shard*0x1000000+sequence;
+    const code=encodeBase62(numericCode,6), createdAt=now();
+    const meta={...metadata,format:"BPS1",version:1,appId:"",width:dim.width,height:dim.height,contentType:type,byteLength:bytes.byteLength,createdAt};
+    await db.prepare("INSERT INTO bps_images(code,metadata,content_type,width,height,byte_length,created_at) VALUES(?,?,?,?,?,?,?)").bind(numericCode,JSON.stringify(meta),type,dim.width,dim.height,bytes.byteLength,createdAt).run();
+    try{
+        for(let offset=0,index=0;offset<bytes.length;offset+=BPS_CHUNK_SIZE,index++){
+            await db.prepare("INSERT INTO bps_image_chunks(code,chunk_index,chunk_data) VALUES(?,?,?)").bind(numericCode,index,bytes.slice(offset,Math.min(offset+BPS_CHUNK_SIZE,bytes.length))).run();
+        }
+    }catch(error){
+        await db.prepare("DELETE FROM bps_image_chunks WHERE code=?").bind(numericCode).run();
+        await db.prepare("DELETE FROM bps_images WHERE code=?").bind(numericCode).run();
+        throw error;
+    }
+    return{code,metadata:meta};
+}
+async function updateBpsImageMetadata(code,changes,env){
+    const d=decodeBpsImageCode(code);if(!d)return;
+    const db=getBpsShard(env,d.shard);await ensureBpsShardSchema(db);
+    const row=await db.prepare("SELECT metadata FROM bps_images WHERE code=?").bind(d.numeric).first();if(!row)return;
+    const meta={...parseJSON(row.metadata),...changes};
+    await db.prepare("UPDATE bps_images SET metadata=? WHERE code=?").bind(JSON.stringify(meta),d.numeric).run();
+}
+async function bpsGenerateResponse(code,request,env){
+    const d=decodeBpsImageCode(code);if(!d)return json({error:"Invalid BPS image code."},400,request,env);
+    const db=getBpsShard(env,d.shard);if(!db)return json({error:"BPS image storage is unavailable."},503,request,env);
+    await ensureBpsShardSchema(db);
+    const row=await db.prepare("SELECT metadata,content_type,width,height,byte_length FROM bps_images WHERE code=?").bind(d.numeric).first();
+    if(!row)return json({error:"BPS image was not found."},404,request,env);
+    const meta=parseJSON(row.metadata);
+    if(new URL(request.url).searchParams.get("meta")==="1")return json({code:String(code),format:"BPS1",version:d.version,shard:d.shard,contentType:row.content_type,width:row.width,height:row.height,byteLength:row.byte_length,app:{id:meta.appId||"",name:meta.appName||"",usage:meta.appUsage||"",description:meta.description||"",category:meta.category||"",developer:meta.developerName||""}},200,request,env);
+    const result=await db.prepare("SELECT chunk_data FROM bps_image_chunks WHERE code=? ORDER BY chunk_index").bind(d.numeric).all();
+    const image=new Uint8Array(Number(row.byte_length));let offset=0;
+    for(const item of result.results||[]){const chunk=item.chunk_data instanceof Uint8Array?item.chunk_data:new Uint8Array(item.chunk_data);image.set(chunk,offset);offset+=chunk.byteLength;}
+    if(offset!==image.byteLength)return json({error:"BPS image data is incomplete."},500,request,env);
+    return new Response(image,{status:200,headers:{"Content-Type":row.content_type,"Content-Length":String(row.byte_length),"Cache-Control":"public, max-age=604800, stale-while-revalidate=86400","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":"*","X-BPS-Code":String(code),"X-BPS-Format":"BPS1","X-BPS-App-ID":meta.appId||"","X-BPS-App-Name":meta.appName||"","X-BPS-Developer":meta.developerName||"","X-BPS-Dimensions":row.width+"x"+row.height}});
+}
+
 function bpsImageResponse(seed, request, env) {
     const normalized = typeof seed === "string" ? seed.trim() : "";
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(normalized)) {
@@ -1006,6 +1105,8 @@ export default {
                     headers: corsHeaders(request, env)
                 });
             }
+
+            if (url.pathname === "/generate" && method === "GET") return bpsGenerateResponse(url.searchParams.get("code"), request, env);
 
             if (url.pathname === "/bps/generate" && method === "GET") {
                 return bpsImageResponse(url.searchParams.get("seed"), request, env);
@@ -2264,7 +2365,11 @@ async function trackAppInvite(id, request, env) {
 }
 
 async function getAppImage(id, kind, request, env) {
-    if (kind === "botcon") return bpsImageResponse(id, request, env);
+    if (kind === "botcon") {
+        const app = await env.DB.prepare("SELECT botcon_code FROM apps WHERE id = ?").bind(id).first();
+        if (app && app.botcon_code) return bpsGenerateResponse(app.botcon_code, request, env);
+        return bpsImageResponse(id, request, env);
+    }
     return json({ error: "Showcase images are no longer supported." }, 404, request, env);
 }
 
@@ -2346,7 +2451,7 @@ function publicApp(app) {
         owner: app.owner_name || app.owner_username || "BotForge Developer",
         ownerName: app.owner_name || app.owner_username || "BotForge Developer",
         icon: "",
-        iconUrl: `/bps/generate?seed=${encodeURIComponent(app.id)}`,
+        iconUrl: app.botcon_code ? `https://botforge-api.pages.dev/generate?code=${encodeURIComponent(app.botcon_code)}` : `https://botforge-api.pages.dev/bps/generate?seed=${encodeURIComponent(app.id)}`,
         createdAt: app.created_at
     };
 }
@@ -2788,13 +2893,19 @@ async function createSubmission(request, env, user) {
         }, 403, request, env);
     }
 
-    const body = await readJSON(request);
-
-    if (!body) {
-        return json({
-            error: "Invalid request body."
-        }, 400, request, env);
+    let body;
+    let botconFile = null;
+    const requestType = request.headers.get("content-type") || "";
+    if (requestType.includes("multipart/form-data")) {
+        const form = await request.formData();
+        body = {};
+        for (const [key, value] of form.entries()) if (typeof value === "string") body[key] = value;
+        const uploaded = form.get("botconImage");
+        if (uploaded && typeof uploaded.arrayBuffer === "function" && uploaded.size > 0) botconFile = uploaded;
+    } else {
+        body = await readJSON(request);
     }
+    if (!body) return json({ error: "Invalid request body." }, 400, request, env);
 
     const name = cleanText(body.name, 80);
     const appUsage = cleanText(body.appUsage, 30).toLowerCase();
@@ -2846,7 +2957,7 @@ async function createSubmission(request, env, user) {
         }, 400, request, env);
     }
 
-    if (body.acknowledgement !== true) {
+    if (body.acknowledgement !== true && body.acknowledgement !== "true") {
         return json({
             error: "Please accept the publishing acknowledgement."
         }, 400, request, env);
@@ -2879,34 +2990,20 @@ async function createSubmission(request, env, user) {
 
     const id = randomCompactId();
     const timestamp = now();
-
-    await env.DB.prepare(`
-        INSERT INTO submissions (
-            id,
-            user_id,
-            app_name,
-            invite_url,
-            description,
-            category,
-            cost,
-            app_usage,
-            optional_category,
-            status,
-            created_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-    `).bind(
-        id,
-        user.id,
-        name,
-        inviteUrl,
-        description,
-        category,
-        cost,
-        appUsage,
-        optionalCategory,
-        timestamp
-    ).run();
+    let botconCode = "";
+    if (botconFile) {
+        try {
+            const stored = await storeBpsImage(botconFile, {
+                submissionId: id, appName: name, appUsage, description, category,
+                developerName: user.display_name || user.username || "BotForge Developer"
+            }, env);
+            botconCode = stored.code;
+        } catch (error) {
+            return json({ error: error.message || "Unable to store the BotCon image." }, 400, request, env);
+        }
+    }
+    await env.DB.prepare("INSERT INTO submissions (id,user_id,app_name,invite_url,description,category,cost,app_usage,optional_category,botcon_code,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,'pending',?)")
+        .bind(id,user.id,name,inviteUrl,description,category,cost,appUsage,optionalCategory,botconCode,timestamp).run();
 
     await createStaffNotifications(
         env,
@@ -2938,7 +3035,9 @@ async function createSubmission(request, env, user) {
             appUsage,
             cost,
             status: "pending",
-            createdAt: timestamp
+            createdAt: timestamp,
+            botconCode,
+            botconUrl: botconCode ? "https://botforge-api.pages.dev/generate?code=" + botconCode : ""
         }
     }, 201, request, env);
 }
@@ -3513,35 +3612,9 @@ async function reviewSubmission(
             return json({ error: error.message || "Unable to allocate an APP ID." }, 503, request, env);
         }
 
-        await env.DB.prepare(`
-            INSERT INTO apps (
-                id,
-                owner_id,
-                name,
-                invite_url,
-                description,
-                category,
-                cost,
-                app_usage,
-                optional_category,
-                status,
-                created_at,
-                updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
-        `).bind(
-            appId,
-            submission.user_id,
-            submission.app_name,
-            submission.invite_url,
-            submission.description,
-            submission.category,
-            submission.cost,
-            submission.app_usage || "server_bot",
-            submission.optional_category || "",
-            timestamp,
-            timestamp
-        ).run();
+        await env.DB.prepare("INSERT INTO apps (id,owner_id,name,invite_url,description,category,cost,app_usage,optional_category,botcon_code,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'published',?,?)")
+            .bind(appId,submission.user_id,submission.app_name,submission.invite_url,submission.description,submission.category,submission.cost,submission.app_usage||"server_bot",submission.optional_category||"",submission.botcon_code||"",timestamp,timestamp).run();
+        if (submission.botcon_code) await updateBpsImageMetadata(submission.botcon_code,{appId,appName:submission.app_name},env);
     }
 
     await env.DB.prepare(`

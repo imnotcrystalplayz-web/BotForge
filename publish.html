@@ -665,12 +665,42 @@
 
                     <hr class="form-divider">
 
-                    <!-- BPS GENERATED BOTCON ICON -->
+                    <!-- BPS CUSTOM BOTCON ICON -->
                     <div class="publish-form-section">
                         <h3>BotCon Icon</h3>
-                        <p>
-                            BPS generates this icon automatically from your APP's
-                            5-character Base62 ID. No image upload or image storage is needed.
+                        <p>Upload a custom APP icon. BPS will store it across its ten connected data shards and generate a compact image code.</p>
+
+                        <div class="image-system">
+                            <div class="image-system-header">
+                                <h4>Custom BotCon image</h4>
+                                <span class="image-system-label">BPS IMAGE</span>
+                            </div>
+                            <p class="image-system-description">
+                                PNG, JPG, or WebP · Up to 2048 × 2048 · Maximum file size 8 MiB.
+                            </p>
+
+                            <label class="image-upload-area" for="botconImage">
+                                <div class="image-upload-icon">＋</div>
+                                <strong>Choose an image</strong>
+                                <p>Select an image from your device.</p>
+                            </label>
+                            <input type="file" id="botconImage" name="botconImage"
+                                accept="image/png,image/jpeg,image/webp" hidden>
+
+                            <div class="image-preview-container" id="botconPreviewContainer">
+                                <img class="image-preview" id="botconPreview" alt="BotCon image preview">
+                                <p class="image-preview-info" id="botconPreviewInfo"></p>
+                                <button type="button" class="image-remove-button" id="removeBotconImage">Remove image</button>
+                            </div>
+                        </div>
+
+                        <div class="bps-information">
+                            <strong>Recognizable BPS code</strong>
+                            <p>The generated URL uses <code>https://botforge-api.pages.dev/generate?code=...</code>. Its 30-bit code identifies the BPS format version, storage shard, and image record. App details are stored with the image and can be read using <code>&amp;meta=1</code>.</p>
+                        </div>
+
+                        <p class="image-default-notice">
+                            If you do not upload an image, BotForge keeps using its generated BPS BotCon.
                         </p>
                     </div>
 
