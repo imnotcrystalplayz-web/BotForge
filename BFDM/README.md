@@ -15,17 +15,17 @@ The Worker uses a SQLite-backed Durable Object to hold the outbound Discord Gate
 
 ## Required secrets
 
-Set these secrets on the **bfdm-runner** Worker. Do not put secret values in this repository.
+Set these secrets on the **bfdm-runner** Worker after its first deployment. Do not put secret values in this repository.
 
 ```sh
 npx wrangler secret put DISCORD_BOT_TOKEN --config BFDM/wranglerbfdm.jsonc
 npx wrangler secret put BOTFORGE_API_SECRET --config BFDM/wranglerbfdm.jsonc
-npx wrangler secret put BFDM_RUNNER_CONTROL_SECRET --config BFDM/wranglerbfdm.jsonc
 ```
 
 - `DISCORD_BOT_TOKEN`: the BFDM Discord bot token.
 - `BOTFORGE_API_SECRET`: must match the `BFDM_API_SECRET` secret on the BotForge API Worker.
-- `BFDM_RUNNER_CONTROL_SECRET`: protects the optional manual `POST /start` endpoint.
+
+Optional: set `BFDM_RUNNER_CONTROL_SECRET` if you want to use the protected manual `POST /start` endpoint. The scheduled trigger starts the bot automatically, so this secret is not needed for normal operation.
 
 The non-secret API URL and Discord channel IDs are configured in `wranglerbfdm.jsonc`.
 
