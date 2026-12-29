@@ -852,7 +852,7 @@ async function sharedMemoryEndpoint(request, env, url) {
             return json({ success: true, deleted: changed > 0, key: memoryKey }, 200, request, env);
         } catch (error) {
             console.error("Shared memory delete failed:", error);
-            return json({ error: "Unable to delete shared memory.", detail: error.message }, 500, request, env);
+            return json({ error: "Unable to delete shared memory." }, 500, request, env);
         }
     }
 
