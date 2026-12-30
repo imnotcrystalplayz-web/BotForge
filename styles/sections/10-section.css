@@ -672,3 +672,58 @@
   color: #00D9FF;
   text-shadow: 0 0 8px rgba(0, 217, 255, 0.4);
 }
+
+
+/* =========================================================
+   DEVELOPER WORKSPACES — STACK CONTENT ABOVE ACTIONS
+========================================================= */
+
+/* The global main layout is a row. These pages need a vertical
+   reading order: headings and descriptions first, actions last. */
+.developer-directory,
+.developer-workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+}
+
+.developer-directory {
+    width: min(900px, 92%);
+}
+
+.developer-directory .section-heading {
+    width: 100%;
+    margin-bottom: 30px;
+}
+
+.developer-directory-list {
+    width: 100%;
+}
+
+.developer-directory-button {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.developer-workspace {
+    width: min(900px, 92%);
+}
+
+.developer-workspace > .primary {
+    align-self: center;
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .developer-workspace {
+        width: 94%;
+        padding: 24px 18px;
+    }
+
+    .developer-directory-button {
+        min-height: 105px;
+        padding: 20px;
+    }
+}
