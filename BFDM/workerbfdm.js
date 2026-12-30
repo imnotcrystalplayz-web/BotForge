@@ -63,6 +63,11 @@ export class BfdmRunner {
     const path = new URL(request.url).pathname;
     if (path === "/ensure") {
       await this.ensureConnected();
+      // Cron requests also perform a sync. Durable Object interval timers are
+      // not a reliable sole scheduler across idle periods or runtime restarts.
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        await this.sync();
+      }
       return json({ success: true, status: this.status() });
     }
     if (path === "/status") return json(this.status());
